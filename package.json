@@ -1,0 +1,23 @@
+{
+  "name": "ai-principal-os",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI Principal Operating System on Robinhood Chain (4663): 6-layer sovereign financial runtime, monolithic Risk & Solvency Kernel, post-PGA dual-lane router, ERC-8056 NAV reconciler, EIP-7623 Merkle audit layer, and x402 OpEx engine.",
+  "scripts": {
+    "compile": "node src/compile.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "plan:deploy": "node src/deploy-plan.mjs"
+  },
+  "dependencies": {
+    "ethers": "6.17.0"
+  },
+  "devDependencies": {
+    "@ethereumjs/block": "10.2.0",
+    "@ethereumjs/common": "10.2.0",
+    "@ethereumjs/tx": "10.2.0",
+    "@ethereumjs/util": "10.2.0",
+    "@ethereumjs/vm": "10.2.0",
+    "solc": "0.8.30"
+  }
+}

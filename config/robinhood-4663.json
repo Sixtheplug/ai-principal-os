@@ -1,0 +1,29 @@
+{
+  "chainId": 4663,
+  "name": "Robinhood Chain Mainnet",
+  "stack": "Arbitrum Orbit / Nitro",
+  "rpcDefault": "https://rpc.mainnet.chain.robinhood.com",
+  "limits": {
+    "maxContractBytecodeBytes": 98304,
+    "pgaRoundMs": 100,
+    "sequencerDropTimeoutMs": 12000,
+    "sequencerGracePeriodSec": 3600,
+    "defaultOracleHeartbeatSec": 3600,
+    "l2ToL1ChallengeDays": 7
+  },
+  "precompiles": {
+    "arbSys": "0x0000000000000000000000000000000000000064",
+    "arbGasInfo": "0x000000000000000000000000000000000000006C"
+  },
+  "deployments": {
+    "entryPointV08": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+    "safe4337ModuleV03": "0x75cf11467937ce3F2f357CE24ffc3DBF8fD5c226",
+    "lighterDomain": "0x94bAB9693Ba2f6358507eFfcbd372b0660AFfF9d",
+    "chainlinkDataStreamsVerifier": "0xcE73c8ad08CBDEaCa6078BF0627C8fe0a9a536E7"
+  },
+  "primaryLiquidityWindow": {
+    "timezone": "Europe/Berlin",
+    "openDayUtcNote": "Monday 02:00 CET/CEST",
+    "closeDayUtcNote": "Saturday 02:00 CET/CEST"
+  }
+}
