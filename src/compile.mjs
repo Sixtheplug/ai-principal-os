@@ -97,8 +97,12 @@ export function compileAll() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const compiled = compileAll();
-  const kernel = compiled.PrincipalRiskKernel;
-  console.log(
-    `Compiled ${Object.keys(compiled).length} contracts. PrincipalRiskKernel deployed size: ${kernel.deployedBytes} / 98304 bytes (${((kernel.deployedBytes / 98304) * 100).toFixed(1)}% of Robinhood Chain 96 KB cap).`
-  );
+  const maxBytes = 98304;
+  console.log(`Compiled ${Object.keys(compiled).length} contracts (Robinhood Chain 4663 cap: ${maxBytes} B):`);
+  for (const [name, art] of Object.entries(compiled).sort((a, b) => b[1].deployedBytes - a[1].deployedBytes)) {
+    if (art.deployedBytes === 0) continue;
+    console.log(
+      `  - ${name}: ${art.deployedBytes} / ${maxBytes} B (${((art.deployedBytes / maxBytes) * 100).toFixed(1)}%)`
+    );
+  }
 }
