@@ -2,6 +2,7 @@
 pragma solidity ^0.8.28;
 
 import "../interfaces/ICapitalDriver.sol";
+import "../interfaces/IMaintenanceFee.sol";
 
 /// @notice Robinhood Chain Lighter RH Domain deposit interface (0x94bAB9693Ba2f6358507eFfcbd372b0660AFfF9d).
 interface ILighterRHDomain {
@@ -10,31 +11,47 @@ interface ILighterRHDomain {
 
 /// @title LighterHedgeDriver
 /// @notice ERC-7579-style Capital Driver for Lighter RH (Chain ID 466324) perp/CLOB hedging.
-///         Enforces USDG asset index (3) on deposits and applies a staleness haircut on
-///         zk equity snapshots older than maxEquityAgeSec.
+///         Enforces USDG asset index (3), tracks Principal margin deposits, and atomically remits
+///         300 bps (3%) of realized USDG hedge profit to OSTreasuryRouter on settlement.
 contract LighterHedgeDriver is ICapitalDriver {
     bytes32 public constant DRIVER_ID = keccak256("LIGHTER_HEDGE_V1");
     uint8 public constant USDG_ASSET_INDEX = 3;
     uint256 public constant BPS_DENOMINATOR = 10_000;
+    uint256 public constant BPS_DENOM = 10_000;
+    uint256 public constant MAINTENANCE_FEE_BPS = 300;
+    uint8 public constant BUCKET_MAINTENANCE_3PCT = 0;
 
     uint8 public constant ACTION_DEPOSIT = 1;
     uint8 public constant ACTION_SYNC_EQUITY = 2;
 
     address public immutable kernel;
     address public immutable lighterDomain;
+    address public immutable usdg;
+    address public immutable osTreasury;
     uint16 public override maxAllocationBps;
     uint16 public equityStalenessHaircutBps;
     uint32 public maxEquityAgeSec;
 
     uint256 public lastReportedEquityUsd18;
     uint64 public lastEquityTimestamp;
+    uint256 public totalFeesRemittedUsdg;
     bool public paused;
+    bool private _locked;
+
+    mapping(address => uint256) public marginDeposited;
 
     event LighterDepositBuilt(address indexed to, uint16 accountIndex, uint8 assetIndex, uint256 amount);
+    event LighterMarginDeposited(address indexed principal, uint16 accountIndex, uint256 usdgAmount);
+    event HedgeWithdrawalSettled(address indexed principal, uint256 usdgOut, uint256 appliedMargin, uint256 realizedProfit, uint256 feeUsdg, uint256 netUsdgOut);
+    event MaintenanceFeeRemitted(address indexed account, uint256 feeUsdg, uint256 profitOrPayoutUsdg);
     event LighterEquitySynced(uint256 rawEquityUsd18, uint64 observedAt);
     event EmergencyUnwound(uint256 clearedEquityUsd18);
 
     error NotKernel();
+    error ZeroAddress();
+    error ZeroAmount();
+    error Reentrancy();
+    error TransferFailed();
     error DriverPaused();
     error InvalidAssetIndex(uint8 assetIndex);
     error InvalidAction(uint8 action);
@@ -45,15 +62,29 @@ contract LighterHedgeDriver is ICapitalDriver {
         _;
     }
 
+    modifier nonReentrant() {
+        if (_locked) revert Reentrancy();
+        _locked = true;
+        _;
+        _locked = false;
+    }
+
     constructor(
         address kernel_,
         address lighterDomain_,
+        address usdg_,
+        address osTreasury_,
         uint16 maxAllocationBps_,
         uint16 equityStalenessHaircutBps_,
         uint32 maxEquityAgeSec_
     ) {
+        if (kernel_ == address(0) || lighterDomain_ == address(0) || usdg_ == address(0) || osTreasury_ == address(0)) {
+            revert ZeroAddress();
+        }
         kernel = kernel_;
         lighterDomain = lighterDomain_;
+        usdg = usdg_;
+        osTreasury = osTreasury_;
         maxAllocationBps = maxAllocationBps_;
         equityStalenessHaircutBps = equityStalenessHaircutBps_;
         maxEquityAgeSec = maxEquityAgeSec_ == 0 ? 120 : maxEquityAgeSec_;
@@ -63,7 +94,6 @@ contract LighterHedgeDriver is ICapitalDriver {
         return DRIVER_ID;
     }
 
-    /// @notice Returns reported Lighter zk equity adjusted by staleness haircut if stale.
     function trackedValueUsd() public view override returns (uint256) {
         if (lastReportedEquityUsd18 == 0) return 0;
         if (block.timestamp > uint256(lastEquityTimestamp) + maxEquityAgeSec) {
@@ -72,7 +102,58 @@ contract LighterHedgeDriver is ICapitalDriver {
         return lastReportedEquityUsd18;
     }
 
-    /// @notice Builds exact ABI calldata for ILighterRHDomain.deposit enforcing _assetIndex == 3 (USDG).
+    /// @notice Deposits canonical USDG margin into Lighter RH Domain (assetIndex=3) credited directly to msg.sender.
+    function depositMarginUsdg(uint16 accountIndex, uint256 usdgAmount) external nonReentrant {
+        if (paused) revert DriverPaused();
+        if (usdgAmount == 0) revert ZeroAmount();
+
+        uint256 balBefore = IERC20Settlement(usdg).balanceOf(address(this));
+        if (!IERC20Settlement(usdg).transferFrom(msg.sender, address(this), usdgAmount)) revert TransferFailed();
+        uint256 received = IERC20Settlement(usdg).balanceOf(address(this)) - balBefore;
+        if (received != usdgAmount) revert TransferFailed();
+
+        if (!IERC20Settlement(usdg).approve(lighterDomain, usdgAmount)) revert TransferFailed();
+        ILighterRHDomain(lighterDomain).deposit(msg.sender, accountIndex, USDG_ASSET_INDEX, usdgAmount);
+        IERC20Settlement(usdg).approve(lighterDomain, 0);
+
+        marginDeposited[msg.sender] += usdgAmount;
+        emit LighterMarginDeposited(msg.sender, accountIndex, usdgAmount);
+    }
+
+    /// @notice Settles a USDG hedge withdrawal, skimming 3% of realized profit atomically to OSTreasuryRouter.
+    function settleHedgeWithdrawal(uint256 usdgOut, uint256 marginPortion) external nonReentrant returns (uint256 netUsdgOut, uint256 fee) {
+        if (usdgOut == 0) revert ZeroAmount();
+
+        uint256 balBefore = IERC20Settlement(usdg).balanceOf(address(this));
+        if (!IERC20Settlement(usdg).transferFrom(msg.sender, address(this), usdgOut)) revert TransferFailed();
+        uint256 received = IERC20Settlement(usdg).balanceOf(address(this)) - balBefore;
+        if (received != usdgOut) revert TransferFailed();
+
+        uint256 availMargin = marginDeposited[msg.sender];
+        uint256 appliedMargin = marginPortion <= availMargin ? marginPortion : availMargin;
+        marginDeposited[msg.sender] = availMargin - appliedMargin;
+
+        uint256 realizedProfit = usdgOut > appliedMargin ? usdgOut - appliedMargin : 0;
+        fee = (realizedProfit * MAINTENANCE_FEE_BPS) / BPS_DENOM;
+        netUsdgOut = usdgOut - fee;
+
+        _remitMaintenanceFee(msg.sender, fee, realizedProfit);
+        if (netUsdgOut > 0) {
+            if (!IERC20Settlement(usdg).transfer(msg.sender, netUsdgOut)) revert TransferFailed();
+        }
+
+        emit HedgeWithdrawalSettled(msg.sender, usdgOut, appliedMargin, realizedProfit, fee, netUsdgOut);
+    }
+
+    function _remitMaintenanceFee(address account, uint256 fee, uint256 profitOrPayout) internal {
+        if (fee == 0) return;
+        if (!IERC20Settlement(usdg).approve(osTreasury, fee)) revert TransferFailed();
+        IOSTreasuryRemitter(osTreasury).depositUsdgRevenue(fee, BUCKET_MAINTENANCE_3PCT);
+        IERC20Settlement(usdg).approve(osTreasury, 0);
+        totalFeesRemittedUsdg += fee;
+        emit MaintenanceFeeRemitted(account, fee, profitOrPayout);
+    }
+
     function encodeDepositCalldata(
         address to,
         uint16 accountIndex,

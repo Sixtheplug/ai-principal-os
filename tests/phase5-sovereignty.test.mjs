@@ -258,10 +258,20 @@ test("Phase 5: PrincipalCreditBus interbank USDG repo, LTV check, repayment, and
   const nvda = await env.deploy("MockERC8056StockToken", ["NVDA"]);
   const spoof = await env.deploy("MockERC8056StockToken", ["NVDA"]);
   const feed = await env.deploy("MockStockTokenPriceFeed", []);
+  const mockUsdg = await env.deploy("MockUsdgToken", []);
+  const mockEthFeed = await env.deploy("MockEthUsdFeed", []);
+  const osTreasury = await env.deploy("OSTreasuryRouter", [
+    ADDR_OWNER.toString(),
+    mockUsdg.address.toString(),
+    mockEthFeed.address.toString(),
+    10_000_000_000n,
+  ]);
   const bus = await env.deploy("PrincipalCreditBus", [
     idReg.address.toString(),
     teeVal.address.toString(),
     gatekeeper.address.toString(),
+    mockUsdg.address.toString(),
+    osTreasury.address.toString(),
   ]);
 
   await env.callTx(gatekeeper, "setFactoryApproved", [MOCK_FACTORY, true]);

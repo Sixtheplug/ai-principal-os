@@ -118,6 +118,8 @@ test("MorphoYieldDriver enforces deposit caps and emergencyUnwind", async () => 
   const driver = await env.deploy("MorphoYieldDriver", [
     ADDR_KERNEL.toString(),
     MORPHO_VAULT_LOWER,
+    "0x0000000000000000000000000000000000000b01",
+    "0x0000000000000000000000000000000000000b02",
     4000,
     parseEther("50000"),
   ]);
@@ -145,6 +147,8 @@ test("UniswapStockSwapDriver enforces Gatekeeper, oraclePaused, uiMultiplier, an
   const driver = await env.deploy("UniswapStockSwapDriver", [
     ADDR_KERNEL.toString(),
     gatekeeper.address.toString(),
+    "0x0000000000000000000000000000000000000b01",
+    "0x0000000000000000000000000000000000000b02",
     2500,
     50, // 0.50% max slippage
     3600,
@@ -196,6 +200,8 @@ test("LighterHedgeDriver enforces USDG assetIndex=3 and applies staleness haircu
   const driver = await env.deploy("LighterHedgeDriver", [
     ADDR_KERNEL.toString(),
     LIGHTER_RH_LOWER,
+    "0x0000000000000000000000000000000000000b01",
+    "0x0000000000000000000000000000000000000b02",
     3000,
     500, // 5% haircut
     60,  // 60s max age
@@ -235,6 +241,8 @@ test("ERC-8004 registries, TEEAttestationValidator, and SubAgentEscrowDriver pul
   const escrow = await env.deploy("SubAgentEscrowDriver", [
     ADDR_KERNEL.toString(),
     idReg.address.toString(),
+    "0x0000000000000000000000000000000000000b01",
+    "0x0000000000000000000000000000000000000b02",
     1500,
   ]);
 

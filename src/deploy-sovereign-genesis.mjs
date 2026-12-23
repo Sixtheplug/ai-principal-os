@@ -151,6 +151,8 @@ export async function executeSovereignGenesisDryRun({
     p.identityRegistry.toLowerCase(),
     p.teeValidator.toLowerCase(),
     p.gatekeeper.toLowerCase(),
+    mockUsdg.address.toString(),
+    p.osTreasury.toLowerCase(),
   ]);
 
   const actualAddresses = {

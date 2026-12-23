@@ -192,3 +192,60 @@ contract MockEthUsdFeed {
     }
 }
 
+contract MockERC4626Vault {
+    address public immutable asset;
+    mapping(address => uint256) public balanceOf;
+    mapping(address => mapping(address => uint256)) public allowance;
+    uint256 public totalSupply;
+
+    constructor(address asset_) {
+        asset = asset_;
+    }
+
+    function deposit(uint256 assets, address receiver) external returns (uint256 shares) {
+        require(MockUsdgToken(asset).transferFrom(msg.sender, address(this), assets), "PULL_FAIL");
+        uint256 totalAssets = MockUsdgToken(asset).balanceOf(address(this)) - assets;
+        shares = totalSupply == 0 ? assets : (assets * totalSupply) / totalAssets;
+        totalSupply += shares;
+        balanceOf[receiver] += shares;
+    }
+
+    function redeem(uint256 shares, address receiver, address owner) external returns (uint256 assets) {
+        require(balanceOf[owner] >= shares, "SHARES");
+        uint256 totalAssets = MockUsdgToken(asset).balanceOf(address(this));
+        assets = (shares * totalAssets) / totalSupply;
+        balanceOf[owner] -= shares;
+        totalSupply -= shares;
+        require(MockUsdgToken(asset).transfer(receiver, assets), "PUSH_FAIL");
+    }
+}
+
+contract MockSwapRouter {
+    function swap(
+        address tokenIn,
+        uint256 amountIn,
+        address tokenOut,
+        uint256 amountOut
+    ) external returns (uint256) {
+        require(MockERC8056StockToken(tokenIn).transferFrom(msg.sender, address(this), amountIn), "IN_FAIL");
+        require(MockERC8056StockToken(tokenOut).transfer(msg.sender, amountOut), "OUT_FAIL");
+        return amountOut;
+    }
+}
+
+contract MockLighterRHDomain {
+    address public immutable usdg;
+    mapping(address => mapping(uint16 => uint256)) public marginOf;
+
+    constructor(address usdg_) {
+        usdg = usdg_;
+    }
+
+    function deposit(address _to, uint16 _accountIndex, uint8 _assetIndex, uint256 _amount) external {
+        require(_assetIndex == 3, "BAD_ASSET_INDEX");
+        require(MockUsdgToken(usdg).transferFrom(msg.sender, address(this), _amount), "MARGIN_PULL_FAIL");
+        marginOf[_to][_accountIndex] += _amount;
+    }
+}
+
+
