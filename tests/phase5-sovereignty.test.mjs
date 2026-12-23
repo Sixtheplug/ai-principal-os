@@ -80,6 +80,14 @@ test("Phase 5: self-spawning lineage, Sybil immunity, Custody Firewall, and irre
   const idReg = await env.deploy("ERC8004IdentityRegistry", [ADDR_OWNER.toString()]);
   const teeVal = await env.deploy("TEEAttestationValidator", [ADDR_OWNER.toString(), idReg.address.toString(), 3600]);
   const factory = await env.deploy("PrincipalAccountFactory", [idReg.address.toString()]);
+  const mockUsdg = await env.deploy("MockUsdgToken", []);
+  const mockEthFeed = await env.deploy("MockEthUsdFeed", []);
+  const osTreasury = await env.deploy("OSTreasuryRouter", [
+    ADDR_OWNER.toString(),
+    mockUsdg.address.toString(),
+    mockEthFeed.address.toString(),
+    10_000_000_000n,
+  ]);
   await env.callTx(idReg, "setAccountFactory", [factory.address.toString()]);
 
   const governor = await env.deploy("PrincipalEvolutionGovernor", [
@@ -88,6 +96,7 @@ test("Phase 5: self-spawning lineage, Sybil immunity, Custody Firewall, and irre
     gatekeeper.address.toString(),
     teeVal.address.toString(),
     idReg.address.toString(),
+    osTreasury.address.toString(),
     60,  // votingPeriodSec
     100, // quorumWeight
     2,   // minPrincipalsForGraduation
@@ -176,12 +185,20 @@ test("Phase 5: self-spawning lineage, Sybil immunity, Custody Firewall, and irre
   assert.equal(res.execResult.exceptionError, undefined);
   assert.equal((await env.viewCall(gatekeeper, "governance"))[0].toLowerCase(), governor.address.toString().toLowerCase());
 
-  // Now graduate: accepts pending TEE handover, asserts both governances, burns bootstrapGuardian to ZeroAddress!
+  // Fund 10,000 USDG revenue and stage OSTreasuryRouter handover
+  await env.callTx(mockUsdg, "mint", [ADDR_P1.toString(), 10_000_000_000n]);
+  await env.callTx(mockUsdg, "approve", [osTreasury.address.toString(), 10_000_000_000n], PK_P1, ADDR_P1);
+  res = await env.callTx(osTreasury, "depositUsdgRevenue", [10_000_000_000n, 0], PK_P1, ADDR_P1);
+  assert.equal(res.execResult.exceptionError, undefined);
+  await env.callTx(osTreasury, "transferGovernance", [governor.address.toString()]);
+
+  // Now graduate: accepts pending TEE & OSTreasury handovers, asserts all governances, burns bootstrapGuardian to ZeroAddress!
   res = await env.callTx(governor, "graduateToFullSovereignty", []);
   assert.equal(res.execResult.exceptionError, undefined);
   assert.equal((await env.viewCall(governor, "sovereigntyGraduated"))[0], true);
   assert.equal((await env.viewCall(governor, "bootstrapGuardian"))[0], ZeroAddress);
   assert.equal((await env.viewCall(teeVal, "governance"))[0].toLowerCase(), governor.address.toString().toLowerCase());
+  assert.equal((await env.viewCall(osTreasury, "governance"))[0].toLowerCase(), governor.address.toString().toLowerCase());
 });
 
 test("Phase 5: DriverPackageStore 4-stage pipeline, slashing, canary promotion, and pull-over-push royalties", async () => {

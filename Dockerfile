@@ -1,10 +1,7 @@
-# Reproducible Intel TDX / dstack confidential container build for PrincipalOS
+# Commodity Linux container build for PrincipalOS (zero proprietary hardware required)
 FROM node:22-slim@sha256:4f77a690f2f8946ab16fe1e791a3ac0667ae1c3575c3e4d0d4589e9ed5bfaf3d
 
-ARG SOURCE_DATE_EPOCH=1766400000
-ENV SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH}
 ENV NODE_ENV=production
-
 WORKDIR /app
 
 COPY package.json package-lock.json ./

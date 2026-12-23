@@ -20,9 +20,10 @@ export function buildSovereignGenesisPlan(deployerAddress, startNonce = 0) {
     validationRegistry: getCreateAddress({ from: deployerAddress, nonce: n + 3 }),
     teeValidator: getCreateAddress({ from: deployerAddress, nonce: n + 4 }),
     accountFactory: getCreateAddress({ from: deployerAddress, nonce: n + 5 }),
-    evolutionGovernor: getCreateAddress({ from: deployerAddress, nonce: n + 6 }),
-    driverPackageStore: getCreateAddress({ from: deployerAddress, nonce: n + 7 }),
-    creditBus: getCreateAddress({ from: deployerAddress, nonce: n + 8 }),
+    osTreasury: getCreateAddress({ from: deployerAddress, nonce: n + 6 }),
+    evolutionGovernor: getCreateAddress({ from: deployerAddress, nonce: n + 7 }),
+    driverPackageStore: getCreateAddress({ from: deployerAddress, nonce: n + 8 }),
+    creditBus: getCreateAddress({ from: deployerAddress, nonce: n + 9 }),
   };
 
   return {
@@ -38,12 +39,14 @@ export function buildSovereignGenesisPlan(deployerAddress, startNonce = 0) {
       { nonce: n + 3, action: "DEPLOY", contract: "ERC8004ValidationRegistry", address: addresses.validationRegistry },
       { nonce: n + 4, action: "DEPLOY", contract: "TEEAttestationValidator", address: addresses.teeValidator },
       { nonce: n + 5, action: "DEPLOY", contract: "PrincipalAccountFactory", address: addresses.accountFactory },
-      { nonce: n + 6, action: "DEPLOY", contract: "PrincipalEvolutionGovernor", address: addresses.evolutionGovernor },
-      { nonce: n + 7, action: "DEPLOY", contract: "DriverPackageStore", address: addresses.driverPackageStore },
-      { nonce: n + 8, action: "DEPLOY", contract: "PrincipalCreditBus", address: addresses.creditBus },
-      { nonce: n + 9, action: "CALL", contract: "ERC8004IdentityRegistry", method: "setAccountFactory", args: [addresses.accountFactory] },
-      { nonce: n + 10, action: "CALL", contract: "NotarizedRegistry", method: "transferGovernance", args: [addresses.evolutionGovernor] },
-      { nonce: n + 11, action: "CALL", contract: "TEEAttestationValidator", method: "transferGovernance", args: [addresses.evolutionGovernor] },
+      { nonce: n + 6, action: "DEPLOY", contract: "OSTreasuryRouter", address: addresses.osTreasury },
+      { nonce: n + 7, action: "DEPLOY", contract: "PrincipalEvolutionGovernor", address: addresses.evolutionGovernor },
+      { nonce: n + 8, action: "DEPLOY", contract: "DriverPackageStore", address: addresses.driverPackageStore },
+      { nonce: n + 9, action: "DEPLOY", contract: "PrincipalCreditBus", address: addresses.creditBus },
+      { nonce: n + 10, action: "CALL", contract: "ERC8004IdentityRegistry", method: "setAccountFactory", args: [addresses.accountFactory] },
+      { nonce: n + 11, action: "CALL", contract: "NotarizedRegistry", method: "transferGovernance", args: [addresses.evolutionGovernor] },
+      { nonce: n + 12, action: "CALL", contract: "TEEAttestationValidator", method: "transferGovernance", args: [addresses.evolutionGovernor] },
+      { nonce: n + 13, action: "CALL", contract: "OSTreasuryRouter", method: "transferGovernance", args: [addresses.evolutionGovernor] },
     ],
   };
 }
@@ -71,7 +74,6 @@ export async function executeSovereignGenesisDryRun({
   await vm.stateManager.putAccount(deployer, createAccount({ balance: parseEther("100") }));
 
   const deployerStr = deployer.toString();
-  const plan = buildSovereignGenesisPlan(deployerStr, 0);
   const ts = 1_766_500_000n;
   let nonce = 0n;
 
@@ -104,6 +106,10 @@ export async function executeSovereignGenesisDryRun({
     return contract.iface.decodeFunctionResult(fn, bytesToHex(res.execResult.returnValue));
   }
 
+  const mockUsdg = await deploy("MockUsdgToken", []);
+  const mockEthFeed = await deploy("MockEthUsdFeed", []);
+  const plan = buildSovereignGenesisPlan(deployerStr, Number(nonce));
+
   const p = plan.predictedAddresses;
   const gatekeeper = await deploy("NotarizedRegistry", [deployerStr]);
   const identityRegistry = await deploy("ERC8004IdentityRegistry", [deployerStr]);
@@ -115,12 +121,19 @@ export async function executeSovereignGenesisDryRun({
     maxQuoteAgeSec,
   ]);
   const accountFactory = await deploy("PrincipalAccountFactory", [p.identityRegistry.toLowerCase()]);
+  const osTreasury = await deploy("OSTreasuryRouter", [
+    deployerStr,
+    mockUsdg.address.toString(),
+    mockEthFeed.address.toString(),
+    10_000_000_000n,
+  ]);
   const evolutionGovernor = await deploy("PrincipalEvolutionGovernor", [
     deployerStr,
     p.accountFactory.toLowerCase(),
     p.gatekeeper.toLowerCase(),
     p.teeValidator.toLowerCase(),
     p.identityRegistry.toLowerCase(),
+    p.osTreasury.toLowerCase(),
     votingPeriodSec,
     quorumWeight,
     minPrincipalsForGraduation,
@@ -147,6 +160,7 @@ export async function executeSovereignGenesisDryRun({
     validationRegistry: validationRegistry.address.toString().toLowerCase(),
     teeValidator: teeValidator.address.toString().toLowerCase(),
     accountFactory: accountFactory.address.toString().toLowerCase(),
+    osTreasury: osTreasury.address.toString().toLowerCase(),
     evolutionGovernor: evolutionGovernor.address.toString().toLowerCase(),
     driverPackageStore: driverPackageStore.address.toString().toLowerCase(),
     creditBus: creditBus.address.toString().toLowerCase(),
@@ -170,9 +184,14 @@ export async function executeSovereignGenesisDryRun({
     to: teeValidator.address,
     data: teeValidator.iface.encodeFunctionData("transferGovernance", [actualAddresses.evolutionGovernor]),
   });
+  await send({
+    to: osTreasury.address,
+    data: osTreasury.iface.encodeFunctionData("transferGovernance", [actualAddresses.evolutionGovernor]),
+  });
 
   const [gkPending] = await view(gatekeeper, "pendingGovernance");
   const [teePending] = await view(teeValidator, "pendingGovernance");
+  const [osPending] = await view(osTreasury, "pendingGovernance");
   const [configuredFactory] = await view(identityRegistry, "accountFactory");
 
   return {
@@ -182,6 +201,7 @@ export async function executeSovereignGenesisDryRun({
     stagedHandovers: {
       gatekeeperPendingGovernance: gkPending.toLowerCase(),
       teeValidatorPendingGovernance: teePending.toLowerCase(),
+      osTreasuryPendingGovernance: osPending.toLowerCase(),
       identityAccountFactory: configuredFactory.toLowerCase(),
     },
   };

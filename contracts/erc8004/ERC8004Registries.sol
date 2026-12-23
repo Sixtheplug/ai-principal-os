@@ -297,8 +297,9 @@ contract ERC8004ValidationRegistry {
 }
 
 /// @title TEEAttestationValidator
-/// @notice Verifies Intel TDX / dstack MRTD measurements with freshness, quote replay protection,
+/// @notice Verifies PrincipalOS software build measurements with freshness, replay protection,
 ///         and two-step governance handover for PrincipalEvolutionGovernor sovereignty graduation.
+///         Runs with commodity software keystores (no proprietary Intel TDX hardware required).
 contract TEEAttestationValidator {
     struct Attestation {
         bytes32 mrtd;

@@ -102,9 +102,9 @@ export function buildEnclaveBootstrapPlan({
 }
 
 /**
- * Idempotent TDX first-boot activation helper.
+ * Idempotent commodity runtime first-boot activation helper (zero proprietary hardware required).
  * Skips Lighter SignChangePubKey if isKeyRegistered returns true, and skips onchain
- * quote submission if isAttested returns true.
+ * measurement submission if isAttested returns true.
  */
 export async function registerEnclave({
   accountIndex,

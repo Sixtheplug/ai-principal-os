@@ -11,7 +11,7 @@ import { compileAll } from "../src/compile.mjs";
 import { UnifiedStateGraph } from "../src/runtime/unified-state-graph.mjs";
 import { LaunchdReconciler } from "../src/runtime/launchd-reconciler.mjs";
 import { LighterWasmSigner, LIGHTER_RH_CHAIN_ID } from "../src/runtime/lighter-wasm-signer.mjs";
-import { DstackEnclaveClient } from "../src/runtime/dstack-enclave.mjs";
+import { SoftwareKeystore } from "../src/runtime/software-keystore.mjs";
 import { buildX402Headers, bootPrincipal } from "../src/sdk/bootloader.mjs";
 
 const compiled = compileAll();
@@ -294,7 +294,7 @@ test("ERC-8004 registries, TEEAttestationValidator, and SubAgentEscrowDriver pul
   assert.equal((await env.viewCall(escrow, "claimable", [ADDR_SUBAGENT.toString()]))[0], 0n);
 });
 
-test("Runtime modules: UnifiedStateGraph, LaunchdReconciler, LighterWasmSigner, DstackEnclaveClient, Bootloader", async () => {
+test("Runtime modules: UnifiedStateGraph, LaunchdReconciler, LighterWasmSigner, SoftwareKeystore, Bootloader", async () => {
   const nowMs = 1_766_400_000_000;
   const graph = new UnifiedStateGraph({ maxFeedAgeMs: 10_000, lighterHaircutBps: 500 });
   graph.ingestChainState({ arbBlockNumber: 144_452_165, nowMs });
@@ -336,8 +336,9 @@ test("Runtime modules: UnifiedStateGraph, LaunchdReconciler, LighterWasmSigner, 
   assert.equal(env.payload.nonce, "1");
   assert.ok(env.signature.startsWith("0x"));
 
-  const enclave = new DstackEnclaveClient({ appVersion: "principal-os-v2.0.0" });
-  const quote = enclave.generateQuote({ reportData: snap.snapshotHash, nowSec: 1_766_400_000 });
+  const ks = new SoftwareKeystore({ seedHex: "ab".repeat(32), appVersion: "principal-os-v2.2.0" });
+  const quote = ks.generateAttestationPayload({ reportData: snap.snapshotHash, nowSec: 1_766_400_000 });
+  assert.equal(quote.hardwareRequirement, "NONE");
   assert.ok(quote.mrtd.startsWith("0x"));
   assert.ok(quote.quoteHash.startsWith("0x"));
 

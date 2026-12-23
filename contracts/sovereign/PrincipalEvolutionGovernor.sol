@@ -5,9 +5,17 @@ import "../NotarizedRegistry.sol";
 import "../erc8004/ERC8004Registries.sol";
 import "./PrincipalAccountFactory.sol";
 
+interface IOSTreasuryRouter {
+    function independenceMet() external view returns (bool);
+    function governance() external view returns (address);
+    function pendingGovernance() external view returns (address);
+    function acceptGovernance() external;
+}
+
 /// @title PrincipalEvolutionGovernor
 /// @notice Capital-weighted, Sybil-proof self-governance for PrincipalOS.
-///         Enforces the Constitutional Custody Firewall (cannot target any PrincipalKernel)
+///         Enforces the Constitutional Custody Firewall (cannot target any PrincipalKernel),
+///         the OSTreasuryRouter revenue gate (INDEPENDENCE_REVENUE_NOT_MET),
 ///         and irreversible Proof-of-Self-Governance graduation (burns bootstrapGuardian).
 contract PrincipalEvolutionGovernor {
     uint256 public constant WAD = 1e18;
@@ -28,6 +36,7 @@ contract PrincipalEvolutionGovernor {
     NotarizedRegistry public immutable gatekeeper;
     TEEAttestationValidator public immutable teeValidator;
     ERC8004IdentityRegistry public immutable identityRegistry;
+    IOSTreasuryRouter public immutable osTreasury;
 
     address public bootstrapGuardian;
     bool public sovereigntyGraduated;
@@ -72,6 +81,7 @@ contract PrincipalEvolutionGovernor {
         address gatekeeper_,
         address teeValidator_,
         address identityRegistry_,
+        address osTreasury_,
         uint64 votingPeriodSec_,
         uint256 quorumWeight_,
         uint256 minPrincipalsForGraduation_,
@@ -81,7 +91,8 @@ contract PrincipalEvolutionGovernor {
             factory_ == address(0) ||
             gatekeeper_ == address(0) ||
             teeValidator_ == address(0) ||
-            identityRegistry_ == address(0)
+            identityRegistry_ == address(0) ||
+            osTreasury_ == address(0)
         ) revert ZeroAddress();
 
         bootstrapGuardian = bootstrapGuardian_;
@@ -89,6 +100,7 @@ contract PrincipalEvolutionGovernor {
         gatekeeper = NotarizedRegistry(gatekeeper_);
         teeValidator = TEEAttestationValidator(teeValidator_);
         identityRegistry = ERC8004IdentityRegistry(identityRegistry_);
+        osTreasury = IOSTreasuryRouter(osTreasury_);
         votingPeriodSec = votingPeriodSec_ == 0 ? 1 days : votingPeriodSec_;
         quorumWeight = quorumWeight_;
         minPrincipalsForGraduation = minPrincipalsForGraduation_;
@@ -183,10 +195,12 @@ contract PrincipalEvolutionGovernor {
         return _proposals[proposalId];
     }
 
-    /// @notice Irreversibly verifies two-step governance handover over both Gatekeeper and TEE Validator
+    /// @notice Irreversibly verifies the $10,000 USDG independence revenue gate,
+    ///         accepts two-step governance handover over Gatekeeper, TEE Validator, and OSTreasuryRouter,
     ///         and burns bootstrapGuardian to address(0).
     function graduateToFullSovereignty() external {
         if (sovereigntyGraduated) revert AlreadyGraduated();
+        require(osTreasury.independenceMet(), "INDEPENDENCE_REVENUE_NOT_MET");
 
         if (gatekeeper.pendingGovernance() == address(this)) {
             gatekeeper.acceptGovernance();
@@ -194,8 +208,15 @@ contract PrincipalEvolutionGovernor {
         if (teeValidator.pendingGovernance() == address(this)) {
             teeValidator.acceptGovernance();
         }
+        if (osTreasury.pendingGovernance() == address(this)) {
+            osTreasury.acceptGovernance();
+        }
 
-        if (gatekeeper.governance() != address(this) || teeValidator.governance() != address(this)) {
+        if (
+            gatekeeper.governance() != address(this) ||
+            teeValidator.governance() != address(this) ||
+            osTreasury.governance() != address(this)
+        ) {
             revert HandoverIncomplete();
         }
 

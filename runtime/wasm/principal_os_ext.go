@@ -10,9 +10,9 @@ import (
 )
 
 // DeriveSchnorrPubKey derives a deterministic 40-byte ECgFp5/hex public key placeholder
-// from a dstack KMS-derived private key hex string for Lighter RH (Chain ID 466324).
+// from an HKDF-SHA256 SoftwareKeystore private key hex string for Lighter RH (Chain ID 466324).
 // Replace the hash derivation with poseidon/ecgfp5 scalar multiplication from
-// elliottech/lighter-go when building production enclave WASM artifacts.
+// elliottech/lighter-go when building production WASM artifacts.
 func deriveSchnorrPubKey(privKeyHex string) string {
 	clean := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(privKeyHex)), "0x")
 	sum := sha256.Sum256([]byte("LIGHTER_RH_466324_ECGFP5_PUBKEY:" + clean))

@@ -2,8 +2,8 @@ services:
   principal-os:
     build:
       context: .
-      dockerfile: Dockerfile.tdx
-    image: principal-os-tdx:2.0.0
+      dockerfile: Dockerfile
+    image: principal-os:2.2.0
     restart: unless-stopped
     read_only: true
     security_opt:
@@ -13,5 +13,4 @@ services:
       - LIGHTER_RH_CHAIN_ID=466324
       - ROBINHOOD_RPC_URL=https://rpc.mainnet.chain.robinhood.com
       - AUTONOMOUS_PRINCIPAL_BASE=https://www.autonomousprincipal.com
-    volumes:
-      - /var/run/tappd.sock:/var/run/tappd.sock:ro
+      - PRINCIPAL_SEED_HEX=${PRINCIPAL_SEED_HEX:-}
