@@ -314,3 +314,57 @@ test("Timelocked strategy swap, EIP-7623 audit root commit, L1->L2 aliasing, alg
   const credBal = await env.call({ contract: env.usdg, fn: "balanceOf", args: [ADDR_CREDITOR.toString()] });
   assert.equal(credBal.decoded[0], parseEther("5000"));
 });
+
+test("Optional sequencerUptimeFeed (address(0)) preserves oraclePaused & freshness checks and can be upgraded", async () => {
+  const env = await setupEnv();
+  // Set sequencerUptimeFeed to address(0)
+  let r = await env.call({
+    contract: env.kernel,
+    fn: "setSequencerUptimeFeed",
+    args: ["0x0000000000000000000000000000000000000000"],
+  });
+  assert.equal(r.ok, true);
+
+  // Healthy price feed still passes
+  r = await env.call({
+    contract: env.kernel,
+    fn: "readValidatedStockPriceUsd18",
+    args: [env.stockToken.address.toString()],
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.decoded[0], parseEther("500"));
+
+  // oraclePaused() MUST still revert
+  await env.call({ contract: env.stockFeed, fn: "setFeed", args: [500_00000000n, true, env.getNow()] });
+  r = await env.call({
+    contract: env.kernel,
+    fn: "readValidatedStockPriceUsd18",
+    args: [env.stockToken.address.toString()],
+  });
+  assert.equal(r.ok, false);
+
+  // Stale feed MUST still revert
+  await env.call({ contract: env.stockFeed, fn: "setFeed", args: [500_00000000n, false, env.getNow() - 7200n] });
+  r = await env.call({
+    contract: env.kernel,
+    fn: "readValidatedStockPriceUsd18",
+    args: [env.stockToken.address.toString()],
+  });
+  assert.equal(r.ok, false);
+
+  // Upgrading back to a live sequencer feed enforces it again
+  await env.call({ contract: env.stockFeed, fn: "setFeed", args: [500_00000000n, false, env.getNow()] });
+  await env.call({ contract: env.seqFeed, fn: "setState", args: [1, env.getNow()] });
+  r = await env.call({
+    contract: env.kernel,
+    fn: "setSequencerUptimeFeed",
+    args: [env.seqFeed.address.toString()],
+  });
+  assert.equal(r.ok, true);
+  r = await env.call({
+    contract: env.kernel,
+    fn: "readValidatedStockPriceUsd18",
+    args: [env.stockToken.address.toString()],
+  });
+  assert.equal(r.ok, false);
+});

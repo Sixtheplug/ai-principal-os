@@ -34,6 +34,7 @@ contract DriverPackageStore {
     }
 
     address public owner;
+    address public pendingGovernance;
     ERC8004ValidationRegistry public immutable validationRegistry;
     NotarizedRegistry public immutable gatekeeper;
     TEEAttestationValidator public immutable teeValidator;
@@ -46,6 +47,9 @@ contract DriverPackageStore {
     mapping(uint256 => DriverPackage) private _packages;
     mapping(address => uint256) public claimable;
 
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+    event GovernanceTransferStaged(address indexed currentGovernance, address indexed pendingGovernance);
+    event GovernanceTransferred(address indexed previousGovernance, address indexed newGovernance);
     event PackageSubmitted(uint256 indexed pkgId, address indexed author, address indexed driverImpl, bytes32 codeHash, uint256 bondUsdg);
     event PackageEnteredCanary(uint256 indexed pkgId, uint256 validationRequestId, uint16 maxAllocationBps);
     event PackageSlashed(uint256 indexed pkgId, bytes32 reasonHash, uint256 slashedBond);
@@ -54,6 +58,7 @@ contract DriverPackageStore {
     event Claimed(address indexed recipient, uint256 amount);
 
     error NotOwner();
+    error NotPendingGovernance();
     error ZeroAddress();
     error BondTooLow(uint256 supplied, uint256 required);
     error PackageNotFound(uint256 pkgId);
@@ -85,6 +90,32 @@ contract DriverPackageStore {
         teeValidator = TEEAttestationValidator(teeValidator_);
         minBondUsdg = minBondUsdg_;
         canaryDurationSec = canaryDurationSec_ == 0 ? 1 days : canaryDurationSec_;
+        emit OwnershipTransferred(address(0), initialOwner);
+    }
+
+    function governance() external view returns (address) {
+        return owner;
+    }
+
+    function transferOwnership(address newOwner) external onlyOwner {
+        if (newOwner == address(0)) revert ZeroAddress();
+        emit OwnershipTransferred(owner, newOwner);
+        owner = newOwner;
+    }
+
+    function transferGovernance(address newGovernance) external onlyOwner {
+        if (newGovernance == address(0)) revert ZeroAddress();
+        pendingGovernance = newGovernance;
+        emit GovernanceTransferStaged(owner, newGovernance);
+    }
+
+    function acceptGovernance() external {
+        if (msg.sender != pendingGovernance || pendingGovernance == address(0)) revert NotPendingGovernance();
+        address prev = owner;
+        owner = pendingGovernance;
+        pendingGovernance = address(0);
+        emit OwnershipTransferred(prev, owner);
+        emit GovernanceTransferred(prev, owner);
     }
 
     function submitPackage(

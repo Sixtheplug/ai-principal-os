@@ -14,18 +14,23 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
     }
 
     address public owner;
+    address public pendingGovernance;
     address public accountFactory;
     uint256 public nextAgentId = 1;
 
     mapping(uint256 => PrincipalRecord) public principals;
     mapping(address => uint256) public override agentIdOf;
 
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+    event GovernanceTransferStaged(address indexed currentGovernance, address indexed pendingGovernance);
+    event GovernanceTransferred(address indexed previousGovernance, address indexed newGovernance);
     event PrincipalRegistered(uint256 indexed agentId, address indexed sovereignAccount, string agentUri);
     event PrincipalUriUpdated(uint256 indexed agentId, string agentUri);
     event PrincipalStatusUpdated(uint256 indexed agentId, bool active);
     event AccountFactoryUpdated(address indexed accountFactory);
 
     error NotOwner();
+    error NotPendingGovernance();
     error NotAuthorizedRegistrar();
     error NotPrincipal();
     error AlreadyRegistered(address sovereignAccount);
@@ -34,6 +39,34 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
     constructor(address initialOwner) {
         if (initialOwner == address(0)) revert ZeroAddress();
         owner = initialOwner;
+        emit OwnershipTransferred(address(0), initialOwner);
+    }
+
+    function governance() external view returns (address) {
+        return owner;
+    }
+
+    function transferOwnership(address newOwner) external {
+        if (msg.sender != owner) revert NotOwner();
+        if (newOwner == address(0)) revert ZeroAddress();
+        emit OwnershipTransferred(owner, newOwner);
+        owner = newOwner;
+    }
+
+    function transferGovernance(address newGovernance) external {
+        if (msg.sender != owner) revert NotOwner();
+        if (newGovernance == address(0)) revert ZeroAddress();
+        pendingGovernance = newGovernance;
+        emit GovernanceTransferStaged(owner, newGovernance);
+    }
+
+    function acceptGovernance() external {
+        if (msg.sender != pendingGovernance || pendingGovernance == address(0)) revert NotPendingGovernance();
+        address prev = owner;
+        owner = pendingGovernance;
+        pendingGovernance = address(0);
+        emit OwnershipTransferred(prev, owner);
+        emit GovernanceTransferred(prev, owner);
     }
 
     function setAccountFactory(address factory_) external {
@@ -147,15 +180,20 @@ contract ERC8004ValidationRegistry {
     }
 
     address public owner;
+    address public pendingGovernance;
     uint256 public nextRequestId = 1;
     mapping(address => bool) public approvedValidators;
     mapping(uint256 => ValidationRequest) private _requests;
 
+    event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+    event GovernanceTransferStaged(address indexed currentGovernance, address indexed pendingGovernance);
+    event GovernanceTransferred(address indexed previousGovernance, address indexed newGovernance);
     event ValidatorUpdated(address indexed validator, bool approved);
     event ValidationRequested(uint256 indexed requestId, uint256 indexed agentId, bytes32 indexed artifactHash, bytes32 metadataHash);
     event ValidationSubmitted(uint256 indexed requestId, address indexed validator, bool passed, uint16 scoreBps);
 
     error NotOwner();
+    error NotPendingGovernance();
     error NotValidator();
     error RequestNotFound(uint256 requestId);
     error RequestAlreadyFinalized(uint256 requestId);
@@ -170,6 +208,32 @@ contract ERC8004ValidationRegistry {
     constructor(address initialOwner) {
         if (initialOwner == address(0)) revert ZeroAddress();
         owner = initialOwner;
+        emit OwnershipTransferred(address(0), initialOwner);
+    }
+
+    function governance() external view returns (address) {
+        return owner;
+    }
+
+    function transferOwnership(address newOwner) external onlyOwner {
+        if (newOwner == address(0)) revert ZeroAddress();
+        emit OwnershipTransferred(owner, newOwner);
+        owner = newOwner;
+    }
+
+    function transferGovernance(address newGovernance) external onlyOwner {
+        if (newGovernance == address(0)) revert ZeroAddress();
+        pendingGovernance = newGovernance;
+        emit GovernanceTransferStaged(owner, newGovernance);
+    }
+
+    function acceptGovernance() external {
+        if (msg.sender != pendingGovernance || pendingGovernance == address(0)) revert NotPendingGovernance();
+        address prev = owner;
+        owner = pendingGovernance;
+        pendingGovernance = address(0);
+        emit OwnershipTransferred(prev, owner);
+        emit GovernanceTransferred(prev, owner);
     }
 
     function setValidatorApproved(address validator, bool approved) external onlyOwner {

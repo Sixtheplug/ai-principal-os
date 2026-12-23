@@ -55,10 +55,12 @@ contract PrincipalRiskKernel {
     address public immutable l1Treasury;       // Optional L1 treasury (aliased on L2)
     IArbSys public immutable arbSys;
     IArbGasInfo public immutable arbGasInfo;
-    ISequencerUptimeFeed public immutable sequencerUptimeFeed;
+    ISequencerUptimeFeed public sequencerUptimeFeed;
     ILighterDomain public immutable lighterDomain;
     IDataStreamsVerifier public immutable dataStreamsVerifier;
     uint64 public immutable strategyUpgradeTimelock;
+
+    event SequencerUptimeFeedUpdated(address indexed newFeed);
 
     // -------------------------------------------------------------------------
     // Kernel State
@@ -255,10 +257,16 @@ contract PrincipalRiskKernel {
         emit PrimaryLiquidityModeUpdated(isOpen);
     }
 
+    function setSequencerUptimeFeed(address newFeed) external onlySovereign {
+        sequencerUptimeFeed = ISequencerUptimeFeed(newFeed);
+        emit SequencerUptimeFeedUpdated(newFeed);
+    }
+
     // -------------------------------------------------------------------------
     // Layer 2: Dual Oracle Guards, ERC-8056 Normalization, Runway & Solvency
     // -------------------------------------------------------------------------
     function assertSequencerHealthy() public view {
+        if (address(sequencerUptimeFeed) == address(0)) return;
         (, int256 answer, uint256 startedAt,,) = sequencerUptimeFeed.latestRoundData();
         if (answer != 0) revert SequencerDown();
         uint256 elapsed = block.timestamp - startedAt;
