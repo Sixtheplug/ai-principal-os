@@ -69,7 +69,14 @@ async function setupEnv() {
     return contract.iface.decodeFunctionResult(fn, bytesToHex(res.execResult.returnValue));
   }
 
-  return { deploy, callTx, viewCall, getTs: () => currentTs };
+  async function sendRawEth(to, value, pk = PK_OWNER, from = ADDR_OWNER) {
+    return sendTx({ pk, from, to, data: "0x", value });
+  }
+  async function getEthBalance(addr) {
+    const acct = await vm.stateManager.getAccount(addr);
+    return acct ? acct.balance : 0n;
+  }
+  return { deploy, callTx, viewCall, sendRawEth, getEthBalance, getTs: () => currentTs };
 }
 
 test("WETH gas self-refill: 0% fee on USDG->WETH, direct delivery, exact 3% of realized profit on WETH->USDG, no uiMultiplier needed", async () => {
@@ -113,4 +120,38 @@ test("WETH gas self-refill: 0% fee on USDG->WETH, direct delivery, exact 3% of r
   assert.equal((await env.viewCall(usdg, "balanceOf", [ADDR_PRINCIPAL.toString()]))[0] - before, 985n * USDG_DEC);
   assert.equal((await env.viewCall(osTreasury, "cumulativeRevenueUsd6"))[0], 15n * USDG_DEC);
   assert.equal((await env.viewCall(osTreasury, "maintenanceFeeRevenueUsd6"))[0], 15n * USDG_DEC);
+});
+
+test("PrincipalRiskKernel implements receive() external payable {} and accepts native ETH from WETH.withdraw() / POS sell()", async () => {
+  const env = await setupEnv();
+  const params = {
+    maxDailyDrawdownBps: 300,
+    maxSingleAssetBps: 2000,
+    offSessionMaxNotionalBps: 500,
+    offSessionMaxSlippageBps: 20,
+    insolvencyFloorUsd18: parseEther("1000"),
+    minGasRunwayWei: parseEther("0.01"),
+    opExDailyBudget: parseEther("100"),
+    sequencerGracePeriodSec: 3600,
+    oracleHeartbeatSec: 86400,
+    maxActionsPerL2Block: 6,
+  };
+  const kernel = await env.deploy("PrincipalRiskKernel", [
+    ADDR_PRINCIPAL.toString(),
+    ADDR_OWNER.toString(),
+    ADDR_OWNER.toString(),
+    "0x0000000000000000000000000000000000000064",
+    "0x000000000000000000000000000000000000006C",
+    "0x0000000000000000000000000000000000000000",
+    "0x94bAB9693Ba2f6358507eFfcbd372b0660AFfF9d",
+    "0xcE73c8ad08CBDEaCa6078BF0627C8fe0a9a536E7",
+    86400,
+    parseEther("10000"),
+    params,
+  ]);
+
+  // Direct native ETH transfer into PrincipalRiskKernel (models WETH.withdraw() & POS bonding curve sell())
+  const res = await env.sendRawEth(kernel.address, parseEther("0.25"));
+  assert.equal(res.execResult.exceptionError, undefined, "PrincipalRiskKernel rejected native ETH transfer");
+  assert.equal(await env.getEthBalance(kernel.address), parseEther("0.25"));
 });
