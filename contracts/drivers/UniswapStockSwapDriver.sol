@@ -99,14 +99,28 @@ contract UniswapStockSwapDriver is ICapitalDriver {
         return notionalUsd18;
     }
 
-    function _assertNotarizedPair(address stockToken) internal view returns (uint256 normalizedPriceUsd18) {
-        gatekeeper.assertNotarizedAsset(usdg);
-        NotarizedRegistry.NotarizedAsset memory info = gatekeeper.assertNotarizedAsset(stockToken);
-        uint256 multiplierWad = IERC8056StockToken(stockToken).uiMultiplier();
-        gatekeeper.assertMultiplierInBounds(stockToken, multiplierWad);
+    /// @dev Non-ERC-8056 assets (canonical WETH) have no uiMultiplier(); they normalize at exactly 1e18.
+    function _multiplierOf(address token) internal view returns (uint256 m) {
+        try IERC8056StockToken(token).uiMultiplier() returns (uint256 v) {
+            m = v;
+        } catch {
+            m = WAD;
+        }
+    }
+
+    function _normalizedPrice(address token, NotarizedRegistry.NotarizedAsset memory info)
+        internal
+        view
+        returns (uint256 normalizedPriceUsd18)
+    {
+        uint256 multiplierWad = _multiplierOf(token);
+        gatekeeper.assertMultiplierInBounds(token, multiplierWad);
 
         IStockTokenPriceFeed feed = IStockTokenPriceFeed(info.priceFeed);
-        if (feed.oraclePaused()) revert OraclePaused(info.priceFeed);
+        // Plain Chainlink aggregators (ETH/USD) expose no oraclePaused(); treat as not paused.
+        try feed.oraclePaused() returns (bool isPaused) {
+            if (isPaused) revert OraclePaused(info.priceFeed);
+        } catch {}
         (, int256 answer, , uint256 updatedAt, ) = feed.latestRoundData();
         if (answer <= 0) revert InvalidOraclePrice(info.priceFeed, answer);
         if (updatedAt == 0 || block.timestamp > updatedAt + oracleHeartbeatSec) {
@@ -118,6 +132,12 @@ contract UniswapStockSwapDriver is ICapitalDriver {
             ? uint256(answer) * (10 ** (18 - dec))
             : uint256(answer) / (10 ** (dec - 18));
         normalizedPriceUsd18 = (rawPriceUsd18 * multiplierWad) / WAD;
+    }
+
+    function _assertNotarizedPair(address stockToken) internal view returns (uint256 normalizedPriceUsd18) {
+        gatekeeper.assertNotarizedAsset(usdg);
+        NotarizedRegistry.NotarizedAsset memory info = gatekeeper.assertNotarizedAsset(stockToken);
+        normalizedPriceUsd18 = _normalizedPrice(stockToken, info);
     }
 
     /// @notice Swaps USDG -> notarized Stock Token, delivering 100% of bought RWAs directly to msg.sender (0% fee on buy).
@@ -221,23 +241,7 @@ contract UniswapStockSwapDriver is ICapitalDriver {
         (address token, uint256 executionPriceUsd18, uint256 tradeNotionalUsd18) =
             abi.decode(payload, (address, uint256, uint256));
 
-        NotarizedRegistry.NotarizedAsset memory info = gatekeeper.assertNotarizedAsset(token);
-        uint256 multiplierWad = IERC8056StockToken(token).uiMultiplier();
-        gatekeeper.assertMultiplierInBounds(token, multiplierWad);
-
-        IStockTokenPriceFeed feed = IStockTokenPriceFeed(info.priceFeed);
-        if (feed.oraclePaused()) revert OraclePaused(info.priceFeed);
-        (, int256 answer, , uint256 updatedAt, ) = feed.latestRoundData();
-        if (answer <= 0) revert InvalidOraclePrice(info.priceFeed, answer);
-        if (updatedAt == 0 || block.timestamp > updatedAt + oracleHeartbeatSec) {
-            revert OracleStale(info.priceFeed, updatedAt);
-        }
-
-        uint8 dec = feed.decimals();
-        uint256 rawPriceUsd18 = dec <= 18
-            ? uint256(answer) * (10 ** (18 - dec))
-            : uint256(answer) / (10 ** (dec - 18));
-        uint256 normalizedPriceUsd18 = (rawPriceUsd18 * multiplierWad) / WAD;
+        uint256 normalizedPriceUsd18 = _normalizedPrice(token, gatekeeper.assertNotarizedAsset(token));
 
         uint256 diff = executionPriceUsd18 >= normalizedPriceUsd18
             ? executionPriceUsd18 - normalizedPriceUsd18
