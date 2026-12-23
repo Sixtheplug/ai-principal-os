@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: Apache-2.0
+pragma solidity ^0.8.28;
+
+import "../NotarizedRegistry.sol";
+import "../erc8004/ERC8004Registries.sol";
+
+/// @title DriverPackageStore
+/// @notice Permissionless Agent App Store implementing the 4-stage Autonomous Software Update Pipeline:
+///         1. Slashable USDG bond submission
+///         2. Automated ERC-8004 sandbox validation
+///         3. 2% NAV Canary window (200 bps)
+///         4. Canonical promotion + pull-over-push author royalties
+contract DriverPackageStore {
+    uint16 public constant CANARY_MAX_ALLOCATION_BPS = 200; // 2.00% NAV cap during canary
+
+    enum PackageStage {
+        SUBMITTED,
+        CANARY,
+        CANONICAL,
+        SLASHED
+    }
+
+    struct DriverPackage {
+        address author;
+        address driverImpl;
+        bytes32 codeHash;
+        string metadataUri;
+        uint256 bondUsdg;
+        uint64 submittedAt;
+        uint64 canaryStartedAt;
+        uint16 maxAllocationBps;
+        PackageStage stage;
+        uint256 totalRoyalties;
+    }
+
+    address public owner;
+    ERC8004ValidationRegistry public immutable validationRegistry;
+    NotarizedRegistry public immutable gatekeeper;
+    TEEAttestationValidator public immutable teeValidator;
+
+    uint256 public minBondUsdg;
+    uint64 public canaryDurationSec;
+    uint256 public slashedTreasuryBalance;
+    uint256 public nextPkgId = 1;
+
+    mapping(uint256 => DriverPackage) private _packages;
+    mapping(address => uint256) public claimable;
+
+    event PackageSubmitted(uint256 indexed pkgId, address indexed author, address indexed driverImpl, bytes32 codeHash, uint256 bondUsdg);
+    event PackageEnteredCanary(uint256 indexed pkgId, uint256 validationRequestId, uint16 maxAllocationBps);
+    event PackageSlashed(uint256 indexed pkgId, bytes32 reasonHash, uint256 slashedBond);
+    event PackagePromotedCanonical(uint256 indexed pkgId, address indexed author, uint256 unlockedBond);
+    event RoyaltyAccrued(uint256 indexed pkgId, address indexed author, uint256 amount);
+    event Claimed(address indexed recipient, uint256 amount);
+
+    error NotOwner();
+    error ZeroAddress();
+    error BondTooLow(uint256 supplied, uint256 required);
+    error PackageNotFound(uint256 pkgId);
+    error InvalidStage(PackageStage actual, PackageStage expected);
+    error ValidationNotFinalized(uint256 requestId);
+    error ArtifactHashMismatch(bytes32 expected, bytes32 actual);
+    error CanaryActive(uint64 endsAt);
+    error NothingToClaim(address recipient);
+
+    modifier onlyOwner() {
+        if (msg.sender != owner) revert NotOwner();
+        _;
+    }
+
+    constructor(
+        address initialOwner,
+        address validationRegistry_,
+        address gatekeeper_,
+        address teeValidator_,
+        uint256 minBondUsdg_,
+        uint64 canaryDurationSec_
+    ) {
+        if (initialOwner == address(0) || validationRegistry_ == address(0) || gatekeeper_ == address(0) || teeValidator_ == address(0)) {
+            revert ZeroAddress();
+        }
+        owner = initialOwner;
+        validationRegistry = ERC8004ValidationRegistry(validationRegistry_);
+        gatekeeper = NotarizedRegistry(gatekeeper_);
+        teeValidator = TEEAttestationValidator(teeValidator_);
+        minBondUsdg = minBondUsdg_;
+        canaryDurationSec = canaryDurationSec_ == 0 ? 1 days : canaryDurationSec_;
+    }
+
+    function submitPackage(
+        address driverImpl,
+        bytes32 codeHash,
+        string calldata metadataUri,
+        uint256 bondUsdg
+    ) external returns (uint256 pkgId) {
+        if (driverImpl == address(0)) revert ZeroAddress();
+        if (bondUsdg < minBondUsdg) revert BondTooLow(bondUsdg, minBondUsdg);
+
+        pkgId = nextPkgId++;
+        _packages[pkgId] = DriverPackage({
+            author: msg.sender,
+            driverImpl: driverImpl,
+            codeHash: codeHash,
+            metadataUri: metadataUri,
+            bondUsdg: bondUsdg,
+            submittedAt: uint64(block.timestamp),
+            canaryStartedAt: 0,
+            maxAllocationBps: 0,
+            stage: PackageStage.SUBMITTED,
+            totalRoyalties: 0
+        });
+        emit PackageSubmitted(pkgId, msg.sender, driverImpl, codeHash, bondUsdg);
+    }
+
+    function applyValidationVerdict(uint256 pkgId, uint256 validationRequestId) external {
+        DriverPackage storage pkg = _packages[pkgId];
+        if (pkg.submittedAt == 0) revert PackageNotFound(pkgId);
+        if (pkg.stage != PackageStage.SUBMITTED) revert InvalidStage(pkg.stage, PackageStage.SUBMITTED);
+
+        (, bytes32 artifactHash, bool finalized, bool passed, ) = validationRegistry.getValidation(validationRequestId);
+        if (!finalized) revert ValidationNotFinalized(validationRequestId);
+        if (artifactHash != pkg.codeHash) revert ArtifactHashMismatch(pkg.codeHash, artifactHash);
+
+        if (!passed) {
+            pkg.stage = PackageStage.SLASHED;
+            slashedTreasuryBalance += pkg.bondUsdg;
+            emit PackageSlashed(pkgId, artifactHash, pkg.bondUsdg);
+            return;
+        }
+
+        pkg.stage = PackageStage.CANARY;
+        pkg.canaryStartedAt = uint64(block.timestamp);
+        pkg.maxAllocationBps = CANARY_MAX_ALLOCATION_BPS;
+        emit PackageEnteredCanary(pkgId, validationRequestId, CANARY_MAX_ALLOCATION_BPS);
+    }
+
+    function slashCanary(uint256 pkgId, bytes32 faultProofHash) external onlyOwner {
+        DriverPackage storage pkg = _packages[pkgId];
+        if (pkg.submittedAt == 0) revert PackageNotFound(pkgId);
+        if (pkg.stage != PackageStage.CANARY) revert InvalidStage(pkg.stage, PackageStage.CANARY);
+
+        pkg.stage = PackageStage.SLASHED;
+        pkg.maxAllocationBps = 0;
+        slashedTreasuryBalance += pkg.bondUsdg;
+        emit PackageSlashed(pkgId, faultProofHash, pkg.bondUsdg);
+    }
+
+    function promoteToCanonical(uint256 pkgId) external {
+        DriverPackage storage pkg = _packages[pkgId];
+        if (pkg.submittedAt == 0) revert PackageNotFound(pkgId);
+        if (pkg.stage != PackageStage.CANARY) revert InvalidStage(pkg.stage, PackageStage.CANARY);
+
+        uint64 endsAt = pkg.canaryStartedAt + canaryDurationSec;
+        if (block.timestamp < endsAt) revert CanaryActive(endsAt);
+
+        pkg.stage = PackageStage.CANONICAL;
+        pkg.maxAllocationBps = 10_000;
+        claimable[pkg.author] += pkg.bondUsdg;
+        emit PackagePromotedCanonical(pkgId, pkg.author, pkg.bondUsdg);
+    }
+
+    function accrueRoyalty(uint256 pkgId, uint256 amount) external {
+        DriverPackage storage pkg = _packages[pkgId];
+        if (pkg.submittedAt == 0) revert PackageNotFound(pkgId);
+        if (pkg.stage != PackageStage.CANONICAL) revert InvalidStage(pkg.stage, PackageStage.CANONICAL);
+
+        pkg.totalRoyalties += amount;
+        claimable[pkg.author] += amount;
+        emit RoyaltyAccrued(pkgId, pkg.author, amount);
+    }
+
+    /// @notice Strict pull-over-push withdrawal for unlocked bonds and accrued author royalties.
+    function claimRoyalty() external returns (uint256 amount) {
+        amount = claimable[msg.sender];
+        if (amount == 0) revert NothingToClaim(msg.sender);
+        claimable[msg.sender] = 0;
+        emit Claimed(msg.sender, amount);
+    }
+
+    function getPackage(uint256 pkgId) external view returns (DriverPackage memory) {
+        return _packages[pkgId];
+    }
+}

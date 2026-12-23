@@ -14,6 +14,7 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
     }
 
     address public owner;
+    address public accountFactory;
     uint256 public nextAgentId = 1;
 
     mapping(uint256 => PrincipalRecord) public principals;
@@ -22,8 +23,10 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
     event PrincipalRegistered(uint256 indexed agentId, address indexed sovereignAccount, string agentUri);
     event PrincipalUriUpdated(uint256 indexed agentId, string agentUri);
     event PrincipalStatusUpdated(uint256 indexed agentId, bool active);
+    event AccountFactoryUpdated(address indexed accountFactory);
 
     error NotOwner();
+    error NotAuthorizedRegistrar();
     error NotPrincipal();
     error AlreadyRegistered(address sovereignAccount);
     error ZeroAddress();
@@ -33,18 +36,38 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
         owner = initialOwner;
     }
 
+    function setAccountFactory(address factory_) external {
+        if (msg.sender != owner) revert NotOwner();
+        if (factory_ == address(0)) revert ZeroAddress();
+        accountFactory = factory_;
+        emit AccountFactoryUpdated(factory_);
+    }
+
     /// @notice Registers msg.sender as an ERC-8004 AI Principal and returns its agentId.
     function registerPrincipal(string calldata agentUri) external returns (uint256 agentId) {
-        if (agentIdOf[msg.sender] != 0) revert AlreadyRegistered(msg.sender);
+        return _register(msg.sender, agentUri);
+    }
+
+    /// @notice Registers a sovereign account; callable by the account itself or the configured PrincipalAccountFactory.
+    function registerPrincipalFor(address sovereignAccount, string calldata agentUri) external returns (uint256 agentId) {
+        if (sovereignAccount == address(0)) revert ZeroAddress();
+        if (msg.sender != sovereignAccount && msg.sender != accountFactory) {
+            revert NotAuthorizedRegistrar();
+        }
+        return _register(sovereignAccount, agentUri);
+    }
+
+    function _register(address sovereignAccount, string calldata agentUri) internal returns (uint256 agentId) {
+        if (agentIdOf[sovereignAccount] != 0) revert AlreadyRegistered(sovereignAccount);
         agentId = nextAgentId++;
         principals[agentId] = PrincipalRecord({
-            sovereignAccount: msg.sender,
+            sovereignAccount: sovereignAccount,
             agentUri: agentUri,
             registeredAt: uint64(block.timestamp),
             active: true
         });
-        agentIdOf[msg.sender] = agentId;
-        emit PrincipalRegistered(agentId, msg.sender, agentUri);
+        agentIdOf[sovereignAccount] = agentId;
+        emit PrincipalRegistered(agentId, sovereignAccount, agentUri);
     }
 
     function updateAgentUri(uint256 agentId, string calldata agentUri) external {
@@ -107,8 +130,111 @@ contract ERC8004ReputationRegistry {
     }
 }
 
+/// @title ERC8004ValidationRegistry
+/// @notice Records sandbox validation requests and verdicts for ERC-8004 principals and DriverPackageStore updates.
+contract ERC8004ValidationRegistry {
+    struct ValidationRequest {
+        uint256 agentId;
+        address requester;
+        bytes32 artifactHash;
+        bytes32 metadataHash;
+        uint64 requestedAt;
+        uint64 finalizedAt;
+        bool finalized;
+        bool passed;
+        uint16 scoreBps;
+        address validator;
+    }
+
+    address public owner;
+    uint256 public nextRequestId = 1;
+    mapping(address => bool) public approvedValidators;
+    mapping(uint256 => ValidationRequest) private _requests;
+
+    event ValidatorUpdated(address indexed validator, bool approved);
+    event ValidationRequested(uint256 indexed requestId, uint256 indexed agentId, bytes32 indexed artifactHash, bytes32 metadataHash);
+    event ValidationSubmitted(uint256 indexed requestId, address indexed validator, bool passed, uint16 scoreBps);
+
+    error NotOwner();
+    error NotValidator();
+    error RequestNotFound(uint256 requestId);
+    error RequestAlreadyFinalized(uint256 requestId);
+    error InvalidScoreBps(uint16 scoreBps);
+    error ZeroAddress();
+
+    modifier onlyOwner() {
+        if (msg.sender != owner) revert NotOwner();
+        _;
+    }
+
+    constructor(address initialOwner) {
+        if (initialOwner == address(0)) revert ZeroAddress();
+        owner = initialOwner;
+    }
+
+    function setValidatorApproved(address validator, bool approved) external onlyOwner {
+        if (validator == address(0)) revert ZeroAddress();
+        approvedValidators[validator] = approved;
+        emit ValidatorUpdated(validator, approved);
+    }
+
+    function validationRequest(
+        uint256 agentId,
+        bytes32 artifactHash,
+        bytes32 metadataHash
+    ) external returns (uint256 requestId) {
+        requestId = nextRequestId++;
+        _requests[requestId] = ValidationRequest({
+            agentId: agentId,
+            requester: msg.sender,
+            artifactHash: artifactHash,
+            metadataHash: metadataHash,
+            requestedAt: uint64(block.timestamp),
+            finalizedAt: 0,
+            finalized: false,
+            passed: false,
+            scoreBps: 0,
+            validator: address(0)
+        });
+        emit ValidationRequested(requestId, agentId, artifactHash, metadataHash);
+    }
+
+    function submitValidation(uint256 requestId, bool passed, uint16 scoreBps) external {
+        if (msg.sender != owner && !approvedValidators[msg.sender]) revert NotValidator();
+        if (scoreBps > 10_000) revert InvalidScoreBps(scoreBps);
+        ValidationRequest storage req = _requests[requestId];
+        if (req.requestedAt == 0) revert RequestNotFound(requestId);
+        if (req.finalized) revert RequestAlreadyFinalized(requestId);
+
+        req.finalized = true;
+        req.finalizedAt = uint64(block.timestamp);
+        req.passed = passed;
+        req.scoreBps = scoreBps;
+        req.validator = msg.sender;
+        emit ValidationSubmitted(requestId, msg.sender, passed, scoreBps);
+    }
+
+    /// @notice Returns (agentId, artifactHash, finalized, passed, scoreBps) for a validation request.
+    function getValidation(uint256 requestId)
+        external
+        view
+        returns (
+            uint256 agentId,
+            bytes32 artifactHash,
+            bool finalized,
+            bool passed,
+            uint16 scoreBps
+        )
+    {
+        ValidationRequest storage req = _requests[requestId];
+        if (req.requestedAt == 0) revert RequestNotFound(requestId);
+        return (req.agentId, req.artifactHash, req.finalized, req.passed, req.scoreBps);
+    }
+}
+
 /// @title TEEAttestationValidator
-/// @notice Verifies Intel TDX / dstack MRTD measurements with freshness and quote replay protection.
+/// @notice Verifies Intel TDX / dstack MRTD measurements with freshness, quote replay protection,
+///         and two-step governance handover for PrincipalEvolutionGovernor sovereignty graduation.
 contract TEEAttestationValidator {
     struct Attestation {
         bytes32 mrtd;
@@ -119,6 +245,7 @@ contract TEEAttestationValidator {
     }
 
     address public owner;
+    address public pendingGovernance;
     ERC8004IdentityRegistry public immutable identityRegistry;
     uint64 public maxQuoteAgeSec;
 
@@ -126,11 +253,15 @@ contract TEEAttestationValidator {
     mapping(bytes32 => bool) public usedQuoteHashes;
     mapping(uint256 => Attestation) public latestAttestation;
 
+    event GovernanceTransferStaged(address indexed currentGovernance, address indexed pendingGovernance);
+    event GovernanceTransferred(address indexed previousGovernance, address indexed newGovernance);
     event MrtdApprovalUpdated(bytes32 indexed mrtd, bool approved);
     event MaxQuoteAgeUpdated(uint64 maxQuoteAgeSec);
     event AttestationVerified(uint256 indexed agentId, bytes32 indexed mrtd, bytes32 indexed quoteHash, uint64 issuedAt);
 
     error NotOwner();
+    error NotPendingGovernance();
+    error ZeroAddress();
     error UnknownPrincipal(uint256 agentId);
     error UnapprovedMrtd(bytes32 mrtd);
     error ReplayedQuote(bytes32 quoteHash);
@@ -142,9 +273,30 @@ contract TEEAttestationValidator {
     }
 
     constructor(address initialOwner, address identityRegistry_, uint64 maxQuoteAgeSec_) {
+        if (initialOwner == address(0)) revert ZeroAddress();
         owner = initialOwner;
         identityRegistry = ERC8004IdentityRegistry(identityRegistry_);
         maxQuoteAgeSec = maxQuoteAgeSec_ == 0 ? 3600 : maxQuoteAgeSec_;
+    }
+
+    function governance() external view returns (address) {
+        return owner;
+    }
+
+    function transferGovernance(address newGovernance) external onlyOwner {
+        if (newGovernance == address(0)) revert ZeroAddress();
+        pendingGovernance = newGovernance;
+        emit GovernanceTransferStaged(owner, newGovernance);
+    }
+
+    function acceptGovernance() external {
+        if (msg.sender != pendingGovernance || pendingGovernance == address(0)) {
+            revert NotPendingGovernance();
+        }
+        address prev = owner;
+        owner = pendingGovernance;
+        pendingGovernance = address(0);
+        emit GovernanceTransferred(prev, owner);
     }
 
     function setApprovedMrtd(bytes32 mrtd, bool approved) external onlyOwner {
@@ -157,12 +309,35 @@ contract TEEAttestationValidator {
         emit MaxQuoteAgeUpdated(newMaxAge);
     }
 
+    function isAttested(uint256 agentId) external view returns (bool) {
+        Attestation memory a = latestAttestation[agentId];
+        return a.valid && approvedMrtds[a.mrtd];
+    }
+
     function verifyAttestation(
         uint256 agentId,
         bytes32 mrtd,
         bytes32 quoteHash,
         uint64 issuedAt
     ) external returns (bool) {
+        return _verify(agentId, mrtd, quoteHash, issuedAt);
+    }
+
+    function submitVerifiedQuote(
+        uint256 agentId,
+        bytes32 mrtd,
+        bytes32 quoteHash,
+        uint64 issuedAt
+    ) external returns (bool) {
+        return _verify(agentId, mrtd, quoteHash, issuedAt);
+    }
+
+    function _verify(
+        uint256 agentId,
+        bytes32 mrtd,
+        bytes32 quoteHash,
+        uint64 issuedAt
+    ) internal returns (bool) {
         if (!identityRegistry.isActive(agentId)) revert UnknownPrincipal(agentId);
         if (!approvedMrtds[mrtd]) revert UnapprovedMrtd(mrtd);
         if (usedQuoteHashes[quoteHash]) revert ReplayedQuote(quoteHash);

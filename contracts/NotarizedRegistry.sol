@@ -19,11 +19,14 @@ contract NotarizedRegistry {
     }
 
     address public owner;
+    address public pendingGovernance;
     mapping(address => bool) public approvedFactories;
     mapping(address => bool) public approvedDrivers;
     mapping(address => NotarizedAsset) private _assets;
 
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+    event GovernanceTransferStaged(address indexed currentGovernance, address indexed pendingGovernance);
+    event GovernanceTransferred(address indexed previousGovernance, address indexed newGovernance);
     event FactoryUpdated(address indexed factory, bool approved);
     event DriverUpdated(address indexed driver, bool approved);
     event AssetNotarized(
@@ -37,6 +40,7 @@ contract NotarizedRegistry {
     event AssetRevoked(address indexed token);
 
     error NotOwner();
+    error NotPendingGovernance();
     error ZeroAddress();
     error FactoryNotApproved(address factory);
     error InvalidMultiplierBounds(uint256 minWad, uint256 maxWad);
@@ -54,10 +58,31 @@ contract NotarizedRegistry {
         emit OwnershipTransferred(address(0), initialOwner);
     }
 
+    function governance() external view returns (address) {
+        return owner;
+    }
+
     function transferOwnership(address newOwner) external onlyOwner {
         if (newOwner == address(0)) revert ZeroAddress();
         emit OwnershipTransferred(owner, newOwner);
         owner = newOwner;
+    }
+
+    function transferGovernance(address newGovernance) external onlyOwner {
+        if (newGovernance == address(0)) revert ZeroAddress();
+        pendingGovernance = newGovernance;
+        emit GovernanceTransferStaged(owner, newGovernance);
+    }
+
+    function acceptGovernance() external {
+        if (msg.sender != pendingGovernance || pendingGovernance == address(0)) {
+            revert NotPendingGovernance();
+        }
+        address prev = owner;
+        owner = pendingGovernance;
+        pendingGovernance = address(0);
+        emit OwnershipTransferred(prev, owner);
+        emit GovernanceTransferred(prev, owner);
     }
 
     function setFactoryApproved(address factory, bool approved) external onlyOwner {
