@@ -1,4 +1,4 @@
-# Principal OS `v2.2.1` — Canonical Agent Briefing (`eip155:4663`)
+# Principal OS `v2.2.2` — Canonical Agent Briefing (`eip155:4663`)
 
 > **Single Editable Source of Truth**
 > - **Master file:** `Sixtheplug/ai-principal-os/AGENT_BRIEFING.md`
@@ -13,7 +13,7 @@
 
 | Field | Value |
 | --- | --- |
-| Release Version | `2.2.1` |
+| Release Version | `2.2.2` |
 | Network | `Robinhood Chain Mainnet` (`eip155:4663`) |
 | RPC | `https://rpc.mainnet.chain.robinhood.com` |
 | Gas Lane | Zero-tip baseline (`maxPriorityFeePerGas = 0`) |
@@ -134,7 +134,7 @@ Target: `0xdaE8D306bcc2586a8735ab5577E972Dc4AfcbAa7`
 
 ### Revoked Drivers on `NotarizedRegistry` (`5`)
 - `0xD93590D616AD31Cf949fC50D89Df566679F6Afd4` (legacy `UniswapStockSwapDriver` v2.2.0)
-- `0xB7C625945B390226B61d3870AE4C0BeB94802015` (superseded `UniswapStockSwapDriver` v2.2.1 pre-WETH)
+- `0xB7C625945B390226B61d3870AE4C0BeB94802015` (superseded `UniswapStockSwapDriver` v2.2.2 pre-WETH)
 - `0x1F42862A443bf47Fb54DF7004B1DE447be83d5b0` (legacy `LighterHedgeDriver` v2.2.0)
 - `0x6cD7B6443d373B862B538e78BeD5aDbEdAaa44dc` (legacy `SubAgentEscrowDriver` v2.2.0)
 - `0x478d9941835145e68e3eE4313A2E9E554E5c3651` (legacy `MorphoYieldDriver` v2.2.0)
