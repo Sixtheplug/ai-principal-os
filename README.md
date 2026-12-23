@@ -1,4 +1,4 @@
-# AI Principal OS on Robinhood Chain (`4663`)
+# Principal OS on Robinhood Chain (`4663`)
 
 A 6-layer sovereign financial runtime separating probabilistic AI intelligence (user space) from deterministic custody, risk, and solvency invariants (kernel space) on **Robinhood Chain (Chain ID `4663`, Arbitrum Orbit / Nitro)**.
 

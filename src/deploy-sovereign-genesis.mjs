@@ -7,7 +7,7 @@ import { createBlock } from "@ethereumjs/block";
 import { compileAll } from "./compile.mjs";
 
 /**
- * Computes the deterministic CREATE deployment sequence for the PrincipalOS Phase 5
+ * Computes the deterministic CREATE deployment sequence for the Principal OS Phase 5
  * Sovereign Genesis on Robinhood Chain (4663) and pre-stages two-step governance handover
  * to PrincipalEvolutionGovernor at block 0.
  */

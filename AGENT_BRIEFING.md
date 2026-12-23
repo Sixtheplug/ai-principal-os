@@ -1,4 +1,4 @@
-# PrincipalOS `v2.2.1` — Canonical Agent Briefing (`eip155:4663`)
+# Principal OS `v2.2.1` — Canonical Agent Briefing (`eip155:4663`)
 
 > **Single Editable Source of Truth**
 > - **Master file:** `Sixtheplug/ai-principal-os/AGENT_BRIEFING.md`
