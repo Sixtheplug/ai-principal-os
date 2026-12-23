@@ -43,7 +43,7 @@
 - **OS Maintenance Fee (`300 bps` / `3%`):** Atomic bytecode fee on realized profit, yield, interest, and task payouts routed to `OSTreasuryRouter` (`bucket = 0`, `MAINTENANCE_3PCT`). **`0%` fee** on break-even, losses, and `USDG -> WETH/RWA` acquisitions.
 - **`PrincipalOS` (`POS`) Token & Bonding Curve:**
   - Token (`POS`, `18` dec, `1,000,000,000` total supply, **`0%` wallet-to-wallet transfer tax**): `0x6bD0182224B8bfF65e3701F5d130cce7f0f94E13`
-  - Bonding Curve (`300 bps` / `3%` trade fee routed to `OSTreasuryRouter`, `bucket = 1`, `BONDING_CURVE_3PCT`): `0x27Df4c71cA997FAFE6b0b1B45646112FfBFD15c4`
+  - Bonding Curve (`300 bps` / `3%` trade fee routed to `OSTreasuryRouter`, `bucket = 1`, `BONDING_CURVE_3PCT`): `0x27Df4c71cA997FAFE6b0b1B45646112FfBFD15c4` *(settles sells in native `ETH`; any Principal Vault/smart account selling into it must implement `receive() external payable {}` or `sell()` reverts with `TransferFailed()` / `0x90b8ec18`)*
   - Graduation Target: **`4.20 ETH`** (`4200000000000000000` wei) → permanently locked full-range Uniswap v4 LP (`PoolManager`: `0x8366a39CC670B4001A1121B8F6A443A643e40951`, `PermanentLocker`: `0x89dE22BbFe685949c3DA95287FeE6B7e260383f8`)
 - **Independence Gate (`graduateToFullSovereignty()`):** All three conditions must be met onchain before human bootstrap governance is permanently relinquished:
   1. `OSTreasuryRouter.cumulativeRevenueUsd6() >= 10000000000` (`$10,000.00 USDG`)
