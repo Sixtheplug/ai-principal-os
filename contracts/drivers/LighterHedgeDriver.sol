@@ -5,17 +5,20 @@ import "../interfaces/ICapitalDriver.sol";
 import "../interfaces/IMaintenanceFee.sol";
 
 /// @notice Robinhood Chain Lighter RH Domain deposit interface (0x94bAB9693Ba2f6358507eFfcbd372b0660AFfF9d).
+///         Verified live across 68 Chain 4663 deposits (selector 0x8a857083):
+///         word[1] = _assetIndex (3 = USDG), word[2] = _routeType (0 = Perps).
 interface ILighterRHDomain {
-    function deposit(address _to, uint16 _accountIndex, uint8 _assetIndex, uint256 _amount) external;
+    function deposit(address _to, uint16 _assetIndex, uint8 _routeType, uint256 _amount) external;
 }
 
 /// @title LighterHedgeDriver
 /// @notice ERC-7579-style Capital Driver for Lighter RH (Chain ID 466324) perp/CLOB hedging.
-///         Enforces USDG asset index (3), tracks Principal margin deposits, and atomically remits
-///         300 bps (3%) of realized USDG hedge profit to OSTreasuryRouter on settlement.
+///         Enforces USDG asset index (3) and routeType (0 = Perps), tracks Principal margin deposits,
+///         and atomically remits 300 bps (3%) of realized USDG hedge profit to OSTreasuryRouter on settlement.
 contract LighterHedgeDriver is ICapitalDriver {
     bytes32 public constant DRIVER_ID = keccak256("LIGHTER_HEDGE_V1");
-    uint8 public constant USDG_ASSET_INDEX = 3;
+    uint16 public constant USDG_ASSET_INDEX = 3;
+    uint8 public constant DEFAULT_ROUTE_TYPE_PERPS = 0;
     uint256 public constant BPS_DENOMINATOR = 10_000;
     uint256 public constant BPS_DENOM = 10_000;
     uint256 public constant MAINTENANCE_FEE_BPS = 300;
@@ -53,7 +56,7 @@ contract LighterHedgeDriver is ICapitalDriver {
     error Reentrancy();
     error TransferFailed();
     error DriverPaused();
-    error InvalidAssetIndex(uint8 assetIndex);
+    error InvalidAssetIndex(uint16 assetIndex);
     error InvalidAction(uint8 action);
     error FutureTimestamp(uint64 observedAt, uint64 nowTs);
 
@@ -113,7 +116,7 @@ contract LighterHedgeDriver is ICapitalDriver {
         if (received != usdgAmount) revert TransferFailed();
 
         if (!IERC20Settlement(usdg).approve(lighterDomain, usdgAmount)) revert TransferFailed();
-        ILighterRHDomain(lighterDomain).deposit(msg.sender, accountIndex, USDG_ASSET_INDEX, usdgAmount);
+        ILighterRHDomain(lighterDomain).deposit(msg.sender, USDG_ASSET_INDEX, DEFAULT_ROUTE_TYPE_PERPS, usdgAmount);
         IERC20Settlement(usdg).approve(lighterDomain, 0);
 
         marginDeposited[msg.sender] += usdgAmount;
@@ -156,22 +159,23 @@ contract LighterHedgeDriver is ICapitalDriver {
 
     function encodeDepositCalldata(
         address to,
-        uint16 accountIndex,
-        uint8 assetIndex,
+        uint16 assetIndex,
+        uint8 routeType,
         uint256 amount
     ) public pure returns (bytes memory) {
         if (assetIndex != USDG_ASSET_INDEX) revert InvalidAssetIndex(assetIndex);
-        return abi.encodeWithSelector(ILighterRHDomain.deposit.selector, to, accountIndex, assetIndex, amount);
+        return abi.encodeWithSelector(ILighterRHDomain.deposit.selector, to, assetIndex, routeType, amount);
     }
 
     function executeAction(bytes calldata payload) external override onlyKernel returns (bytes memory) {
         uint8 action = abi.decode(payload, (uint8));
         if (action == ACTION_DEPOSIT) {
             if (paused) revert DriverPaused();
-            (, address to, uint16 accountIndex, uint8 assetIndex, uint256 amount) =
+            (, address to, uint16 accountIndex, uint8 routeOrLegacyAsset, uint256 amount) =
                 abi.decode(payload, (uint8, address, uint16, uint8, uint256));
-            bytes memory calldataBytes = encodeDepositCalldata(to, accountIndex, assetIndex, amount);
-            emit LighterDepositBuilt(to, accountIndex, assetIndex, amount);
+            uint8 routeType = routeOrLegacyAsset == USDG_ASSET_INDEX ? DEFAULT_ROUTE_TYPE_PERPS : routeOrLegacyAsset;
+            bytes memory calldataBytes = encodeDepositCalldata(to, USDG_ASSET_INDEX, routeType, amount);
+            emit LighterDepositBuilt(to, accountIndex, routeType, amount);
             return calldataBytes;
         } else if (action == ACTION_SYNC_EQUITY) {
             (, uint256 equityUsd18, uint64 observedAt) = abi.decode(payload, (uint8, uint256, uint64));
