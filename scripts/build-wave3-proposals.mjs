@@ -1,15 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Interface, keccak256, toUtf8Bytes } from "ethers";
+import { Interface, keccak256, toUtf8Bytes, getAddress } from "ethers";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
 const CHAIN_ID = 4663;
-const GOVERNOR_ADDR = "0xdaE8D306bcc2586a8735ab5577E972Dc4AfcbAa7";
-const DRIVER_PACKAGE_STORE_ADDR = "0x8D64D7A35F042752c10cA9C9E3F65761d1e060D4";
-const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
+const GOVERNOR_ADDR = "0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8";
+const DRIVER_PACKAGE_STORE_ADDR = "0x51343e5cE16020fa380f14bE9aC27C1FDF1e7139";
 
 const governorAbi = JSON.parse(
   fs.readFileSync(path.join(ROOT, "artifacts/PrincipalEvolutionGovernor.json"), "utf8")
@@ -27,13 +26,21 @@ const bridgeIface = new Interface([
   "function setAllowedDstChain(uint256 dstChainId, bool allowed)",
 ]);
 
+function requireAddress(envName, description) {
+  const raw = process.env[envName];
+  if (!raw || !/^0x[0-9a-fA-F]{40}$/.test(raw.trim()) || /^0x0{40}$/.test(raw.trim())) {
+    throw new Error(`MISSING_REQUIRED_TARGET: set ${envName} (${description}) — silent zero-address defaults are disabled in v3.0.0.`);
+  }
+  return getAddress(raw.trim());
+}
+
 const proposerAgentId = BigInt(process.env.PROPOSER_AGENT_ID || "1");
-const pip01Impl = process.env.PIP01_IMPL_ADDR || ZERO_ADDR;
-const pip01BondUsdg6 = BigInt(process.env.PIP01_BOND_USDG6 || "100000000"); // 100 USDG default template
-const pip02Target = process.env.PIP02_TARGET_ADDR || ZERO_ADDR;
+const pip01Impl = requireAddress("PIP01_IMPL_ADDR", "deployed SubAgentEscrowDriverV2 implementation");
+const pip01BondUsdg6 = BigInt(process.env.PIP01_BOND_USDG6 || "100000000");
+const pip02Target = requireAddress("PIP02_TARGET_ADDR", "deployed TEEAttestationValidatorV2 address");
 const pip02Cutoff = BigInt(process.env.PIP02_CUTOFF_TS || Math.floor(Date.now() / 1000) + 90 * 86400);
-const pip03Target = process.env.PIP03_TARGET_ADDR || ZERO_ADDR;
-const pip03DstChainId = BigInt(process.env.PIP03_DST_CHAIN_ID || "42161"); // Arbitrum One example
+const pip03Target = requireAddress("PIP03_TARGET_ADDR", "deployed ExternalLiquidityBridgeDriver address");
+const pip03DstChainId = BigInt(process.env.PIP03_DST_CHAIN_ID || "42161");
 
 function buildProposal({ pipId, description, innerTarget, innerCallData }) {
   const descriptionHash = keccak256(toUtf8Bytes(description));
@@ -77,15 +84,15 @@ const proposals = [
   buildProposal({
     pipId: "PIP-02",
     description: "PIP-02: Set legacy commodity-runtime quote cutoff on TEEAttestationValidatorV2 (TDX/SEV-SNP upgrade path)",
-    innerTarget: pip02Target === ZERO_ADDR ? "0x0000000000000000000000000000000000000002" : pip02Target,
+    innerTarget: pip02Target,
     innerCallData: teeV2Iface.encodeFunctionData("setLegacyQuoteCutoff", [pip02Cutoff]),
   }),
   buildProposal({
     pipId: "PIP-03",
     description: "PIP-03: Allowlist outbound destination chain on ExternalLiquidityBridgeDriver",
-    innerTarget: pip03Target === ZERO_ADDR ? "0x0000000000000000000000000000000000000003" : pip03Target,
+    innerTarget: pip03Target,
     innerCallData: bridgeIface.encodeFunctionData("setAllowedDstChain", [pip03DstChainId, true]),
   }),
 ];
 
-console.log(JSON.stringify({ chainId: CHAIN_ID, governor: GOVERNOR_ADDR, unsigned: true, proposals }, null, 2));
+console.log(JSON.stringify({ chainId: CHAIN_ID, governor: GOVERNOR_ADDR, driverPackageStore: DRIVER_PACKAGE_STORE_ADDR, unsigned: true, proposals }, null, 2));
