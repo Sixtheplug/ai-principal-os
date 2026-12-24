@@ -9,7 +9,7 @@
   "approvedMrtdV2": "0xb9770b748f44a9c8c8132043d46fefd0d1c7baa5b0485b010ac99518cdbc23ee",
   "totalGasUsed": "31613343",
   "ethSpent": "0.000636859891904",
-  "deployerRemainingEth": "0.00045641866003378",
+  "deployerRemainingEth": "0.00019298496544378",
   "status": "LIVE_ON_ROBINHOOD_4663",
   "externalAnchors": {
     "entryPointV08": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
@@ -206,6 +206,18 @@
       "blockNumber": 145769365,
       "gasUsed": "1679744",
       "deployedBytes": 7220
+    },
+    "Stage0StipendVault": {
+      "name": "Stage0StipendVault",
+      "phase": "v3.1-stipend",
+      "address": "0x5A59D9cA990532277719160F0451a1e080F8Bc50",
+      "txHash": "0xad34c95d54ae6bdaefc939cac55165dab01499df26a461988d16ef2b80171533",
+      "blockNumber": 145805860,
+      "gasUsed": "643870",
+      "deployedBytes": 2393,
+      "seedTxHash": "0xc5010c40393019e1024eb38486ac2a0d57bdfd22769555a164f3d5574c161cd4",
+      "seedBlock": 145805904,
+      "seedEth": "0.00025"
     }
   },
   "notarizedAssets": [
@@ -690,7 +702,7 @@
   ],
   "verification": {
     "allBytecodeVerified": true,
-    "contractCount": 20,
+    "contractCount": 21,
     "notarizedAssetsCount": 12,
     "swapRouter02Approved": true,
     "v4PoolManagerRevoked": true,
