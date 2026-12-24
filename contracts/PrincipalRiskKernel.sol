@@ -139,23 +139,33 @@ contract PrincipalRiskKernel {
     error TransferFailed();
     error InsufficientFreeBalance(uint256 freeBalance, uint256 requested);
 
+    address private _cloneSovereign;
+    bool private _initialized;
+
+    error InvalidScopeHash(bytes32 expected, bytes32 actual);
+    error AlreadyInitialized();
+
+    function sovereign() public view returns (address) {
+        return _cloneSovereign != address(0) ? _cloneSovereign : sovereignAccount;
+    }
+
     // -------------------------------------------------------------------------
     // Modifiers
     // -------------------------------------------------------------------------
     modifier onlySovereign() {
-        if (msg.sender != sovereignAccount) revert Unauthorized();
+        if (msg.sender != sovereign()) revert Unauthorized();
         _;
     }
 
     modifier onlySovereignOrAliasedL1() {
-        if (msg.sender != sovereignAccount && msg.sender != applyL1ToL2Alias(l1Treasury)) {
+        if (msg.sender != sovereign() && msg.sender != applyL1ToL2Alias(l1Treasury)) {
             revert Unauthorized();
         }
         _;
     }
 
     modifier onlyStrategyOrSovereign() {
-        if (msg.sender != strategyModule && msg.sender != sovereignAccount) revert Unauthorized();
+        if (msg.sender != strategyModule && msg.sender != sovereign()) revert Unauthorized();
         _;
     }
 
@@ -212,6 +222,21 @@ contract PrincipalRiskKernel {
     }
 
     receive() external payable {}
+
+    /// @notice Initializes an EIP-1167 minimal proxy clone deployed by PrincipalAccountFactory.
+    function initializeClone(address _sov, address _strategy, uint256 _initialNavUsd18) external {
+        if (_initialized || _cloneSovereign != address(0)) revert AlreadyInitialized();
+        if (_sov == address(0)) revert ZeroAddress();
+        _initialized = true;
+        _cloneSovereign = _sov;
+        strategyModule = _strategy;
+        kernelState = KernelState.ACTIVE;
+        primaryLiquidityOpen = true;
+        sessionStartNavUsd18 = _initialNavUsd18;
+        latestNavUsd18 = _initialNavUsd18;
+        latestNavTimestamp = block.timestamp;
+        opExWindowStart = block.timestamp;
+    }
 
     // -------------------------------------------------------------------------
     // Layer 1: L1->L2 Aliasing & Timelocked Strategy Swaps (Immutable Kernel)
@@ -463,10 +488,34 @@ contract PrincipalRiskKernel {
         _releaseOpExNormalized(token, recipient, amount);
     }
 
-    /// @notice Enforces sub-agent session expiry and budget cap on delegated OpEx releases.
+    /// @notice Enforces sub-agent session expiry, scopeHash, and budget cap on delegated OpEx releases.
     function releaseSubAgentOpEx(address token, address recipient, uint256 amount) external rateLimited {
         SubAgentSession storage s = subAgentSessions[msg.sender];
         if (!s.active || block.timestamp > s.expiry) revert Unauthorized();
+        if (s.scopeHash != bytes32(0)) {
+            bytes32 actualScope = keccak256(abi.encode(token, recipient));
+            if (actualScope != s.scopeHash) revert InvalidScopeHash(s.scopeHash, actualScope);
+        }
+        uint256 amountUsd18 = _normalizeAmountUsd18(token, amount);
+        if (s.spent + amountUsd18 > s.maxBudget) {
+            revert OpExBudgetExceeded(amountUsd18, s.maxBudget > s.spent ? s.maxBudget - s.spent : 0);
+        }
+        s.spent += amountUsd18;
+        _releaseOpExNormalized(token, recipient, amount);
+    }
+
+    /// @notice Enforces explicit actionScopeHash match in addition to expiry and budget cap.
+    function releaseSubAgentOpExScoped(
+        address token,
+        address recipient,
+        uint256 amount,
+        bytes32 actionScopeHash
+    ) external rateLimited {
+        SubAgentSession storage s = subAgentSessions[msg.sender];
+        if (!s.active || block.timestamp > s.expiry) revert Unauthorized();
+        if (s.scopeHash != bytes32(0) && actionScopeHash != s.scopeHash) {
+            revert InvalidScopeHash(s.scopeHash, actionScopeHash);
+        }
         uint256 amountUsd18 = _normalizeAmountUsd18(token, amount);
         if (s.spent + amountUsd18 > s.maxBudget) {
             revert OpExBudgetExceeded(amountUsd18, s.maxBudget > s.spent ? s.maxBudget - s.spent : 0);

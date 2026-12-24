@@ -86,7 +86,10 @@ contract MorphoYieldDriver is ICapitalDriver {
         return depositedUsd18;
     }
 
-    /// @notice Deposits canonical USDG into the ERC-4626 vault, minting 100% of shares directly to msg.sender.
+    mapping(address => mapping(address => uint256)) public principalShares;
+
+    /// @notice Deposits canonical USDG into the ERC-4626 vault, holding shares in driver custody
+    ///         so redemptions must route through withdrawYield/withdrawUsdg and remit the 300 bps profit fee.
     function depositUsdg(uint256 usdgAmount) external nonReentrant returns (uint256 shares) {
         if (paused) revert DriverPaused();
         if (usdgAmount == 0) revert ZeroAmount();
@@ -100,25 +103,36 @@ contract MorphoYieldDriver is ICapitalDriver {
         if (received != usdgAmount) revert TransferFailed();
 
         if (!IERC20Settlement(usdg).approve(vault, usdgAmount)) revert TransferFailed();
-        shares = IERC4626Minimal(vault).deposit(usdgAmount, msg.sender);
+        shares = IERC4626Minimal(vault).deposit(usdgAmount, address(this));
         IERC20Settlement(usdg).approve(vault, 0);
 
         principalDeposited[msg.sender] += usdgAmount;
         sharesTracked[msg.sender] += shares;
+        principalShares[msg.sender][vault] += shares;
         emit DirectVaultDeposited(msg.sender, usdgAmount, shares);
     }
 
-    /// @notice Redeems vault shares held directly by msg.sender, atomically remits 3% of realized yield to OSTreasuryRouter.
+    /// @notice Redeems driver-custodied vault shares and atomically remits 3% of realized yield to OSTreasuryRouter.
+    function withdrawYield(uint256 shares) external nonReentrant returns (uint256 netUsdgOut, uint256 fee) {
+        return _withdrawUsdg(shares);
+    }
+
+    /// @notice Backward-compatible alias for withdrawYield().
     function withdrawUsdg(uint256 shares) external nonReentrant returns (uint256 netUsdgOut, uint256 fee) {
-        uint256 tracked = sharesTracked[msg.sender];
+        return _withdrawUsdg(shares);
+    }
+
+    function _withdrawUsdg(uint256 shares) internal returns (uint256 netUsdgOut, uint256 fee) {
+        uint256 tracked = principalShares[msg.sender][vault];
         if (shares == 0 || shares > tracked) revert InsufficientBalance(shares, tracked);
 
         uint256 principalPortion = (principalDeposited[msg.sender] * shares) / tracked;
         principalDeposited[msg.sender] -= principalPortion;
         sharesTracked[msg.sender] -= shares;
+        principalShares[msg.sender][vault] -= shares;
 
         uint256 balBefore = IERC20Settlement(usdg).balanceOf(address(this));
-        IERC4626Minimal(vault).redeem(shares, address(this), msg.sender);
+        IERC4626Minimal(vault).redeem(shares, address(this), address(this));
         uint256 usdgOut = IERC20Settlement(usdg).balanceOf(address(this)) - balBefore;
 
         uint256 realizedYield = usdgOut > principalPortion ? usdgOut - principalPortion : 0;

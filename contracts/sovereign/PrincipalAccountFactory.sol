@@ -9,6 +9,7 @@ import "../erc8004/ERC8004Registries.sol";
 ///         kernel registration for the Constitutional Custody Firewall.
 contract PrincipalAccountFactory {
     ERC8004IdentityRegistry public immutable identityRegistry;
+    address public kernelImplementation;
 
     uint256 public totalSpawned;
     mapping(uint256 => uint256) public parentOf;
@@ -18,6 +19,7 @@ contract PrincipalAccountFactory {
     mapping(uint256 => address) public principalKernelOf;
     mapping(address => bool) public isProtectedKernel;
 
+    event KernelImplementationUpdated(address indexed implementation);
     event PrincipalSpawned(
         uint256 indexed agentId,
         address indexed sovereignAccount,
@@ -32,14 +34,34 @@ contract PrincipalAccountFactory {
     error UnauthorizedParent(uint256 parentAgentId);
     error InvalidParent(uint256 parentAgentId);
     error AlreadySpawned(address sovereignAccount);
+    error CloneFailed();
 
     constructor(address identityRegistry_) {
         if (identityRegistry_ == address(0)) revert ZeroAddress();
         identityRegistry = ERC8004IdentityRegistry(identityRegistry_);
     }
 
+    function setKernelImplementation(address impl) external {
+        if (msg.sender != identityRegistry.owner()) revert UnauthorizedSpawnCaller();
+        if (impl == address(0)) revert ZeroAddress();
+        kernelImplementation = impl;
+        emit KernelImplementationUpdated(impl);
+    }
+
+    function _cloneMinimalProxy(address impl) internal returns (address instance) {
+        assembly ("memory-safe") {
+            let ptr := mload(0x40)
+            mstore(ptr, 0x3d602d80600a3d3981f3363d3d373d3d3d363d73000000000000000000000000)
+            mstore(add(ptr, 0x14), shl(0x60, impl))
+            mstore(add(ptr, 0x28), 0x5af43d82803e903d91602b57fd5bf30000000000000000000000000000000000)
+            instance := create(0, ptr, 0x37)
+        }
+        if (instance == address(0)) revert CloneFailed();
+    }
+
     /// @notice Permissionlessly spawns a principal identity; caller must be sovereignAccount
-    ///         and (when parentAgentId != 0) must own parentAgentId.
+    ///         and (when parentAgentId != 0) must own parentAgentId. When kernelImplementation
+    ///         is configured, automatically deploys & binds an EIP-1167 sovereign kernel clone.
     function spawnPrincipal(
         address sovereignAccount,
         uint256 parentAgentId,
@@ -71,6 +93,23 @@ contract PrincipalAccountFactory {
         principalKernelOf[agentId] = sovereignAccount;
         isProtectedKernel[sovereignAccount] = true;
         totalSpawned += 1;
+
+        if (kernelImplementation != address(0)) {
+            address clone = _cloneMinimalProxy(kernelImplementation);
+            (bool ok, ) = clone.call(
+                abi.encodeWithSignature(
+                    "initializeClone(address,address,uint256)",
+                    sovereignAccount,
+                    sovereignAccount,
+                    uint256(1e18)
+                )
+            );
+            if (ok) {
+                principalKernelOf[agentId] = clone;
+                isProtectedKernel[clone] = true;
+                emit PrincipalKernelBound(agentId, clone);
+            }
+        }
 
         emit PrincipalSpawned(agentId, sovereignAccount, parentAgentId, generation, agentUri);
     }

@@ -337,18 +337,46 @@ contract PrincipalOSBondingCurve {
         _executeGraduation();
     }
 
+    error ManipulatedPoolPrice(uint160 existingSqrtPriceX96, uint160 expectedSqrtPriceX96);
+
+    function _readExistingSqrtPriceX96(bytes32 poolId) internal view returns (uint160 existing) {
+        (bool ok, bytes memory data) = poolManager.staticcall(
+            abi.encodeWithSignature("getSlot0(bytes32)", poolId)
+        );
+        if (ok && data.length >= 32) {
+            return abi.decode(data, (uint160));
+        }
+        (bool okEx, bytes memory exData) = poolManager.staticcall(
+            abi.encodeWithSignature("extsload(bytes32)", poolId)
+        );
+        if (okEx && exData.length >= 32) {
+            uint256 slot0 = abi.decode(exData, (uint256));
+            return uint160(slot0);
+        }
+        return 0;
+    }
+
     function _executeGraduation() internal {
         graduated = true;
 
         PoolKeyV4 memory key = PoolKeyV4(address(0), token, V4_LP_FEE, V4_TICK_SPACING, address(0));
+        bytes32 poolId = keccak256(abi.encode(key));
         uint160 sqrtPriceX96 = uint160(V4Math.sqrt(V4Math.mulDiv(V4_LP_SUPPLY, 1 << 192, realQuoteCollected)));
-        try IPoolManagerV4(poolManager).initialize(key, sqrtPriceX96) {} catch {}
+        try IPoolManagerV4(poolManager).initialize(key, sqrtPriceX96) {} catch {
+            uint160 existing = _readExistingSqrtPriceX96(poolId);
+            if (existing == 0) revert ManipulatedPoolPrice(0, sqrtPriceX96);
+            uint256 diff = existing >= sqrtPriceX96 ? uint256(existing - sqrtPriceX96) : uint256(sqrtPriceX96 - existing);
+            // Enforce <= 100 bps (1%) deviation from target graduation sqrtPriceX96
+            if (diff * 10_000 > uint256(sqrtPriceX96) * 100) {
+                revert ManipulatedPoolPrice(existing, sqrtPriceX96);
+            }
+        }
 
         bytes memory used = IPoolManagerV4(poolManager).unlock(
             abi.encode(UNLOCK_ACTION_SEED, key, realQuoteCollected, V4_LP_SUPPLY)
         );
         (uint256 ethUsed, uint256 tokenUsed) = abi.decode(used, (uint256, uint256));
-        uniswapV4PoolId = keccak256(abi.encode(key));
+        uniswapV4PoolId = poolId;
 
         if (V4_LP_SUPPLY > tokenUsed) {
             IPOSERC20(token).transfer(permanentLocker, V4_LP_SUPPLY - tokenUsed);

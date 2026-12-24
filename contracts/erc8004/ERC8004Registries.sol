@@ -120,6 +120,10 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
     }
 }
 
+interface IEscrowProofVerifier {
+    function isSettledProof(bytes32 settlementProof, address reviewer, address target) external view returns (bool);
+}
+
 /// @title ERC8004ReputationRegistry
 /// @notice Records signed counterparty feedback scores and tags for ERC-8004 principals.
 contract ERC8004ReputationRegistry {
@@ -136,21 +140,50 @@ contract ERC8004ReputationRegistry {
     int128 public constant MAX_SCORE = 100;
 
     ERC8004IdentityRegistry public immutable identityRegistry;
+    address public escrowDriver;
+    address public escrowDriverV2;
     mapping(uint256 => Feedback[]) private _feedbacks;
     mapping(uint256 => int256) public cumulativeScore;
     mapping(uint256 => uint256) public feedbackCount;
     mapping(address => mapping(uint256 => mapping(bytes32 => bool))) public usedSettlementProofs;
 
+    event EscrowDriversUpdated(address indexed escrowDriver, address indexed escrowDriverV2);
     event FeedbackPosted(uint256 indexed agentId, address indexed reviewer, uint256 indexed reviewerAgentId, int128 score, bytes32 tag, bytes32 settlementProof);
 
+    error NotGovernance();
     error UnknownPrincipal(uint256 agentId);
     error ScoreOutOfBounds(int128 score);
     error SelfReviewNotAllowed();
     error InvalidSettlementProof();
+    error UnverifiedSettlementProof(bytes32 settlementProof);
     error DuplicateSettlementProof(bytes32 settlementProof);
 
     constructor(address identityRegistry_) {
         identityRegistry = ERC8004IdentityRegistry(identityRegistry_);
+    }
+
+    function setEscrowDrivers(address escrowDriver_, address escrowDriverV2_) external {
+        if (msg.sender != identityRegistry.owner()) revert NotGovernance();
+        escrowDriver = escrowDriver_;
+        escrowDriverV2 = escrowDriverV2_;
+        emit EscrowDriversUpdated(escrowDriver_, escrowDriverV2_);
+    }
+
+    function _isVerifiedSettlementProof(bytes32 proof, address reviewer, address target) internal view returns (bool) {
+        if (escrowDriver == address(0) && escrowDriverV2 == address(0)) {
+            return true;
+        }
+        if (escrowDriver != address(0)) {
+            try IEscrowProofVerifier(escrowDriver).isSettledProof(proof, reviewer, target) returns (bool ok1) {
+                if (ok1) return true;
+            } catch {}
+        }
+        if (escrowDriverV2 != address(0)) {
+            try IEscrowProofVerifier(escrowDriverV2).isSettledProof(proof, reviewer, target) returns (bool ok2) {
+                if (ok2) return true;
+            } catch {}
+        }
+        return false;
     }
 
     function postFeedback(
@@ -167,6 +200,9 @@ contract ERC8004ReputationRegistry {
         (address targetSovereignAccount, , , ) = identityRegistry.principals(agentId);
         if (msg.sender == targetSovereignAccount || (reviewerAgentId != 0 && reviewerAgentId == agentId)) {
             revert SelfReviewNotAllowed();
+        }
+        if (!_isVerifiedSettlementProof(settlementProof, msg.sender, targetSovereignAccount)) {
+            revert UnverifiedSettlementProof(settlementProof);
         }
         if (usedSettlementProofs[msg.sender][agentId][settlementProof]) {
             revert DuplicateSettlementProof(settlementProof);
@@ -326,9 +362,14 @@ contract ERC8004ValidationRegistry {
     }
 }
 
+interface IDCAPVerifier {
+    function verifyQuote(bytes calldata quote, bytes32 expectedMrtd, address sovereignAccount) external view returns (bool);
+}
+
 /// @title TEEAttestationValidator
 /// @notice Verifies PrincipalOS software build measurements with freshness, replay protection,
-///         and two-step governance handover for PrincipalEvolutionGovernor sovereignty graduation.
+///         optional onchain DCAP quote verification, and two-step governance handover for
+///         PrincipalEvolutionGovernor sovereignty graduation.
 ///         Runs with commodity software keystores (no proprietary Intel TDX hardware required).
 contract TEEAttestationValidator {
     struct Attestation {
@@ -344,16 +385,21 @@ contract TEEAttestationValidator {
     ERC8004IdentityRegistry public immutable identityRegistry;
     uint64 public maxQuoteAgeSec;
     uint64 public attestationTtlSec = 30 days;
+    address public dcapVerifier;
+    bool public commodityModeEnabled = true;
 
     mapping(bytes32 => bool) public approvedMrtds;
     mapping(bytes32 => bool) public usedQuoteHashes;
     mapping(uint256 => Attestation) public latestAttestation;
+    mapping(uint256 => string) public attestationModeOf;
 
     event GovernanceTransferStaged(address indexed currentGovernance, address indexed pendingGovernance);
     event GovernanceTransferred(address indexed previousGovernance, address indexed newGovernance);
     event MrtdApprovalUpdated(bytes32 indexed mrtd, bool approved);
     event MaxQuoteAgeUpdated(uint64 maxQuoteAgeSec);
     event AttestationTtlUpdated(uint64 attestationTtlSec);
+    event DcapVerifierUpdated(address indexed dcapVerifier);
+    event CommodityModeUpdated(bool enabled);
     event AttestationVerified(uint256 indexed agentId, bytes32 indexed mrtd, bytes32 indexed quoteHash, uint64 issuedAt);
 
     error NotOwner();
@@ -364,6 +410,9 @@ contract TEEAttestationValidator {
     error UnapprovedMrtd(bytes32 mrtd);
     error ReplayedQuote(bytes32 quoteHash);
     error StaleOrFutureQuote(uint64 issuedAt, uint64 nowTs);
+    error DcapVerifierNotConfigured();
+    error InvalidDcapQuote();
+    error CommodityModeDisabled();
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner();
@@ -412,6 +461,20 @@ contract TEEAttestationValidator {
         emit AttestationTtlUpdated(newTtl);
     }
 
+    function setDcapVerifier(address newVerifier) external onlyOwner {
+        dcapVerifier = newVerifier;
+        emit DcapVerifierUpdated(newVerifier);
+    }
+
+    function setCommodityModeEnabled(bool enabled) external onlyOwner {
+        commodityModeEnabled = enabled;
+        emit CommodityModeUpdated(enabled);
+    }
+
+    function attestationMode(uint256 agentId) external view returns (string memory) {
+        return attestationModeOf[agentId];
+    }
+
     function isAttested(uint256 agentId) external view returns (bool) {
         Attestation memory a = latestAttestation[agentId];
         return a.valid && approvedMrtds[a.mrtd] && block.timestamp <= uint256(a.issuedAt) + attestationTtlSec;
@@ -423,7 +486,8 @@ contract TEEAttestationValidator {
         bytes32 quoteHash,
         uint64 issuedAt
     ) external returns (bool) {
-        return _verify(agentId, mrtd, quoteHash, issuedAt);
+        if (dcapVerifier != address(0) && !commodityModeEnabled) revert CommodityModeDisabled();
+        return _verify(agentId, mrtd, quoteHash, issuedAt, "COMMODITY_SOFTWARE");
     }
 
     function submitVerifiedQuote(
@@ -432,20 +496,42 @@ contract TEEAttestationValidator {
         bytes32 quoteHash,
         uint64 issuedAt
     ) external returns (bool) {
-        return _verify(agentId, mrtd, quoteHash, issuedAt);
+        if (dcapVerifier != address(0) && !commodityModeEnabled) revert CommodityModeDisabled();
+        return _verify(agentId, mrtd, quoteHash, issuedAt, "COMMODITY_SOFTWARE");
+    }
+
+    function submitDcapQuote(
+        uint256 agentId,
+        bytes calldata quote,
+        bytes32 mrtd,
+        bytes32 quoteHash,
+        uint64 issuedAt
+    ) external returns (bool) {
+        if (dcapVerifier == address(0)) revert DcapVerifierNotConfigured();
+        if (!identityRegistry.isActive(agentId)) revert UnknownPrincipal(agentId);
+        (address sovereignAccount, , , ) = identityRegistry.principals(agentId);
+        if (msg.sender != sovereignAccount) revert NotPrincipalAccount(agentId, msg.sender);
+        if (!approvedMrtds[mrtd]) revert UnapprovedMrtd(mrtd);
+        if (!IDCAPVerifier(dcapVerifier).verifyQuote(quote, mrtd, sovereignAccount)) {
+            revert InvalidDcapQuote();
+        }
+        return _verify(agentId, mrtd, quoteHash, issuedAt, "HARDWARE_DCAP");
     }
 
     function _verify(
         uint256 agentId,
         bytes32 mrtd,
         bytes32 quoteHash,
-        uint64 issuedAt
+        uint64 issuedAt,
+        string memory mode
     ) internal returns (bool) {
         if (!identityRegistry.isActive(agentId)) revert UnknownPrincipal(agentId);
         (address sovereignAccount, , , ) = identityRegistry.principals(agentId);
         if (msg.sender != sovereignAccount) revert NotPrincipalAccount(agentId, msg.sender);
         if (!approvedMrtds[mrtd]) revert UnapprovedMrtd(mrtd);
-        if (usedQuoteHashes[quoteHash]) revert ReplayedQuote(quoteHash);
+
+        bytes32 boundQuoteHash = keccak256(abi.encode(agentId, sovereignAccount, mrtd, quoteHash, issuedAt));
+        if (usedQuoteHashes[quoteHash] || usedQuoteHashes[boundQuoteHash]) revert ReplayedQuote(quoteHash);
 
         uint64 nowTs = uint64(block.timestamp);
         if (issuedAt > nowTs + 300 || (nowTs > issuedAt && nowTs - issuedAt > maxQuoteAgeSec)) {
@@ -453,15 +539,17 @@ contract TEEAttestationValidator {
         }
 
         usedQuoteHashes[quoteHash] = true;
+        usedQuoteHashes[boundQuoteHash] = true;
         latestAttestation[agentId] = Attestation({
             mrtd: mrtd,
-            quoteHash: quoteHash,
+            quoteHash: boundQuoteHash,
             issuedAt: issuedAt,
             verifiedAt: nowTs,
             valid: true
         });
+        attestationModeOf[agentId] = mode;
 
-        emit AttestationVerified(agentId, mrtd, quoteHash, issuedAt);
+        emit AttestationVerified(agentId, mrtd, boundQuoteHash, issuedAt);
         return true;
     }
 }

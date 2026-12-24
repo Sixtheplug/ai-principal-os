@@ -298,19 +298,33 @@ contract PrincipalCreditBus {
 
         r.status = RepoStatus.LIQUIDATED;
 
+        uint256 bonusUsd18 = (debtUsd18 * 500) / BPS_DENOM; // 500 bps liquidation bonus cap
+        uint256 totalOwedWithBonusUsd18 = debtUsd18 + bonusUsd18;
+
+        uint256 seizeAmount = collateralValueUsd18 <= totalOwedWithBonusUsd18 || collateralValueUsd18 == 0
+            ? r.collateralUnits18
+            : (r.collateralUnits18 * totalOwedWithBonusUsd18) / collateralValueUsd18;
+        uint256 borrowerRefund = r.collateralUnits18 - seizeAmount;
+
+        uint256 seizedValueUsd18 = collateralValueUsd18 == 0
+            ? 0
+            : (collateralValueUsd18 * seizeAmount) / r.collateralUnits18;
         uint256 feeCollateral = 0;
-        if (collateralValueUsd18 > principalUsd18) {
-            uint256 surplusUsd18 = collateralValueUsd18 - principalUsd18;
+        if (seizedValueUsd18 > principalUsd18) {
+            uint256 surplusUsd18 = seizedValueUsd18 - principalUsd18;
             uint256 feeUsd18 = (surplusUsd18 * MAINTENANCE_FEE_BPS) / BPS_DENOM;
-            feeCollateral = (r.collateralUnits18 * feeUsd18) / collateralValueUsd18;
+            feeCollateral = (seizeAmount * feeUsd18) / seizedValueUsd18;
         }
-        uint256 lenderCollateral = r.collateralUnits18 - feeCollateral;
+        uint256 lenderCollateral = seizeAmount - feeCollateral;
 
         if (feeCollateral > 0) {
             if (!IERC20Settlement(r.collateralToken).transfer(osTreasury, feeCollateral)) revert TransferFailed();
         }
         if (lenderCollateral > 0) {
             if (!IERC20Settlement(r.collateralToken).transfer(r.lenderAddress, lenderCollateral)) revert TransferFailed();
+        }
+        if (borrowerRefund > 0) {
+            if (!IERC20Settlement(r.collateralToken).transfer(r.borrowerAddress, borrowerRefund)) revert TransferFailed();
         }
 
         emit FundedRepoLiquidated(fundedRepoId, r.lenderAddress, r.collateralToken, lenderCollateral, feeCollateral, ltvBps);

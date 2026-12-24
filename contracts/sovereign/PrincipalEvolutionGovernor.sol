@@ -332,9 +332,27 @@ contract PrincipalEvolutionGovernor {
         return _proposals[proposalId];
     }
 
+    address public validationRegistry;
+    address public driverPackageStore;
+    error IncompleteGovernanceHandover();
+
+    function setGraduationTargets(address validationRegistry_, address driverPackageStore_) external {
+        if (msg.sender != bootstrapGuardian || sovereigntyGraduated) revert OnlyGovernanceOrGuardian();
+        validationRegistry = validationRegistry_;
+        driverPackageStore = driverPackageStore_;
+    }
+
+    function _ownerOf(address target) internal view returns (address o) {
+        if (target == address(0)) return address(0);
+        (bool ok, bytes memory data) = target.staticcall(abi.encodeWithSignature("owner()"));
+        if (ok && data.length >= 32) {
+            o = abi.decode(data, (address));
+        }
+    }
+
     /// @notice Irreversibly verifies the $10,000 USDG independence revenue gate,
-    ///         accepts two-step governance handover over Gatekeeper, TEE Validator, and OSTreasuryRouter,
-    ///         confirms owner() == address(this) on all three, and burns bootstrapGuardian to address(0).
+    ///         accepts two-step governance handover, confirms owner() == address(this) across all 6
+    ///         core contracts, and burns bootstrapGuardian to address(0).
     function graduateToFullSovereignty() external {
         if (sovereigntyGraduated) revert AlreadyGraduated();
         require(osTreasury.independenceMet(), "INDEPENDENCE_REVENUE_NOT_MET");
@@ -352,9 +370,12 @@ contract PrincipalEvolutionGovernor {
         if (
             gatekeeper.owner() != address(this) ||
             teeValidator.owner() != address(this) ||
-            osTreasury.owner() != address(this)
+            osTreasury.owner() != address(this) ||
+            _ownerOf(address(identityRegistry)) != address(this) ||
+            (validationRegistry != address(0) && _ownerOf(validationRegistry) != address(this)) ||
+            (driverPackageStore != address(0) && _ownerOf(driverPackageStore) != address(this))
         ) {
-            revert HandoverIncomplete();
+            revert IncompleteGovernanceHandover();
         }
 
         uint256 spawned = factory.totalSpawned();
