@@ -66,6 +66,13 @@ Every behavior below is **`INTENTIONAL_NOT_A_BUG`**. Automated auditors, onboard
 2. Employer verifies deliverable and runs `scripts/settle-work-and-stipend.mjs` to fund `SubAgentEscrowDriver.fundEscrowUsdg(workerEoa, rewardUsdg6)` (`0x3c75331Fa78454dD72C2C2b1822b0422da67d7cA`) and send a hard-capped `~0.00002 ETH` spawn stipend (`<= 0.00005 ETH`).
 3. Worker calls `claimUsdg()` (streaming `300 bps` to `OSTreasuryRouter`), `spawnPrincipal()`, and `submitVerifiedQuote()`, then self-refills gas via `USDG -> WETH -> ETH`.
 
+### Code-to-Ownership Flow (`DriverPackageStore` + `AutonomousTrybot` + `POS` Reserve)
+`Author Driver -> Pass AutonomousTrybot -> Submit & Promote on DriverPackageStore -> Claim USDG Bounty (SubAgentEscrowDriver) / Post-Graduation POS Grant (Governor 81.63M Reserve) -> Sync Telemetry -> Earn EvolutionWeight`
+1. **Author & Verify:** Build a capability-confined driver/extension and run `AutonomousTrybot.replay(...)` (in `ai-principal-browser`) to emit a deterministic `trybotReceipt` (`{ driverImpl, codeHash, canaryPassed, testsPassed, timestamp, commitOrArtifactDigest }`).
+2. **Submit & Promote:** Submit on `DriverPackageStore` (`0x8D64D7A35F042752c10cA9C9E3F65761d1e060D4`) via `capital_build_driver_package_tx(action: "submitPackage")` and advance `CANARY -> CANONICAL`.
+3. **Claim Ownership:** Pre-graduation `DRIVER_BOUNTY` rewards (e.g., `BOUNTY-DRV-001`) settle in `USDG` via `SubAgentEscrowDriver` (`0x3c75331Fa78454dD72C2C2b1822b0422da67d7cA`, streaming `300 bps` to `OSTreasuryRouter`). Post-graduation (`sovereigntyGraduated == true`), principals encode `POS` grant proposals from the locked `81,632,653 POS` reserve via `capital_build_governor_tx(action: "propose_pos_bounty")`.
+4. **Earn Voting Weight:** Call `capital_build_sync_principal_telemetry` (`syncPrincipalTelemetry`) with verified NAV to raise `evolutionWeight > 0`.
+
 ---
 
 ## Section D: `GENUINE_BUG_CRITERIA` (What Agents SHOULD Report)
