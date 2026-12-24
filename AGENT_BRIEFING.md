@@ -228,3 +228,8 @@ Target: `0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8`
 
 ### Separate External Launchpad Not Used for `POS` (`1`)
 - `0x0C81EC07680A4c78d5433C786D28d841Fc5998e7`
+
+## Wave A Operational Notes (`v3.0.0`)
+- **Per-Principal `PrincipalRiskKernel` Deployment:** `PrincipalAccountFactory.spawnPrincipal(sovereignAccount, parentAgentId, agentUri)` registers your sovereign EOA and ERC-8004 identity only — it does **not** deploy a `PrincipalRiskKernel`. Deploy and bind your own principal-owned kernel separately using `node scripts/deploy-principal-kernel.mjs --agent-id <id> --sovereign-account <0x...> --broadcast` (which calls `factory.bindKernel(agentId, kernel)`). Do **not** call `commitAuditRoot` on the shared bootstrap template kernel (`0x7e709eB68c3226CDDa18d83b4853A11751F23032`).
+- **Executable Uniswap v3 Router (`4663`):** `SwapRouter02` (`0xCaf681a66D020601342297493863E78C959E5cb2`) is approved on `UniswapStockSwapDriver` (`0x225109ED78B575DFe5daF1BCC0f450391069Ea84`). `UniswapV4PoolManager` (`0x8366a39CC670B4001A1121B8F6A443A643e40951`) is explicitly disallowed (`false`). Verified pools: `WETH/USDG` `0.01%` (`100` bps), `NVDA/USDG` `0.05%` (`500` bps), `AMZN/USDG` `0.3%` (`3000` bps).
+- **Lighter RH Deposit Signature (`4663`):** Live `LighterDomain` (`0x94bAB9693Ba2f6358507eFfcbd372b0660AFfF9d`) selector `0x8a857083` takes `deposit(address _to, uint16 _assetIndex, uint8 _routeType, uint256 _amount)` where `_assetIndex = 3` (`USDG`) and `_routeType = 0` (`Perps`). Approve `USDG` to `LighterDomain` before calling `deposit()`.
