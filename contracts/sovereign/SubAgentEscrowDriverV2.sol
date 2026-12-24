@@ -88,6 +88,7 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
     error ChallengeWindowActive(uint64 endsAt);
     error ChallengeWindowExpired(uint64 endsAt);
     error DeliveryDeadlineNotPassed(uint64 deadline);
+    error DeliveryDeadlinePassed(uint64 deadline);
     error DisputeTimeoutNotPassed(uint64 readyAt);
     error InvalidVerifier();
 
@@ -243,6 +244,7 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
         if (e.status == EscrowStatus.NONE) revert UnknownEscrow(escrowId);
         if (e.status != EscrowStatus.FUNDED) revert InvalidStatus(e.status, EscrowStatus.FUNDED);
         if (msg.sender != e.subAgent) revert UnauthorizedCaller();
+        if (block.timestamp > e.deliveryDeadline) revert DeliveryDeadlinePassed(e.deliveryDeadline);
 
         e.outputHash = outputHash;
         e.submittedAt = uint64(block.timestamp);
@@ -316,6 +318,9 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
     }
 
     /// @notice Deterministic timeout resolution if the designated verifier vanishes past disputeTimeoutSec.
+    ///         Protects honest workers who submitted a deliverable before the deadline by releasing payout
+    ///         (with 300 bps fee) when outputHash != bytes32(0); refunds 100% to payer only when no
+    ///         deliverable was submitted.
     function resolveTimedOutDispute(uint256 escrowId) external nonReentrant {
         Escrow storage e = escrows[escrowId];
         if (e.status == EscrowStatus.NONE) revert UnknownEscrow(escrowId);
@@ -325,9 +330,17 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
 
         uint256 gross = e.amountUsdg6 + e.disputeBondUsdg6;
         e.disputeBondUsdg6 = 0;
-        e.status = EscrowStatus.REFUNDED;
-        if (!usdg.transfer(e.payer, gross)) revert TransferFailed();
-        emit DisputeResolved(escrowId, false);
+
+        if (e.outputHash != bytes32(0)) {
+            e.status = EscrowStatus.SETTLED;
+            (uint256 net, uint256 fee) = _remitFeeAndPay(e.subAgent, gross);
+            emit EscrowSettled(escrowId, net, fee);
+            emit DisputeResolved(escrowId, true);
+        } else {
+            e.status = EscrowStatus.REFUNDED;
+            if (!usdg.transfer(e.payer, gross)) revert TransferFailed();
+            emit DisputeResolved(escrowId, false);
+        }
     }
 
     function _remitFeeAndPay(address recipient, uint256 grossAmount)

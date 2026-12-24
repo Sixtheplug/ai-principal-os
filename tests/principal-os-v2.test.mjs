@@ -208,14 +208,14 @@ test("LighterHedgeDriver enforces USDG assetIndex=3 and applies staleness haircu
   ]);
 
   const goodCalldata = (
-    await env.viewCall(driver, "encodeDepositCalldata", [ADDR_KERNEL.toString(), 42, 3, 1_000_000n])
+    await env.viewCall(driver, "encodeDepositCalldata", [ADDR_KERNEL.toString(), 3, 0, 1_000_000n])
   )[0];
-  assert.ok(goodCalldata.startsWith("0x"));
+  assert.ok(goodCalldata.startsWith("0x8a857083"));
 
   const badAssetRes = await env.callTx(driver, "encodeDepositCalldata", [
     ADDR_KERNEL.toString(),
-    42,
     2,
+    0,
     1_000_000n,
   ]);
   assert.ok(badAssetRes.execResult.exceptionError, "Expected non-USDG assetIndex revert");

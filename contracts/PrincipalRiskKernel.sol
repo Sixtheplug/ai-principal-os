@@ -232,6 +232,18 @@ contract PrincipalRiskKernel {
         strategyModule = _strategy;
         kernelState = KernelState.ACTIVE;
         primaryLiquidityOpen = true;
+        riskParams = RiskParams({
+            maxDailyDrawdownBps: 500,
+            maxSingleAssetBps: 2500,
+            offSessionMaxNotionalBps: 500,
+            offSessionMaxSlippageBps: 25,
+            insolvencyFloorUsd18: 0,
+            minGasRunwayWei: 0,
+            opExDailyBudget: 1_000_000 * WAD,
+            sequencerGracePeriodSec: 60,
+            oracleHeartbeatSec: 3600,
+            maxActionsPerL2Block: 100
+        });
         sessionStartNavUsd18 = _initialNavUsd18;
         latestNavUsd18 = _initialNavUsd18;
         latestNavTimestamp = block.timestamp;

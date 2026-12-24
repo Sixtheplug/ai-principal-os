@@ -26,10 +26,41 @@ interface IBridgeAdapter {
     ) external returns (bytes32 adapterRef);
 }
 
-/// @title ExternalLiquidityBridgeDriver (PIP-03, v3.0.0 P1 hardened)
+interface INotarizedRegistryBridge {
+    function getAsset(address token)
+        external
+        view
+        returns (
+            bool notarized,
+            bytes32 symbolHash,
+            address factory,
+            address priceFeed,
+            uint256 minMultiplierWad,
+            uint256 maxMultiplierWad,
+            uint64 notarizedAt
+        );
+}
+
+interface IChainlinkFeedBridge {
+    function latestRoundData()
+        external
+        view
+        returns (
+            uint80 roundId,
+            int256 answer,
+            uint256 startedAt,
+            uint256 updatedAt,
+            uint80 answeredInRound
+        );
+
+    function decimals() external view returns (uint8);
+}
+
+/// @title ExternalLiquidityBridgeDriver (PIP-03, v3.1.0 hardened)
 /// @notice Governor-allowlisted outbound liquidity bridging driver calling an explicit typed
-///         IBridgeAdapter, enforcing per-principal USD18 in-flight exposure caps, oracle/governor-only
-///         repatriation clearing, and 300 bps fee strictly on realized profit (never gross principal).
+///         IBridgeAdapter with the true dstRecipient, enforcing per-principal Chainlink-priced
+///         USD18 in-flight exposure caps, oracle/governor-only repatriation clearing, and
+///         300 bps fee strictly on realized profit (never gross principal).
 contract ExternalLiquidityBridgeDriver is IExternalLiquidityBridgeDriver {
     uint256 public constant MAINTENANCE_FEE_BPS = 300;
     uint256 public constant BPS_DENOM = 10_000;
@@ -50,20 +81,25 @@ contract ExternalLiquidityBridgeDriver is IExternalLiquidityBridgeDriver {
     address public immutable governor;
     IERC20Bridge public immutable usdg;
     IOSTreasuryBridge public immutable osTreasury;
+    INotarizedRegistryBridge public notarizedRegistry;
 
     uint256 public maxInFlightBps = 2500; // 25% default
     uint256 public nextNonce = 1;
     uint256 public totalFeesRemittedUsdg6;
+    address public defaultAdapter;
     bool private _locked;
 
     mapping(uint256 => bool) public allowedDstChains;
     mapping(address => bool) public allowedBridgeAdapters;
+    mapping(uint256 => address) public defaultAdapterForChain;
     mapping(address => bool) public authorizedOracles;
     mapping(address => uint256) public inFlightUsd18ByPrincipal;
     mapping(bytes32 => BridgeIntent) public intents;
 
     event MaxInFlightBpsUpdated(uint256 newMaxInFlightBps);
     event OracleUpdated(address indexed oracle, bool authorized);
+    event NotarizedRegistryUpdated(address indexed registry);
+    event DefaultAdapterForChainUpdated(uint256 indexed dstChainId, address indexed adapter);
     event RepatriationSettled(bytes32 indexed intentId, uint256 returnedAmount, uint256 profitFee);
 
     error ZeroAddress();
@@ -79,6 +115,9 @@ contract ExternalLiquidityBridgeDriver is IExternalLiquidityBridgeDriver {
     error IntentNotFound(bytes32 intentId);
     error AlreadyRepatriated(bytes32 intentId);
     error InvalidBps(uint256 bps);
+    error NotarizedRegistryNotConfigured();
+    error AssetNotNotarized(address asset);
+    error InvalidOraclePrice(address asset, int256 price);
 
     modifier onlyGovernor() {
         if (msg.sender != governor) revert NotGovernor();
@@ -111,6 +150,12 @@ contract ExternalLiquidityBridgeDriver is IExternalLiquidityBridgeDriver {
         return (amount * MAINTENANCE_FEE_BPS + (BPS_DENOM - 1)) / BPS_DENOM;
     }
 
+    function setNotarizedRegistry(address registry_) external onlyGovernor {
+        if (registry_ == address(0)) revert ZeroAddress();
+        notarizedRegistry = INotarizedRegistryBridge(registry_);
+        emit NotarizedRegistryUpdated(registry_);
+    }
+
     function setAllowedDstChain(uint256 dstChainId, bool allowed) external override onlyGovernor {
         allowedDstChains[dstChainId] = allowed;
         emit AllowedDstChainUpdated(dstChainId, allowed);
@@ -119,7 +164,19 @@ contract ExternalLiquidityBridgeDriver is IExternalLiquidityBridgeDriver {
     function setAllowedBridgeAdapter(address adapter, bool allowed) external override onlyGovernor {
         if (adapter == address(0)) revert ZeroAddress();
         allowedBridgeAdapters[adapter] = allowed;
+        if (allowed && defaultAdapter == address(0)) {
+            defaultAdapter = adapter;
+        } else if (!allowed && defaultAdapter == adapter) {
+            defaultAdapter = address(0);
+        }
         emit AllowedBridgeAdapterUpdated(adapter, allowed);
+    }
+
+    function setAdapterForChain(uint256 dstChainId, address adapter) external onlyGovernor {
+        if (adapter == address(0)) revert ZeroAddress();
+        if (!allowedBridgeAdapters[adapter]) revert AdapterNotAllowed(adapter);
+        defaultAdapterForChain[dstChainId] = adapter;
+        emit DefaultAdapterForChainUpdated(dstChainId, adapter);
     }
 
     function setAuthorizedOracle(address oracle, bool authorized) external onlyGovernor {
@@ -134,12 +191,29 @@ contract ExternalLiquidityBridgeDriver is IExternalLiquidityBridgeDriver {
         emit MaxInFlightBpsUpdated(newMaxInFlightBps);
     }
 
+    function quoteUsd18(address asset, uint256 amount) external view returns (uint256) {
+        return _toUsd18(asset, amount);
+    }
+
     function _toUsd18(address asset, uint256 amount) internal view returns (uint256) {
-        uint8 dec = 18;
+        if (address(notarizedRegistry) == address(0)) revert NotarizedRegistryNotConfigured();
+        (bool notarized, , , address priceFeed, , , ) = notarizedRegistry.getAsset(asset);
+        if (!notarized || priceFeed == address(0)) revert AssetNotNotarized(asset);
+
+        (, int256 answer, , , ) = IChainlinkFeedBridge(priceFeed).latestRoundData();
+        if (answer <= 0) revert InvalidOraclePrice(asset, answer);
+
+        uint8 feedDec = IChainlinkFeedBridge(priceFeed).decimals();
+        uint256 priceUsd18 = feedDec <= 18
+            ? uint256(answer) * (10 ** (18 - feedDec))
+            : uint256(answer) / (10 ** (feedDec - 18));
+
+        uint8 tokenDec = 18;
         try IERC20Bridge(asset).decimals() returns (uint8 d) {
-            dec = d;
+            tokenDec = d;
         } catch {}
-        return dec <= 18 ? amount * (10 ** (18 - dec)) : amount / (10 ** (dec - 18));
+
+        return (amount * priceUsd18) / (10 ** tokenDec);
     }
 
     function bridgeOut(
@@ -150,11 +224,37 @@ contract ExternalLiquidityBridgeDriver is IExternalLiquidityBridgeDriver {
         uint256 minAmountOut,
         uint64 deadline
     ) external override nonReentrant returns (bytes32 intentId) {
+        address adapter = defaultAdapterForChain[dstChainId];
+        if (adapter == address(0)) adapter = defaultAdapter;
+        return _bridgeOutWithAdapter(asset, amount, dstChainId, adapter, dstRecipient, minAmountOut, deadline);
+    }
+
+    function bridgeOutWithAdapter(
+        address asset,
+        uint256 amount,
+        uint256 dstChainId,
+        address adapter,
+        address dstRecipient,
+        uint256 minAmountOut,
+        uint64 deadline
+    ) external nonReentrant returns (bytes32 intentId) {
+        return _bridgeOutWithAdapter(asset, amount, dstChainId, adapter, dstRecipient, minAmountOut, deadline);
+    }
+
+    function _bridgeOutWithAdapter(
+        address asset,
+        uint256 amount,
+        uint256 dstChainId,
+        address adapter,
+        address dstRecipient,
+        uint256 minAmountOut,
+        uint64 deadline
+    ) internal returns (bytes32 intentId) {
         if (asset == address(0) || dstRecipient == address(0)) revert ZeroAddress();
         if (amount == 0) revert ZeroAmount();
         if (block.timestamp > deadline) revert DeadlineExpired(deadline);
         if (!allowedDstChains[dstChainId]) revert DstChainNotAllowed(dstChainId);
-        if (!allowedBridgeAdapters[dstRecipient]) revert AdapterNotAllowed(dstRecipient);
+        if (adapter == address(0) || !allowedBridgeAdapters[adapter]) revert AdapterNotAllowed(adapter);
 
         uint256 amountUsd18 = _toUsd18(asset, amount);
         uint256 currentBalanceUsd18 = _toUsd18(asset, IERC20Bridge(asset).balanceOf(msg.sender));
@@ -163,13 +263,13 @@ contract ExternalLiquidityBridgeDriver is IExternalLiquidityBridgeDriver {
         if (newInFlightUsd18 > maxAllowedUsd18) revert InFlightCapExceeded(newInFlightUsd18, maxAllowedUsd18);
 
         if (!IERC20Bridge(asset).transferFrom(msg.sender, address(this), amount)) revert TransferFailed();
-        if (!IERC20Bridge(asset).approve(dstRecipient, 0)) revert TransferFailed();
-        if (!IERC20Bridge(asset).approve(dstRecipient, amount)) revert TransferFailed();
-        IBridgeAdapter(dstRecipient).bridgeOut(asset, amount, dstChainId, dstRecipient, minAmountOut, deadline);
-        IERC20Bridge(asset).approve(dstRecipient, 0);
+        if (!IERC20Bridge(asset).approve(adapter, 0)) revert TransferFailed();
+        if (!IERC20Bridge(asset).approve(adapter, amount)) revert TransferFailed();
+        IBridgeAdapter(adapter).bridgeOut(asset, amount, dstChainId, dstRecipient, minAmountOut, deadline);
+        IERC20Bridge(asset).approve(adapter, 0);
 
         intentId = keccak256(
-            abi.encodePacked(msg.sender, asset, amount, dstChainId, dstRecipient, nextNonce++, block.timestamp)
+            abi.encodePacked(msg.sender, asset, amount, dstChainId, adapter, dstRecipient, nextNonce++, block.timestamp)
         );
         intents[intentId] = BridgeIntent({
             principal: msg.sender,
@@ -177,7 +277,7 @@ contract ExternalLiquidityBridgeDriver is IExternalLiquidityBridgeDriver {
             amount: amount,
             amountUsd18: amountUsd18,
             dstChainId: dstChainId,
-            adapter: dstRecipient,
+            adapter: adapter,
             minAmountOut: minAmountOut,
             deadline: deadline,
             repatriated: false

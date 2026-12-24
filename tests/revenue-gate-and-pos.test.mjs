@@ -163,6 +163,9 @@ test("Revenue gate blocks graduation until 10,000 USDG combined 3% revenue, then
   assert.equal((await env.viewCall(osTreasury, "independenceMet"))[0], true);
   assert.equal((await env.viewCall(osTreasury, "independenceProgressBps"))[0], 10000n);
 
+  // Hand over identityRegistry ownership to governor (v3.1.0 6-contract graduation check)
+  await env.callTx(idReg, "transferOwnership", [governor.address.toString()]);
+
   // Graduation now succeeds and hands over NotarizedRegistry, TEEAttestationValidator, and OSTreasuryRouter!
   res = await env.callTx(governor, "graduateToFullSovereignty", []);
   assert.equal(res.execResult.exceptionError, undefined);

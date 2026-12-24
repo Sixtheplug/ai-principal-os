@@ -170,8 +170,9 @@ test("All 5 contracts enforce 0% fee on break-even/loss and atomic 3% fee on pro
   await env.callTx(usdg, "mint", [ADDR_PRINCIPAL.toString(), 2_000n * USDG_DEC]);
   await env.callTx(usdg, "approve", [morpho.address.toString(), 2_000n * USDG_DEC], PK_PRINCIPAL, ADDR_PRINCIPAL);
   await env.callTx(morpho, "depositUsdg", [1_000n * USDG_DEC], PK_PRINCIPAL, ADDR_PRINCIPAL);
-  // Direct custody: 100% of vault shares owned by Principal
-  assert.equal((await env.viewCall(vault, "balanceOf", [ADDR_PRINCIPAL.toString()]))[0], 1_000n * USDG_DEC);
+  // v3.1.0 hardening: 100% of vault shares custodied in driver to prevent direct-vault fee bypass
+  assert.equal((await env.viewCall(vault, "balanceOf", [ADDR_PRINCIPAL.toString()]))[0], 0n);
+  assert.equal((await env.viewCall(vault, "balanceOf", [morpho.address.toString()]))[0], 1_000n * USDG_DEC);
   // Break-even withdraw -> 0 fee
   await env.callTx(morpho, "withdrawUsdg", [1_000n * USDG_DEC], PK_PRINCIPAL, ADDR_PRINCIPAL);
   assert.equal((await env.viewCall(osTreasury, "cumulativeRevenueUsd6"))[0], 0n);
@@ -215,7 +216,7 @@ test("All 5 contracts enforce 0% fee on break-even/loss and atomic 3% fee on pro
   await env.callTx(usdg, "mint", [ADDR_PRINCIPAL.toString(), 4_250n * USDG_DEC]);
   await env.callTx(usdg, "approve", [lighter.address.toString(), 10_000n * USDG_DEC], PK_PRINCIPAL, ADDR_PRINCIPAL);
   await env.callTx(lighter, "depositMarginUsdg", [42, 1_000n * USDG_DEC], PK_PRINCIPAL, ADDR_PRINCIPAL);
-  assert.equal((await env.viewCall(lighterDomain, "marginOf", [ADDR_PRINCIPAL.toString(), 42]))[0], 1_000n * USDG_DEC);
+  assert.equal((await env.viewCall(lighterDomain, "marginOf", [ADDR_PRINCIPAL.toString(), 3]))[0], 1_000n * USDG_DEC);
   // Loss settlement (850 vs 1000 margin) -> 0 fee
   await env.callTx(lighter, "settleHedgeWithdrawal", [850n * USDG_DEC, 1_000n * USDG_DEC], PK_PRINCIPAL, ADDR_PRINCIPAL);
   assert.equal((await env.viewCall(osTreasury, "cumulativeRevenueUsd6"))[0], 21n * USDG_DEC);

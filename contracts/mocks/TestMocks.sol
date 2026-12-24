@@ -241,10 +241,11 @@ contract MockLighterRHDomain {
         usdg = usdg_;
     }
 
-    function deposit(address _to, uint16 _accountIndex, uint8 _assetIndex, uint256 _amount) external {
+    function deposit(address _to, uint16 _assetIndex, uint8 _routeType, uint256 _amount) external {
         require(_assetIndex == 3, "BAD_ASSET_INDEX");
+        require(_routeType == 0, "BAD_ROUTE_TYPE");
         require(MockUsdgToken(usdg).transferFrom(msg.sender, address(this), _amount), "MARGIN_PULL_FAIL");
-        marginOf[_to][_accountIndex] += _amount;
+        marginOf[_to][_assetIndex] += _amount;
     }
 }
 

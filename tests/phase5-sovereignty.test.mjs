@@ -188,6 +188,7 @@ test("Phase 5: self-spawning lineage, Sybil immunity, Custody Firewall, and irre
   res = await env.callTx(osTreasury, "depositUsdgRevenue", [10_000_000_000n, 0], PK_P1, ADDR_P1);
   assert.equal(res.execResult.exceptionError, undefined);
   await env.callTx(osTreasury, "transferGovernance", [governor.address.toString()]);
+  await env.callTx(idReg, "transferOwnership", [governor.address.toString()]);
 
   // Now graduate: accepts pending TEE & OSTreasury handovers, asserts all governances, burns bootstrapGuardian to ZeroAddress!
   res = await env.callTx(governor, "graduateToFullSovereignty", []);
