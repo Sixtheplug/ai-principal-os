@@ -732,5 +732,54 @@
       "version": "2.2.2",
       "address": "0x6bD0182224B8bfF65e3701F5d130cce7f0f94E13"
     }
-  ]
+  ],
+  "phase1Unblock": {
+    "updatedAtUtc": "2026-12-24T14:13:30.095Z",
+    "executableV3Router": "0xCaf681a66D020601342297493863E78C959E5cb2",
+    "v3RouterFactoryVerified": "0x1f7d7550B1b028f7571E69A784071F0205FD2EfA",
+    "v3RouterWeth9Verified": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+    "swapCalldataSignature": "exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96))",
+    "swapCalldataSelector": "0x04e45aaf",
+    "setRouterApprovedTrueTx": "0x15d8815a89097686ead87d685c55f466630ff5af5785fb062a62a8400b271f7e",
+    "setRouterApprovedTrueGasUsed": "52883",
+    "setV4PoolManagerFalseTx": "0xb32bf1ca4975b894cbe358d245289e487620d3a85bb4d2b15ec65e59cbf2f0c1",
+    "setV4PoolManagerFalseGasUsed": "30970",
+    "approvedRoutersVerified": {
+      "0xCaf681a66D020601342297493863E78C959E5cb2": true,
+      "0x8366a39CC670B4001A1121B8F6A443A643e40951": false
+    },
+    "verifiedV3Pools": {
+      "WETH/USDG_100": {
+        "address": "0x52e65B17fB6E5BA00Ed806f37Afcd2DaA50271Ca",
+        "fee": 100,
+        "liquidity": "483277980061371224",
+        "wethPerUsdg": "0.0006384230",
+        "impliedEthUsd": "1566.36"
+      },
+      "WETH/USDG_500": {
+        "address": "0x69BfaF19C9f377BB306a89aEd9F6B07e2c1a8d9a",
+        "fee": 500,
+        "liquidity": "48802180063428337"
+      },
+      "NVDA/USDG_500": {
+        "address": "0xd4EB21209C4D6093f80B5b84f5C45cc093EA14a3",
+        "fee": 500,
+        "liquidity": "306575885799646195"
+      },
+      "AMZN/USDG_3000": {
+        "address": "0x8AC92DA74AB5F3b1d024Dc1943Ad7e15Dc4179Ef",
+        "fee": 3000,
+        "liquidity": "584414026692330765"
+      }
+    },
+    "lighterDiagnostic": {
+      "lighterDomain": "0x94bAB9693Ba2f6358507eFfcbd372b0660AFfF9d",
+      "selector": "0x8a857083",
+      "realLiveSignature": "deposit(address _to, uint16 _assetIndex, uint8 _routeType, uint256 _amount)",
+      "usdgDepositsLast200kBlocks": 68,
+      "rootCause": "ARGUMENT_ORDER_MISMATCH: LighterHedgeDriver.sol and capital_lighter_deposit_calldata passed (to, accountIndex, assetIndex=3, amount), putting assetIndex=3 into the _routeType slot. Live Chain 4663 deposits use word[1]=3 (_assetIndex USDG) and word[2]=0 (_routeType Perps).",
+      "dryRunWrongArgs": "execution reverted (no data present; likely require(false) occurred)",
+      "dryRunRightArgs": "execution reverted (unknown custom error) — passed argument validation and reached ERC20 allowance check (USDG not yet approved by caller)"
+    }
+  }
 }
