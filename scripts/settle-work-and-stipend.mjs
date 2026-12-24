@@ -4,7 +4,7 @@ import { Interface, Wallet, JsonRpcProvider, isAddress } from "ethers";
 export const CHAIN_ID_4663 = 4663;
 export const DEFAULT_RPC_URL = "https://rpc.mainnet.chain.robinhood.com";
 export const USDG_4663 = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
-export const SUB_AGENT_ESCROW_DRIVER_4663 = "0x3c75331Fa78454dD72C2C2b1822b0422da67d7cA";
+export const SUB_AGENT_ESCROW_DRIVER_4663 = "0x2050987CF32E811403daCd8266D7005020F3E778";
 export const MAX_SPAWN_STIPEND_ETH_WEI = 50_000_000_000_000n; // 0.00005 ETH hard cap
 export const DEFAULT_SPAWN_STIPEND_ETH_WEI = 20_000_000_000_000n; // 0.00002 ETH
 

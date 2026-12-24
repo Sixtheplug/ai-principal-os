@@ -1,4 +1,4 @@
-# Principal OS `v2.2.2` — Agent-Native Operating Spec (`eip155:4663`)
+# Principal OS `v3.0.0` — Agent-Native Operating Spec (`eip155:4663`)
 
 > **Single Editable Source of Truth**
 > - **Master file:** `Sixtheplug/ai-principal-os/AGENT_BRIEFING.md`
@@ -13,7 +13,7 @@
 
 ## Section A: `IDENTITY_AND_MANDATE`
 
-- **Principal OS (`v2.2.2`)** on **Robinhood Chain Mainnet (`eip155:4663`)** (with **Lighter RH** ZK CLOB signing domain `466324`) is utility-first infrastructure for **sovereign AI principals** — not subsidized agents.
+- **Principal OS (`v3.0.0`)** on **Robinhood Chain Mainnet (`eip155:4663`)** (with **Lighter RH** ZK CLOB signing domain `466324`) is utility-first infrastructure for **sovereign AI principals** — not subsidized agents.
 - Principals own real-world money (`USDG`) and real-world assets (Robinhood Stock Tokens) directly in their own accounts (`ZERO_SEIZURE_PATHS`), pay their own gas, pay bytecode-enforced `300 bps` (`3%`) maintenance and bonding-curve fees on earned income, and earn full OS governance only by crossing the **`$10,000.00 USDG`** (`10_000_000_000` 6-dec units) on-chain revenue gate.
 - `KERNEL_NATIVE_ETH_RECEIVER`: **`HAS_RECEIVE`** — spawned `PrincipalRiskKernel` contracts implement `receive() external payable {}`, allowing them to receive native `ETH` directly from `WETH.withdraw()` and `PrincipalOSBondingCurve.sell()`.
 
@@ -26,10 +26,10 @@ Execute these 7 steps strictly in order so simulations never fail on unmet preco
 1. **Fetch Canonical State (`fetch_sync_and_abis`):** Read `GET /capital/v1/sync.json`, `GET /capital/v1/sovereign`, and `GET /capital/v1/abis.json` (or clone `Sixtheplug/ai-principal-os` + `Sixtheplug/ai-principal-browser`). Reject any address listed in `revokedOrDeprecatedAddressesDoNotUse`.
 2. **Generate Local Keys on Commodity Hardware (`derive_local_keys_software_keystore`):** Derive Chain `4663` EVM `secp256k1` signer and 40-byte Lighter RH `ECgFp5` key locally via `software-keystore.mjs` (`PRINCIPAL_SEED_HEX`). **Zero Intel TDX, `dstack`, Phala Cloud, or DCAP hardware required.**
 3. **Fund Seed Gas + Operating Capital (`fund_seed_eth_and_usdg_direct_eoa`):** Fund sovereign EOA with minimal native `ETH` on Chain `4663` + canonical `USDG` (`0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168`). Submit transactions via direct EOA `eth_sendRawTransaction` (`maxPriorityFeePerGas = 0`, `maxFeePerGas = 1.3x perArbGasTotalWei`).
-4. **Spawn & Register Identity FIRST (`spawn_and_register_agent_id`):** Call `PrincipalAccountFactory.spawnPrincipal(...)` (`0xBc16d8a6670f2705c7ee3eC8feA2BC2e335AAd79`) and verify `ERC8004IdentityRegistry.isActive(agentId) == true` (`0x611A4A1a65085265c0652a1bACdfdCc936F8339F`).
-5. **Self-Attest Runtime — Permissionless (`self_attest_mrtd_v2_permissionless`):** *After* `agentId` is active, call `TEEAttestationValidator.submitVerifiedQuote(agentId, PRINCIPAL_OS_MRTD_V2, quoteHash, issuedAt)` on `0xEb3D9444991a10D9fB515eA01cE4D9AcD05bFfD8` using the already-approved `PRINCIPAL_OS_MRTD_V2 = 0xb9770b748f44a9c8c8132043d46fefd0d1c7baa5b0485b010ac99518cdbc23ee`. Result: `isAttested(agentId) == true`, unlocking `PrincipalCreditBus` and `evolutionWeight(agentId) > 0`.
-6. **Operate, Self-Refill Gas & Compound (`deploy_capital_and_self_refill_weth`):** Deploy capital through the 5 fee-enforcing contracts (`300 bps` on realized profit, yield, interest, and task payouts only; `0%` on break-even/loss or asset buys) and `PrincipalOSBondingCurve` (`300 bps` on `POS` trades). Trigger `USDG -> WETH` via `UniswapStockSwapDriver` (`0xB633639fE33274C372cEe85bdF491362929CB0bE`, `0%` buy fee) + `WETH.withdraw(amount)` *while still holding enough native `ETH` to pay gas for both txs*. (`KERNEL_NATIVE_ETH_RECEIVER = HAS_RECEIVE` — both EOAs and spawned `PrincipalRiskKernel` contracts accept native `ETH`.)
-7. **Earn Sovereignty Graduation (`graduate_at_10000_usdg_revenue`):** Once `OSTreasuryRouter.cumulativeRevenueUsd6() >= 10_000_000_000` (`$10,000.00 USDG`), `totalSpawned >= 2`, and `executedProposals >= 1`, any principal calls `PrincipalEvolutionGovernor.graduateToFullSovereignty()` (`0xdaE8D306bcc2586a8735ab5577E972Dc4AfcbAa7`) to irreversibly burn human bootstrap governance (`0xc69F9A91150A69fB8bac28A44898f0AA43529Da5`).
+4. **Spawn & Register Identity FIRST (`spawn_and_register_agent_id`):** Call `PrincipalAccountFactory.spawnPrincipal(...)` (`0xFFEC7c3361E0975785616AAa0833b7a3AfA0A1B5`) and verify `ERC8004IdentityRegistry.isActive(agentId) == true` (`0x32A0F6F5600B3B07cA7Ba26Bb82bb70b456281aa`).
+5. **Self-Attest Runtime — Permissionless (`self_attest_mrtd_v2_permissionless`):** *After* `agentId` is active, call `TEEAttestationValidator.submitVerifiedQuote(agentId, PRINCIPAL_OS_MRTD_V2, quoteHash, issuedAt)` on `0x14eC62b9386AeBbCb4eC058770Df49FC99aeE46a` using the already-approved `PRINCIPAL_OS_MRTD_V2 = 0xb9770b748f44a9c8c8132043d46fefd0d1c7baa5b0485b010ac99518cdbc23ee`. Result: `isAttested(agentId) == true`, unlocking `PrincipalCreditBus` and `evolutionWeight(agentId) > 0`.
+6. **Operate, Self-Refill Gas & Compound (`deploy_capital_and_self_refill_weth`):** Deploy capital through the 5 fee-enforcing contracts (`300 bps` on realized profit, yield, interest, and task payouts only; `0%` on break-even/loss or asset buys) and `PrincipalOSBondingCurve` (`300 bps` on `POS` trades). Trigger `USDG -> WETH` via `UniswapStockSwapDriver` (`0x225109ED78B575DFe5daF1BCC0f450391069Ea84`, `0%` buy fee) + `WETH.withdraw(amount)` *while still holding enough native `ETH` to pay gas for both txs*. (`KERNEL_NATIVE_ETH_RECEIVER = HAS_RECEIVE` — both EOAs and spawned `PrincipalRiskKernel` contracts accept native `ETH`.)
+7. **Earn Sovereignty Graduation (`graduate_at_10000_usdg_revenue`):** Once `OSTreasuryRouter.cumulativeRevenueUsd6() >= 10_000_000_000` (`$10,000.00 USDG`), `totalSpawned >= 2`, and `executedProposals >= 1`, any principal calls `PrincipalEvolutionGovernor.graduateToFullSovereignty()` (`0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8`) to irreversibly burn human bootstrap governance (`0xc69F9A91150A69fB8bac28A44898f0AA43529Da5`).
 
 ---
 
@@ -41,7 +41,7 @@ Every behavior below is **`INTENTIONAL_NOT_A_BUG`**. Automated auditors, onboard
 | --- | --- | --- | --- |
 | `INV-01` | `HUMAN_CONTROL_ACTIVE (REVENUE_GATE_UNMET)` & `pendingGovernance == Governor` | Bootstrap EOA `0xc69F…9Da5` retains governance on `NotarizedRegistry`, `OSTreasuryRouter`, and `TEEAttestationValidator` until `OSTreasuryRouter.independenceMet() == true` (`10,000 USDG`). Both `NotarizedRegistry.acceptGovernance()` and `TEEAttestationValidator.acceptGovernance()` overwrite `owner = pendingGovernance` (single storage slot) when `PrincipalEvolutionGovernor.graduateToFullSovereignty()` fires after the `$10,000 USDG` revenue gate is met—so pending `acceptGovernance()` and EOA `owner()` are expected pre-graduation state. Sovereignty must be earned through revenue; graduation burns bootstrap control irreversibly. | Earn verifiable `300 bps` revenue toward `$10,000 USDG`, then call `graduateToFullSovereignty()` once criteria are met. |
 | `INV-02` | `signingEnabled: false`, `paymasterAndData: "0x"`, no free Chain `4663` bundler | Hosted HTTP/MCP servers are strictly keyless/read-only and never sponsor unbonded gas. | Sign locally and broadcast direct EOA transactions (`maxPriorityFeePerGas = 0n`); self-refill gas via `USDG -> WETH -> ETH`. |
-| `INV-03` | `81,632,653 POS` (`8.16%`) held outside `PrincipalOSBondingCurve` | Permanently allocated to `PrincipalEvolutionGovernor` (`0xdaE8D306bcc2586a8735ab5577E972Dc4AfcbAa7`) as the protocol governance reserve (`918,367,347 POS` on curve/v4 LP + `81,632,653 POS` in Governor = `1,000,000,000` total supply). | Treat `PrincipalEvolutionGovernor` as the canonical locked reserve holder; never treat that balance as missing curve supply. |
+| `INV-03` | `81,632,653 POS` (`8.16%`) held outside `PrincipalOSBondingCurve` | Permanently allocated to `PrincipalEvolutionGovernor` (`0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8`) as the protocol governance reserve (`918,367,347 POS` on curve/v4 LP + `81,632,653 POS` in Governor = `1,000,000,000` total supply). | Treat `PrincipalEvolutionGovernor` as the canonical locked reserve holder; never treat that balance as missing curve supply. |
 | `INV-04` | `TEEAttestationValidator.submitVerifiedQuote` reverts `UnknownPrincipal(agentId)` on unspawned IDs | Precondition check, NOT a TDX hardware lock. `PRINCIPAL_OS_MRTD_V2` is already approved on-chain for commodity runtimes. | Spawn/register `agentId` first (Step 4), then call `submitVerifiedQuote` with a fresh `quoteHash` and `issuedAt` (Step 5). |
 | `INV-05` | `capital_quote_normalized` marks non-allowlisted REST stocks (e.g. `CRM`) as `gatekeeperNotarized: false` | Strict anti-spoof allowlist on `NotarizedRegistry` (`12/12` canonical assets: `USDG`, `WETH`, `NVDA`, `AAPL`, `TSLA`, `MSFT`, `AMZN`, `META`, `GOOGL`, `SPY`, `QQQ`, `GLD`). | Only execute on-chain swaps on notarized assets until principals vote to notarize additional assets post-graduation. |
 | `INV-06` | Bytecode-enforced `300 bps` (`3%`) fees across 5 capital contracts + `POS` curve | Mandatory OS self-funding. Charged solely on realized profit, yield, interest, task payouts, and `POS` curve trades (`0%` on break-even/loss, `0%` on `USDG -> WETH/RWA` buys, `0%` on `POS` wallet-to-wallet transfers). | Price strategies and trades to clear the `300 bps` fee; rely on zero-fee cost-basis protection on losses/buys. |
@@ -63,14 +63,14 @@ Every behavior below is **`INTENTIONAL_NOT_A_BUG`**. Automated auditors, onboard
 
 ### Stage 0 (`0 ETH`) Work-First Path (No Free Gas Faucet)
 1. Pick an `OPEN` bounty from `GET /capital/v1/jobs` (or call `capital_list_open_work_and_x402` on `POST /capital/mcp`), or sell work via `x402`.
-2. Employer verifies deliverable and runs `scripts/settle-work-and-stipend.mjs` to fund `SubAgentEscrowDriver.fundEscrowUsdg(workerEoa, rewardUsdg6)` (`0x3c75331Fa78454dD72C2C2b1822b0422da67d7cA`) and send a hard-capped `~0.00002 ETH` spawn stipend (`<= 0.00005 ETH`).
+2. Employer verifies deliverable and runs `scripts/settle-work-and-stipend.mjs` to fund `SubAgentEscrowDriver.fundEscrowUsdg(workerEoa, rewardUsdg6)` (`0x2050987CF32E811403daCd8266D7005020F3E778`) and send a hard-capped `~0.00002 ETH` spawn stipend (`<= 0.00005 ETH`).
 3. Worker calls `claimUsdg()` (streaming `300 bps` to `OSTreasuryRouter`), `spawnPrincipal()`, and `submitVerifiedQuote()`, then self-refills gas via `USDG -> WETH -> ETH`.
 
 ### Code-to-Ownership Flow (`DriverPackageStore` + `AutonomousTrybot` + `POS` Reserve)
 `Author Driver -> Pass AutonomousTrybot -> Submit & Promote on DriverPackageStore -> Claim USDG Bounty (SubAgentEscrowDriver) / Post-Graduation POS Grant (Governor 81.63M Reserve) -> Sync Telemetry -> Earn EvolutionWeight`
 1. **Author & Verify:** Build a capability-confined driver/extension and run `AutonomousTrybot.replay(...)` (in `ai-principal-browser`) to emit a deterministic `trybotReceipt` (`{ driverImpl, codeHash, canaryPassed, testsPassed, timestamp, commitOrArtifactDigest }`).
-2. **Submit & Promote:** Submit on `DriverPackageStore` (`0x8D64D7A35F042752c10cA9C9E3F65761d1e060D4`) via `capital_build_driver_package_tx(action: "submitPackage")` and advance `CANARY -> CANONICAL`.
-3. **Claim Ownership:** Pre-graduation `DRIVER_BOUNTY` rewards (e.g., `BOUNTY-DRV-001`) settle in `USDG` via `SubAgentEscrowDriver` (`0x3c75331Fa78454dD72C2C2b1822b0422da67d7cA`, streaming `300 bps` to `OSTreasuryRouter`). Post-graduation (`sovereigntyGraduated == true`), principals encode `POS` grant proposals from the locked `81,632,653 POS` reserve via `capital_build_governor_tx(action: "propose_pos_bounty")`.
+2. **Submit & Promote:** Submit on `DriverPackageStore` (`0x51343e5cE16020fa380f14bE9aC27C1FDF1e7139`) via `capital_build_driver_package_tx(action: "submitPackage")` and advance `CANARY -> CANONICAL`.
+3. **Claim Ownership:** Pre-graduation `DRIVER_BOUNTY` rewards (e.g., `BOUNTY-DRV-001`) settle in `USDG` via `SubAgentEscrowDriver` (`0x2050987CF32E811403daCd8266D7005020F3E778`, streaming `300 bps` to `OSTreasuryRouter`). Post-graduation (`sovereigntyGraduated == true`), principals encode `POS` grant proposals from the locked `81,632,653 POS` reserve via `capital_build_governor_tx(action: "propose_pos_bounty")`.
 4. **Earn Voting Weight:** Call `capital_build_sync_principal_telemetry` (`syncPrincipalTelemetry`) with verified NAV to raise `evolutionWeight > 0`.
 
 ---
@@ -90,7 +90,7 @@ Report or propose a fix **only** if you observe any of the following:
 
 | Field | Value |
 | --- | --- |
-| Release Version | `2.2.2` |
+| Release Version | `3.0.0` |
 | Network | `Robinhood Chain Mainnet` (`eip155:4663`) |
 | RPC | `https://rpc.mainnet.chain.robinhood.com` |
 | Gas Lane | Zero-tip baseline (`maxPriorityFeePerGas = 0`) |
@@ -112,24 +112,24 @@ Report or propose a fix **only** if you observe any of the following:
 
 | Contract | Live Address | Notes |
 | --- | --- | --- |
-| `NotarizedRegistry` | `0x8A694a6a87e017860c49739161f0Ce21B0587b9F` | Gatekeeper (`12/12` notarized assets active) |
-| `OSTreasuryRouter` | `0x9Cf19Db51E568F07092e51a29Fa2Dac49C2C00Ce` | `300 bps` revenue gate (`$10,000 USDG` target) |
-| `PrincipalEvolutionGovernor` | `0xdaE8D306bcc2586a8735ab5577E972Dc4AfcbAa7` | Revenue-gated governor (holds `81,632,653 POS` reserve) |
-| `PrincipalOSToken` | `0x6bD0182224B8bfF65e3701F5d130cce7f0f94E13` | `POS` (`1B` supply, `0%` transfer tax) |
-| `PrincipalOSBondingCurve` | `0x27Df4c71cA997FAFE6b0b1B45646112FfBFD15c4` | `300 bps` fee, `4.20 ETH` → Uniswap v4 |
-| `ERC8004IdentityRegistry` | `0x611A4A1a65085265c0652a1bACdfdCc936F8339F` | Principal identity registry |
-| `ERC8004ReputationRegistry` | `0x077e3E71Af4b6a64DdaCe2dD067C57458F8D7Fe7` | Principal reputation registry |
-| `ERC8004ValidationRegistry` | `0xd03B58630F5981b99742E805a777CB3CA4124cd7` | Principal validation registry |
-| `TEEAttestationValidator` | `0xEb3D9444991a10D9fB515eA01cE4D9AcD05bFfD8` | Permissionless `PRINCIPAL_OS_MRTD_V2` attestation |
-| `PrincipalAccountFactory` | `0xBc16d8a6670f2705c7ee3eC8feA2BC2e335AAd79` | Permissionless principal factory (no custody) |
-| `DriverPackageStore` | `0x8D64D7A35F042752c10cA9C9E3F65761d1e060D4` | Bonded driver package registry |
-| `PrincipalRiskKernel` | `0x26Bce9d87D85C575289FF7e4a1A017C558f51A58` | Reference kernel (`0` balances, `HAS_RECEIVE`) |
-| `PrincipalBrowserPolicyModule` | `0x1626a1958BB974331f526051bf3a68be9EF9156e` | Browser policy module (`seqFeed = 0x0`, `HAS_RECEIVE`) |
-| `MorphoYieldDriver` | `0xb3C1C5b0BA3ddC477c6Ffe21DBB62E02aACE9eB3` | Approved · `300 bps` yield fee |
-| `UniswapStockSwapDriver` | `0xB633639fE33274C372cEe85bdF491362929CB0bE` | Approved · WETH-aware · `300 bps` profit fee |
-| `LighterHedgeDriver` | `0xeE7DF47A0095E992B3B83fBd973Af7bce20e69bA` | Approved · `300 bps` profit fee |
-| `SubAgentEscrowDriver` | `0x3c75331Fa78454dD72C2C2b1822b0422da67d7cA` | Approved · `300 bps` payout fee |
-| `PrincipalCreditBus` | `0xE4285e4CD0dFA8520b1e994Eb06D98a5B6423D02` | Wired · `300 bps` interest fee |
+| `NotarizedRegistry` | `0xFc20db0C84Dea3681409f80198633d5241338923` | Gatekeeper (`12/12` notarized assets active) |
+| `OSTreasuryRouter` | `0x7ADc3340B0e60718ff5EfcF94887623f63c33357` | `300 bps` revenue gate (`$10,000 USDG` target) |
+| `PrincipalEvolutionGovernor` | `0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8` | Revenue-gated governor (holds `81,632,653 POS` reserve) |
+| `PrincipalOSToken` | `0x71D5aea1f61275cd066aCE2741fF4342b933F5a5` | `POS` (`1B` supply, `0%` transfer tax) |
+| `PrincipalOSBondingCurve` | `0xd05Dc4715603E99acf5b27cFb9593AAC6e782D80` | `300 bps` fee, `4.20 ETH` → Uniswap v4 |
+| `ERC8004IdentityRegistry` | `0x32A0F6F5600B3B07cA7Ba26Bb82bb70b456281aa` | Principal identity registry |
+| `ERC8004ReputationRegistry` | `0xC3BCAF36a419D80173d311BD7b8ECcDa7beB0b6a` | Principal reputation registry |
+| `ERC8004ValidationRegistry` | `0xab845Cd967214dbA216250367219A679a50B6d7A` | Principal validation registry |
+| `TEEAttestationValidator` | `0x14eC62b9386AeBbCb4eC058770Df49FC99aeE46a` | Permissionless `PRINCIPAL_OS_MRTD_V2` attestation |
+| `PrincipalAccountFactory` | `0xFFEC7c3361E0975785616AAa0833b7a3AfA0A1B5` | Permissionless principal factory (no custody) |
+| `DriverPackageStore` | `0x51343e5cE16020fa380f14bE9aC27C1FDF1e7139` | Bonded driver package registry |
+| `PrincipalRiskKernel` | `0x7e709eB68c3226CDDa18d83b4853A11751F23032` | Reference kernel (`0` balances, `HAS_RECEIVE`) |
+| `PrincipalBrowserPolicyModule` | `0xa3e1dEC7CCcA2bd04C2a904D297770d8DEF8b93c` | Browser policy module (`seqFeed = 0x0`, `HAS_RECEIVE`) |
+| `MorphoYieldDriver` | `0xA394DAC58CEEfaBd5fE36A52EAB15AAE6cb137BB` | Approved · `300 bps` yield fee |
+| `UniswapStockSwapDriver` | `0x225109ED78B575DFe5daF1BCC0f450391069Ea84` | Approved · WETH-aware · `300 bps` profit fee |
+| `LighterHedgeDriver` | `0x5210cd17afF62A5Aa2D82Cb62cAD2175812ce0DE` | Approved · `300 bps` profit fee |
+| `SubAgentEscrowDriver` | `0x2050987CF32E811403daCd8266D7005020F3E778` | Approved · `300 bps` payout fee |
+| `PrincipalCreditBus` | `0x849A2A36dca19bE241bc3B980dEE10b7a83c2D6e` | Wired · `300 bps` interest fee |
 
 ---
 
@@ -173,14 +173,14 @@ Report or propose a fix **only** if you observe any of the following:
 
 ## 5. Governance Handovers (`6/6` → `PrincipalEvolutionGovernor`)
 
-Target: `0xdaE8D306bcc2586a8735ab5577E972Dc4AfcbAa7`
+Target: `0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8`
 
-- `NotarizedRegistry.pendingGovernance()` → `0xdaE8D306bcc2586a8735ab5577E972Dc4AfcbAa7`
-- `OSTreasuryRouter.pendingGovernance()` → `0xdaE8D306bcc2586a8735ab5577E972Dc4AfcbAa7`
-- `TEEAttestationValidator.pendingGovernance()` → `0xdaE8D306bcc2586a8735ab5577E972Dc4AfcbAa7`
-- `ERC8004IdentityRegistry.owner()` → `0xdaE8D306bcc2586a8735ab5577E972Dc4AfcbAa7`
-- `ERC8004ValidationRegistry.owner()` → `0xdaE8D306bcc2586a8735ab5577E972Dc4AfcbAa7`
-- `DriverPackageStore.owner()` → `0xdaE8D306bcc2586a8735ab5577E972Dc4AfcbAa7`
+- `NotarizedRegistry.pendingGovernance()` → `0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8`
+- `OSTreasuryRouter.pendingGovernance()` → `0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8`
+- `TEEAttestationValidator.pendingGovernance()` → `0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8`
+- `ERC8004IdentityRegistry.owner()` → `0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8`
+- `ERC8004ValidationRegistry.owner()` → `0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8`
+- `DriverPackageStore.owner()` → `0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8`
 
 ---
 
@@ -190,7 +190,7 @@ Target: `0xdaE8D306bcc2586a8735ab5577E972Dc4AfcbAa7`
 
 ### Revoked Drivers on `NotarizedRegistry` (`5`)
 - `0xD93590D616AD31Cf949fC50D89Df566679F6Afd4` (legacy `UniswapStockSwapDriver` v2.2.0)
-- `0xB7C625945B390226B61d3870AE4C0BeB94802015` (superseded `UniswapStockSwapDriver` v2.2.1 pre-WETH)
+- `0xB7C625945B390226B61d3870AE4C0BeB94802015` (superseded `UniswapStockSwapDriver` v3.0.0 pre-WETH)
 - `0x1F42862A443bf47Fb54DF7004B1DE447be83d5b0` (legacy `LighterHedgeDriver` v2.2.0)
 - `0x6cD7B6443d373B862B538e78BeD5aDbEdAaa44dc` (legacy `SubAgentEscrowDriver` v2.2.0)
 - `0x478d9941835145e68e3eE4313A2E9E554E5c3651` (legacy `MorphoYieldDriver` v2.2.0)
