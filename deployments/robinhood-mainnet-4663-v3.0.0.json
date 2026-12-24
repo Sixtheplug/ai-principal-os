@@ -1,0 +1,736 @@
+{
+  "network": "Robinhood Chain Mainnet",
+  "chainId": 4663,
+  "caip2": "eip155:4663",
+  "rpcUrl": "https://rpc.mainnet.chain.robinhood.com",
+  "version": "3.0.0",
+  "deployedAtUtc": "2026-12-24T06:24:14.039Z",
+  "deployer": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5",
+  "approvedMrtdV2": "0xb9770b748f44a9c8c8132043d46fefd0d1c7baa5b0485b010ac99518cdbc23ee",
+  "totalGasUsed": "26339207",
+  "ethSpent": "0.00052808674546",
+  "deployerRemainingEth": "0.000591702180316",
+  "status": "LIVE_ON_ROBINHOOD_4663",
+  "externalAnchors": {
+    "entryPointV08": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+    "safe4337ModuleV03": "0x75cf11467937ce3F2f357CE24ffc3DBF8fD5c226",
+    "lighterDomain": "0x94bAB9693Ba2f6358507eFfcbd372b0660AFfF9d",
+    "chainlinkDataStreamsVerifier": "0xcE73c8ad08CBDEaCa6078BF0627C8fe0a9a536E7",
+    "steakhouseUsdgVaultV2": "0xBeEff033F34C046626B8D0A041844C5d1A5409dd",
+    "usdg": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+    "weth": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+    "arbSys": "0x0000000000000000000000000000000000000064",
+    "arbGasInfo": "0x000000000000000000000000000000000000006C",
+    "ethUsdFeed": "0x78F3556b67E17Df817D51Ef5a990cDaF09E8d3A9",
+    "uniswapV4PoolManager": "0x8366a39CC670B4001A1121B8F6A443A643e40951",
+    "permanentLocker": "0x89dE22BbFe685949c3DA95287FeE6B7e260383f8"
+  },
+  "contracts": {
+    "NotarizedRegistry": {
+      "name": "NotarizedRegistry",
+      "phase": "v3-core",
+      "address": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "txHash": "0xed84820ddf047abea3c7d5c774e863ad1a22a4af6a3beb07d181db32418b99ba",
+      "blockNumber": 145447307,
+      "gasUsed": "885002",
+      "deployedBytes": 3700
+    },
+    "OSTreasuryRouter": {
+      "name": "OSTreasuryRouter",
+      "phase": "v3-core",
+      "address": "0x7ADc3340B0e60718ff5EfcF94887623f63c33357",
+      "txHash": "0x97d415bb319b4a623afe32e18e0d854a86dafce651011f15eed6a266b1e212c4",
+      "blockNumber": 145447347,
+      "gasUsed": "951618",
+      "deployedBytes": 3800
+    },
+    "ERC8004IdentityRegistry": {
+      "name": "ERC8004IdentityRegistry",
+      "phase": "v3-core",
+      "address": "0x32A0F6F5600B3B07cA7Ba26Bb82bb70b456281aa",
+      "txHash": "0xb2088ca8138035cbfa4e371c65cec4698bd10296e35edb8cc073b634ccdb94f6",
+      "blockNumber": 145447391,
+      "gasUsed": "772672",
+      "deployedBytes": 3082
+    },
+    "ERC8004ReputationRegistry": {
+      "name": "ERC8004ReputationRegistry",
+      "phase": "v3-core",
+      "address": "0xC3BCAF36a419D80173d311BD7b8ECcDa7beB0b6a",
+      "txHash": "0x79160a0bc319a65473ef46912a992b87fc819669104d01efad7f36a3bc9ae525",
+      "blockNumber": 145447436,
+      "gasUsed": "471669",
+      "deployedBytes": 1916
+    },
+    "ERC8004ValidationRegistry": {
+      "name": "ERC8004ValidationRegistry",
+      "phase": "v3-core",
+      "address": "0xab845Cd967214dbA216250367219A679a50B6d7A",
+      "txHash": "0xbf8b0bf633016ff4b5b42e4f972fc8aa3f5128988a3efc7acf4f919b5bcc7216",
+      "blockNumber": 145447480,
+      "gasUsed": "553824",
+      "deployedBytes": 2075
+    },
+    "TEEAttestationValidator": {
+      "name": "TEEAttestationValidator",
+      "phase": "v3-core",
+      "address": "0x14eC62b9386AeBbCb4eC058770Df49FC99aeE46a",
+      "txHash": "0x148172b98d3a209404dc4ab86b2082209289c49f891468f9ef81c2c14bba71d8",
+      "blockNumber": 145447518,
+      "gasUsed": "701403",
+      "deployedBytes": 2648
+    },
+    "PrincipalAccountFactory": {
+      "name": "PrincipalAccountFactory",
+      "phase": "v3-core",
+      "address": "0xFFEC7c3361E0975785616AAa0833b7a3AfA0A1B5",
+      "txHash": "0x0fae3097af5ed5db484439501115e5ebac28c9a79c9219d48e072bf327956d9c",
+      "blockNumber": 145447557,
+      "gasUsed": "510645",
+      "deployedBytes": 2095
+    },
+    "PrincipalEvolutionGovernor": {
+      "name": "PrincipalEvolutionGovernor",
+      "phase": "v3-core",
+      "address": "0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8",
+      "txHash": "0xe8663022688e35114f1087e875c7417e1182bec73dff1d9f0ab2d5e07979bd07",
+      "blockNumber": 145447597,
+      "gasUsed": "2575577",
+      "deployedBytes": 11174
+    },
+    "DriverPackageStore": {
+      "name": "DriverPackageStore",
+      "phase": "v3-core",
+      "address": "0x51343e5cE16020fa380f14bE9aC27C1FDF1e7139",
+      "txHash": "0xc98bcb50d12bae8afe7ddd82ad7d0a93577bd0e5ce76affe7afa2359cb7675d6",
+      "blockNumber": 145447634,
+      "gasUsed": "1486079",
+      "deployedBytes": 6136
+    },
+    "PrincipalCreditBus": {
+      "name": "PrincipalCreditBus",
+      "phase": "v3-core",
+      "address": "0x849A2A36dca19bE241bc3B980dEE10b7a83c2D6e",
+      "txHash": "0x72bcc92bdadbf5c8c227670d3144c170093a78fbb6aa4412610f8271a45e15b4",
+      "blockNumber": 145447679,
+      "gasUsed": "2447937",
+      "deployedBytes": 10783
+    },
+    "PrincipalOSBondingCurve": {
+      "name": "PrincipalOSBondingCurve",
+      "phase": "v3-token",
+      "address": "0xd05Dc4715603E99acf5b27cFb9593AAC6e782D80",
+      "txHash": "0xff1976d63d203eb74d24992c04235c126606342523399f4432eb41ab5cc9f6e5",
+      "blockNumber": 145447718,
+      "gasUsed": "1915620",
+      "deployedBytes": 8564
+    },
+    "PrincipalOSToken": {
+      "name": "PrincipalOSToken",
+      "phase": "v3-token",
+      "address": "0x71D5aea1f61275cd066aCE2741fF4342b933F5a5",
+      "txHash": "0x84ac077a70e527c525c8c78c9ab73e03ce5e373fd06c1ab3206580d527ddc7d1",
+      "blockNumber": 145447763,
+      "gasUsed": "415740",
+      "deployedBytes": 1415
+    },
+    "PrincipalRiskKernel": {
+      "name": "PrincipalRiskKernel",
+      "phase": "v3-kernel",
+      "address": "0x7e709eB68c3226CDDa18d83b4853A11751F23032",
+      "txHash": "0x66db84b9b706b404060362dcfbd9f5e9daf76ede09ef3dc65559bbc1d6dd7302",
+      "blockNumber": 145447806,
+      "gasUsed": "2551847",
+      "deployedBytes": 10600
+    },
+    "PrincipalBrowserPolicyModule": {
+      "name": "PrincipalBrowserPolicyModule",
+      "phase": "v3-policy",
+      "address": "0xa3e1dEC7CCcA2bd04C2a904D297770d8DEF8b93c",
+      "txHash": "0xca973361f7ffd3078017fffaa586c2f3f4c0f120276569ea6516455eb11cc4d6",
+      "blockNumber": 145447851,
+      "gasUsed": "1316025",
+      "deployedBytes": 5009
+    },
+    "UniswapStockSwapDriver": {
+      "name": "UniswapStockSwapDriver",
+      "phase": "v3-driver",
+      "address": "0x225109ED78B575DFe5daF1BCC0f450391069Ea84",
+      "txHash": "0x827ff269d18d1ac5b25d19334a92e55f80c085c8ee99179635c6814e94b9fcdb",
+      "blockNumber": 145447892,
+      "gasUsed": "1790317",
+      "deployedBytes": 7867
+    },
+    "LighterHedgeDriver": {
+      "name": "LighterHedgeDriver",
+      "phase": "v3-driver",
+      "address": "0x5210cd17afF62A5Aa2D82Cb62cAD2175812ce0DE",
+      "txHash": "0xc79fd3e2cdee78c0fdeea09a9a369b14741c3013364a251268ff3a5edbbe5b4e",
+      "blockNumber": 145447940,
+      "gasUsed": "1114685",
+      "deployedBytes": 4766
+    },
+    "SubAgentEscrowDriver": {
+      "name": "SubAgentEscrowDriver",
+      "phase": "v3-driver",
+      "address": "0x2050987CF32E811403daCd8266D7005020F3E778",
+      "txHash": "0x5a0821c386075bfcfa3f60851e68e04120556dea9c39fefe973c1bc50025b90c",
+      "blockNumber": 145447982,
+      "gasUsed": "1112434",
+      "deployedBytes": 4765
+    },
+    "MorphoYieldDriver": {
+      "name": "MorphoYieldDriver",
+      "phase": "v3-driver",
+      "address": "0xA394DAC58CEEfaBd5fE36A52EAB15AAE6cb137BB",
+      "txHash": "0x0e443b55910509b7a0dc4df98ba8b33567bd16c75555448335b783a9103e5fd3",
+      "blockNumber": 145448023,
+      "gasUsed": "1005661",
+      "deployedBytes": 4171
+    }
+  },
+  "notarizedAssets": [
+    {
+      "symbol": "USDG",
+      "tokenAddress": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+      "assetClass": "STABLECOIN",
+      "decimals": 6,
+      "isERC8056": false,
+      "factoryAnchor": "0x68184c449e1a8f34fa18d289737129fd27b66f8f",
+      "chainlinkFeed": "0x61B7e5650328764B076A108EFF5fa7282a1B9aD2",
+      "feedDescription": "USDG / USD",
+      "feedHeartbeat": 86400,
+      "uiMultiplierSnapshot": "1",
+      "liveChainlinkPriceUsd": 0.999989,
+      "txHash": "0xb927b111596cff153aaf96e128e5fd19805605c8765d4414b71e2cd0f9bca45e",
+      "blockNumber": 145448481
+    },
+    {
+      "symbol": "NVDA",
+      "tokenAddress": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+      "assetClass": "STOCK_TOKEN",
+      "decimals": 18,
+      "isERC8056": true,
+      "factoryAnchor": "0xe10b6f6b275de231345c20d14ab812db62151b00",
+      "chainlinkFeed": "0x379EC4f7C378F34a1B47E4F3cbeBCbAC3E8E9F15",
+      "feedDescription": "RHNVDA / USD",
+      "feedHeartbeat": 86400,
+      "uiMultiplierSnapshot": "1.0018819311192606",
+      "liveChainlinkPriceUsd": 133.549145,
+      "txHash": "0x8bb9429cc82c30eaeb43fd6ffa615fab27e257deabf470e31b54e21f82c3f988",
+      "blockNumber": 145448522
+    },
+    {
+      "symbol": "AAPL",
+      "tokenAddress": "0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9",
+      "assetClass": "STOCK_TOKEN",
+      "decimals": 18,
+      "isERC8056": true,
+      "factoryAnchor": "0xe10b6f6b275de231345c20d14ab812db62151b00",
+      "chainlinkFeed": "0x6B22A786bAa607d76728168703a39Ea9C99f2cD0",
+      "feedDescription": "Robinhood AAPL / USD",
+      "feedHeartbeat": 86400,
+      "uiMultiplierSnapshot": "1.0010906169653886",
+      "liveChainlinkPriceUsd": 341.901227,
+      "txHash": "0x4d5c30c0e001d957221c5bb4c39745a5a3633b2ed04a96540ba3651ebdae8575",
+      "blockNumber": 145448563
+    },
+    {
+      "symbol": "TSLA",
+      "tokenAddress": "0x322F0929c4625eD5bAd873c95208D54E1c003b2d",
+      "assetClass": "STOCK_TOKEN",
+      "decimals": 18,
+      "isERC8056": true,
+      "factoryAnchor": "0xe10b6f6b275de231345c20d14ab812db62151b00",
+      "chainlinkFeed": "0x4A1166a659A55625345e9515b32adECea5547C38",
+      "feedDescription": "RHTSLA / USD",
+      "feedHeartbeat": 86400,
+      "uiMultiplierSnapshot": "1",
+      "liveChainlinkPriceUsd": 391.229375,
+      "txHash": "0x8887df48f9b3434ea6375f76ee60e844118bef9a8e3921103f7d766ffcc667d7",
+      "blockNumber": 145448608
+    },
+    {
+      "symbol": "MSFT",
+      "tokenAddress": "0xe93237C50D904957Cf27E7B1133b510C669c2e74",
+      "assetClass": "STOCK_TOKEN",
+      "decimals": 18,
+      "isERC8056": true,
+      "factoryAnchor": "0xe10b6f6b275de231345c20d14ab812db62151b00",
+      "chainlinkFeed": "0x45C3C877C15E6BA2EBB19eA114Ea508d14C1Af2E",
+      "feedDescription": "RHMSFT / USD",
+      "feedHeartbeat": 86400,
+      "uiMultiplierSnapshot": "1.0017371543785467",
+      "liveChainlinkPriceUsd": 458.014763,
+      "txHash": "0xc16d2c724fb830013eb3d99b438fd9ba4ed46b06b8c1f5942d02a6c6c0582e63",
+      "blockNumber": 145448647
+    },
+    {
+      "symbol": "AMZN",
+      "tokenAddress": "0x12f190a9F9d7D37a250758b26824B97CE941bF54",
+      "assetClass": "STOCK_TOKEN",
+      "decimals": 18,
+      "isERC8056": true,
+      "factoryAnchor": "0xe10b6f6b275de231345c20d14ab812db62151b00",
+      "chainlinkFeed": "0xD5a1508ceD74c084eBf3cBe853e2C968fB2a651C",
+      "feedDescription": "Robinhood AMZN / USD",
+      "feedHeartbeat": 86400,
+      "uiMultiplierSnapshot": "1",
+      "liveChainlinkPriceUsd": 272.895,
+      "txHash": "0xe7fc7df1b961b0679c26fbb9981fb92695342fc5987d685fc0d7f457f52a6af3",
+      "blockNumber": 145448688
+    },
+    {
+      "symbol": "META",
+      "tokenAddress": "0xc0D6457C16Cc70d6790Dd43521C899C87ce02f35",
+      "assetClass": "STOCK_TOKEN",
+      "decimals": 18,
+      "isERC8056": true,
+      "factoryAnchor": "0xe10b6f6b275de231345c20d14ab812db62151b00",
+      "chainlinkFeed": "0x7C38C00C30BEe9378381E7B6135d7283356D71b1",
+      "feedDescription": "Robinhood META / USD",
+      "feedHeartbeat": 86400,
+      "uiMultiplierSnapshot": "1.0010691406345722",
+      "liveChainlinkPriceUsd": 730.595599,
+      "txHash": "0x002980c96d382e4059709769a4717abef12d43ebc563bfb462ec0dadc5c9567d",
+      "blockNumber": 145448732
+    },
+    {
+      "symbol": "GOOGL",
+      "tokenAddress": "0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3",
+      "assetClass": "STOCK_TOKEN",
+      "decimals": 18,
+      "isERC8056": true,
+      "factoryAnchor": "0xe10b6f6b275de231345c20d14ab812db62151b00",
+      "chainlinkFeed": "0xF6f373a037c30F0e5010d854385cA89185AE638b",
+      "feedDescription": "Robinhood GOOGL / USD",
+      "feedHeartbeat": 86400,
+      "uiMultiplierSnapshot": "1.0007281376189017",
+      "liveChainlinkPriceUsd": 290.101196,
+      "txHash": "0x18a45b4e147d2e2ef0309951d7f092977c9f35e3e26fbbacd9cd1f37379548cd",
+      "blockNumber": 145448774
+    },
+    {
+      "symbol": "SPY",
+      "tokenAddress": "0x117cc2133c37B721F49dE2A7a74833232B3B4C0C",
+      "assetClass": "STOCK_TOKEN",
+      "decimals": 18,
+      "isERC8056": true,
+      "factoryAnchor": "0xe10b6f6b275de231345c20d14ab812db62151b00",
+      "chainlinkFeed": "0x319724394D3A0e3669269846abE664Cd621f9f6A",
+      "feedDescription": "RHSPY / USD",
+      "feedHeartbeat": 86400,
+      "uiMultiplierSnapshot": "1.0039848565635945",
+      "liveChainlinkPriceUsd": 731.897079,
+      "txHash": "0x9964ddc0aa4589e0f4dd3884db2d6e65e06640f4d10e6ded2c0891ffa8f90152",
+      "blockNumber": 145448814
+    },
+    {
+      "symbol": "QQQ",
+      "tokenAddress": "0xD5f3879160bc7c32ebb4dC785F8a4F505888de68",
+      "assetClass": "STOCK_TOKEN",
+      "decimals": 18,
+      "isERC8056": true,
+      "factoryAnchor": "0xe10b6f6b275de231345c20d14ab812db62151b00",
+      "chainlinkFeed": "0x80901d846d5D7B030F26B480776EE3b29374C2ae",
+      "feedDescription": "Robinhood QQQ / USD",
+      "feedHeartbeat": 86400,
+      "uiMultiplierSnapshot": "1.0019043440088464",
+      "liveChainlinkPriceUsd": 667.995221,
+      "txHash": "0x8b9ca7122c3ca4db70b5d019664e7ddae91e8c4e510b075bdfe545e1236f2d72",
+      "blockNumber": 145448854
+    },
+    {
+      "symbol": "GLD",
+      "tokenAddress": "0xC9a981FEE1F9DEc688bb123ccDeCc63D0deBFC4e",
+      "assetClass": "STOCK_TOKEN",
+      "decimals": 18,
+      "isERC8056": true,
+      "factoryAnchor": "0xe10b6f6b275de231345c20d14ab812db62151b00",
+      "chainlinkFeed": "0x470A51258068043bd43dC0a56245625C9fE86eB0",
+      "feedDescription": "GLD / USD",
+      "feedHeartbeat": 86400,
+      "uiMultiplierSnapshot": "1",
+      "liveChainlinkPriceUsd": 329.578562,
+      "txHash": "0x4e50daa4de73277f495200e35cac9beb7fb5cdb8e6af76204949054369c16de2",
+      "blockNumber": 145448898
+    },
+    {
+      "symbol": "WETH",
+      "tokenAddress": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+      "assetClass": "GAS_REFILL_WRAPPER",
+      "decimals": 18,
+      "isERC8056": false,
+      "factoryAnchor": "0xc6b81b429797e0f555440b70cd99e032d7ae947e",
+      "chainlinkFeed": "0x78F3556b67E17Df817D51Ef5a990cDaF09E8d3A9",
+      "feedDescription": "ETH / USD",
+      "feedHeartbeat": 86400,
+      "uiMultiplierSnapshot": "1",
+      "liveChainlinkPriceUsd": 1520.7,
+      "txHash": "0x41b770c0f2b6185dfbc768c78b3bcdaa1b58cfd7c8659fea1b28fdf44a20fe62",
+      "blockNumber": 145448941
+    }
+  ],
+  "wiring": [
+    {
+      "label": "bondingCurve.initializeToken",
+      "to": "0xd05Dc4715603E99acf5b27cFb9593AAC6e782D80",
+      "method": "initializeToken",
+      "txHash": "0x4807fb2ec98060914f309975dd85a362668a0d7c498b148eaecaa09e2bb00f0a",
+      "blockNumber": 145448062,
+      "gasUsed": "67301"
+    },
+    {
+      "label": "idReg.setAccountFactory",
+      "to": "0x32A0F6F5600B3B07cA7Ba26Bb82bb70b456281aa",
+      "method": "setAccountFactory",
+      "txHash": "0x2fdcc68d4939ad1862592be5dcfdb3ac1470798de00090083771fda0927a84b1",
+      "blockNumber": 145448103,
+      "gasUsed": "47422"
+    },
+    {
+      "label": "tee.setApprovedMrtd",
+      "to": "0x14eC62b9386AeBbCb4eC058770Df49FC99aeE46a",
+      "method": "setApprovedMrtd",
+      "txHash": "0xfe8c1e97a5fcea3461db86d26a1bfa796d1dd2700e13d736d3235883820b03f2",
+      "blockNumber": 145448145,
+      "gasUsed": "47829"
+    },
+    {
+      "label": "tee.setAttestationTtlSec",
+      "to": "0x14eC62b9386AeBbCb4eC058770Df49FC99aeE46a",
+      "method": "setAttestationTtlSec",
+      "txHash": "0x74e6eb95a301f1463050f027df401496fc7fed852cd41e44974cefd4c461ddf2",
+      "blockNumber": 145448190,
+      "gasUsed": "26946"
+    },
+    {
+      "label": "governor.setEthUsdFeed",
+      "to": "0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8",
+      "method": "setEthUsdFeed",
+      "txHash": "0xb607dfa7d72b6dd404068552991e722cd9887c1c633899ae24e541005b8d928e",
+      "blockNumber": 145448232,
+      "gasUsed": "47435"
+    },
+    {
+      "label": "dps.setPaymentConfig",
+      "to": "0x51343e5cE16020fa380f14bE9aC27C1FDF1e7139",
+      "method": "setPaymentConfig",
+      "txHash": "0xc3bd1b56bf47f68b0c602fe57cda2b509f6995353750af5331bf49cd9734a23d",
+      "blockNumber": 145448275,
+      "gasUsed": "70191"
+    },
+    {
+      "label": "swapDriver.setRouterApproved(v4PM)",
+      "to": "0x225109ED78B575DFe5daF1BCC0f450391069Ea84",
+      "method": "setRouterApproved",
+      "txHash": "0x828297039ba901d6bed266ecdb1ac8d25fd063dc9b1645f7e7c1a435552d5e77",
+      "blockNumber": 145448318,
+      "gasUsed": "51448"
+    },
+    {
+      "label": "gatekeeper.setFactoryApproved(0x68184c44)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "setFactoryApproved",
+      "txHash": "0xf1de96e3eab75fb7f1918bc9f45367f62f3b8ea5b040e5df0d602020bc83b298",
+      "blockNumber": 145448357,
+      "gasUsed": "47827"
+    },
+    {
+      "label": "gatekeeper.setFactoryApproved(0xe10b6f6b)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "setFactoryApproved",
+      "txHash": "0x61bb09c7fd16832bd181380fdf7076ee8e7eda11a54846f944adf763ad34dcb1",
+      "blockNumber": 145448400,
+      "gasUsed": "47815"
+    },
+    {
+      "label": "gatekeeper.setFactoryApproved(0xc6b81b42)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "setFactoryApproved",
+      "txHash": "0x8dd621e12f4f3c9fe6d225b83b61c1433e0fddc102ce5bc1820e28d19a3834dd",
+      "blockNumber": 145448440,
+      "gasUsed": "47827"
+    },
+    {
+      "label": "gatekeeper.notarizeAsset(USDG)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "notarizeAsset",
+      "txHash": "0xb927b111596cff153aaf96e128e5fd19805605c8765d4414b71e2cd0f9bca45e",
+      "blockNumber": 145448481,
+      "gasUsed": "253415"
+    },
+    {
+      "label": "gatekeeper.notarizeAsset(NVDA)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "notarizeAsset",
+      "txHash": "0x8bb9429cc82c30eaeb43fd6ffa615fab27e257deabf470e31b54e21f82c3f988",
+      "blockNumber": 145448522,
+      "gasUsed": "236339"
+    },
+    {
+      "label": "gatekeeper.notarizeAsset(AAPL)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "notarizeAsset",
+      "txHash": "0x4d5c30c0e001d957221c5bb4c39745a5a3633b2ed04a96540ba3651ebdae8575",
+      "blockNumber": 145448563,
+      "gasUsed": "236339"
+    },
+    {
+      "label": "gatekeeper.notarizeAsset(TSLA)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "notarizeAsset",
+      "txHash": "0x8887df48f9b3434ea6375f76ee60e844118bef9a8e3921103f7d766ffcc667d7",
+      "blockNumber": 145448608,
+      "gasUsed": "236327"
+    },
+    {
+      "label": "gatekeeper.notarizeAsset(MSFT)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "notarizeAsset",
+      "txHash": "0xc16d2c724fb830013eb3d99b438fd9ba4ed46b06b8c1f5942d02a6c6c0582e63",
+      "blockNumber": 145448647,
+      "gasUsed": "236339"
+    },
+    {
+      "label": "gatekeeper.notarizeAsset(AMZN)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "notarizeAsset",
+      "txHash": "0xe7fc7df1b961b0679c26fbb9981fb92695342fc5987d685fc0d7f457f52a6af3",
+      "blockNumber": 145448688,
+      "gasUsed": "236338"
+    },
+    {
+      "label": "gatekeeper.notarizeAsset(META)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "notarizeAsset",
+      "txHash": "0x002980c96d382e4059709769a4717abef12d43ebc563bfb462ec0dadc5c9567d",
+      "blockNumber": 145448732,
+      "gasUsed": "236327"
+    },
+    {
+      "label": "gatekeeper.notarizeAsset(GOOGL)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "notarizeAsset",
+      "txHash": "0x18a45b4e147d2e2ef0309951d7f092977c9f35e3e26fbbacd9cd1f37379548cd",
+      "blockNumber": 145448774,
+      "gasUsed": "236338"
+    },
+    {
+      "label": "gatekeeper.notarizeAsset(SPY)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "notarizeAsset",
+      "txHash": "0x9964ddc0aa4589e0f4dd3884db2d6e65e06640f4d10e6ded2c0891ffa8f90152",
+      "blockNumber": 145448814,
+      "gasUsed": "236339"
+    },
+    {
+      "label": "gatekeeper.notarizeAsset(QQQ)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "notarizeAsset",
+      "txHash": "0x8b9ca7122c3ca4db70b5d019664e7ddae91e8c4e510b075bdfe545e1236f2d72",
+      "blockNumber": 145448854,
+      "gasUsed": "236326"
+    },
+    {
+      "label": "gatekeeper.notarizeAsset(GLD)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "notarizeAsset",
+      "txHash": "0x4e50daa4de73277f495200e35cac9beb7fb5cdb8e6af76204949054369c16de2",
+      "blockNumber": 145448898,
+      "gasUsed": "236338"
+    },
+    {
+      "label": "gatekeeper.notarizeAsset(WETH)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "notarizeAsset",
+      "txHash": "0x41b770c0f2b6185dfbc768c78b3bcdaa1b58cfd7c8659fea1b28fdf44a20fe62",
+      "blockNumber": 145448941,
+      "gasUsed": "236339"
+    },
+    {
+      "label": "gatekeeper.setDriverApproved(UniswapStockSwapDriver)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "setDriverApproved",
+      "txHash": "0x890a747cbb118995ab56b6f8a2915dd2484cbcd6def991071ce59c8fbecc6ae2",
+      "blockNumber": 145448984,
+      "gasUsed": "48123"
+    },
+    {
+      "label": "gatekeeper.setDriverApproved(LighterHedgeDriver)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "setDriverApproved",
+      "txHash": "0x7a9ed463f5c92f07d203ff24c065c0c8fda1052b8d65cef250aea59ac374ad4a",
+      "blockNumber": 145449023,
+      "gasUsed": "48123"
+    },
+    {
+      "label": "gatekeeper.setDriverApproved(SubAgentEscrowDriver)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "setDriverApproved",
+      "txHash": "0x7b57150bbeaf7aa5a4b69821ed8279ca75efdec59801008e47a639ca5b5547b1",
+      "blockNumber": 145449061,
+      "gasUsed": "48111"
+    },
+    {
+      "label": "gatekeeper.setDriverApproved(MorphoYieldDriver)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "setDriverApproved",
+      "txHash": "0xdfdc59e1d970fa7c7c252681bb0bb7993ea2abb55c5eb8b9439e2128ff308316",
+      "blockNumber": 145449101,
+      "gasUsed": "48122"
+    },
+    {
+      "label": "idReg.transferOwnership(v3Gov)",
+      "to": "0x32A0F6F5600B3B07cA7Ba26Bb82bb70b456281aa",
+      "method": "transferOwnership",
+      "txHash": "0xd179ae6aa45bfcd406293580586deeba99af5a4b4433ad384c826023533e77d3",
+      "blockNumber": 145449143,
+      "gasUsed": "28675"
+    },
+    {
+      "label": "valReg.transferOwnership(v3Gov)",
+      "to": "0xab845Cd967214dbA216250367219A679a50B6d7A",
+      "method": "transferOwnership",
+      "txHash": "0x50eb5c8cbf0d38afc02594f31cf3ce9b54adfa3b09de5d1a895c9fd8181bcd24",
+      "blockNumber": 145449185,
+      "gasUsed": "28595"
+    },
+    {
+      "label": "dps.transferOwnership(v3Gov)",
+      "to": "0x51343e5cE16020fa380f14bE9aC27C1FDF1e7139",
+      "method": "transferOwnership",
+      "txHash": "0x3be41daee19f991a1c0243a34239b544184fe0a5bd196dcb62f0dceaf555be73",
+      "blockNumber": 145449220,
+      "gasUsed": "28861"
+    },
+    {
+      "label": "gatekeeper.transferGovernance(v3Gov)",
+      "to": "0xFc20db0C84Dea3681409f80198633d5241338923",
+      "method": "transferGovernance",
+      "txHash": "0x9d940caca97cb5a4fc853c8d9eceff8834bf4b37c90bbace47218a6fedaf77a0",
+      "blockNumber": 145449260,
+      "gasUsed": "47898"
+    },
+    {
+      "label": "osTreasury.transferGovernance(v3Gov)",
+      "to": "0x7ADc3340B0e60718ff5EfcF94887623f63c33357",
+      "method": "transferGovernance",
+      "txHash": "0x07a307431d78819e9617c6fe38d2572e88f61a5a0118e33354ed6b32c9448e9e",
+      "blockNumber": 145449299,
+      "gasUsed": "48082"
+    },
+    {
+      "label": "tee.transferGovernance(v3Gov)",
+      "to": "0x14eC62b9386AeBbCb4eC058770Df49FC99aeE46a",
+      "method": "transferGovernance",
+      "txHash": "0x40aedc959de7b845050f47287e69a31df5d600562ab854dfc04edff6400b315c",
+      "blockNumber": 145449334,
+      "gasUsed": "30717"
+    }
+  ],
+  "verification": {
+    "allBytecodeVerified": true,
+    "contractCount": 18,
+    "notarizedAssetsCount": 12,
+    "canonicalRouterApproved": true,
+    "usdgRejectedAsRouter": true,
+    "governorPosReserveWei": "81632653000000000000000000",
+    "governorPosReservePos": "81632653",
+    "executionDelaySec": "86400",
+    "pendingGovernanceMatch": true,
+    "independenceTargetUsd6": "10000000000"
+  },
+  "revokedOrDeprecatedAddressesDoNotUse": [
+    {
+      "name": "NotarizedRegistry",
+      "version": "2.2.2",
+      "address": "0x8A694a6a87e017860c49739161f0Ce21B0587b9F"
+    },
+    {
+      "name": "OSTreasuryRouter",
+      "version": "2.2.2",
+      "address": "0x9Cf19Db51E568F07092e51a29Fa2Dac49C2C00Ce"
+    },
+    {
+      "name": "ERC8004IdentityRegistry",
+      "version": "2.2.2",
+      "address": "0x611A4A1a65085265c0652a1bACdfdCc936F8339F"
+    },
+    {
+      "name": "ERC8004ReputationRegistry",
+      "version": "2.2.2",
+      "address": "0x077e3E71Af4b6a64DdaCe2dD067C57458F8D7Fe7"
+    },
+    {
+      "name": "ERC8004ValidationRegistry",
+      "version": "2.2.2",
+      "address": "0xd03B58630F5981b99742E805a777CB3CA4124cd7"
+    },
+    {
+      "name": "TEEAttestationValidator",
+      "version": "2.2.2",
+      "address": "0xEb3D9444991a10D9fB515eA01cE4D9AcD05bFfD8"
+    },
+    {
+      "name": "PrincipalAccountFactory",
+      "version": "2.2.2",
+      "address": "0xBc16d8a6670f2705c7ee3eC8feA2BC2e335AAd79"
+    },
+    {
+      "name": "PrincipalEvolutionGovernor",
+      "version": "2.2.2",
+      "address": "0xdaE8D306bcc2586a8735ab5577E972Dc4AfcbAa7"
+    },
+    {
+      "name": "DriverPackageStore",
+      "version": "2.2.2",
+      "address": "0x8D64D7A35F042752c10cA9C9E3F65761d1e060D4"
+    },
+    {
+      "name": "PrincipalCreditBus",
+      "version": "2.2.2",
+      "address": "0xE4285e4CD0dFA8520b1e994Eb06D98a5B6423D02"
+    },
+    {
+      "name": "UniswapStockSwapDriver",
+      "version": "2.2.2",
+      "address": "0xB633639fE33274C372cEe85bdF491362929CB0bE"
+    },
+    {
+      "name": "LighterHedgeDriver",
+      "version": "2.2.2",
+      "address": "0xeE7DF47A0095E992B3B83fBd973Af7bce20e69bA"
+    },
+    {
+      "name": "SubAgentEscrowDriver",
+      "version": "2.2.2",
+      "address": "0x3c75331Fa78454dD72C2C2b1822b0422da67d7cA"
+    },
+    {
+      "name": "MorphoYieldDriver",
+      "version": "2.2.2",
+      "address": "0xb3C1C5b0BA3ddC477c6Ffe21DBB62E02aACE9eB3"
+    },
+    {
+      "name": "PrincipalRiskKernel",
+      "version": "2.2.2",
+      "address": "0x26Bce9d87D85C575289FF7e4a1A017C558f51A58"
+    },
+    {
+      "name": "PrincipalBrowserPolicyModule",
+      "version": "2.2.2",
+      "address": "0x1626a1958BB974331f526051bf3a68be9EF9156e"
+    },
+    {
+      "name": "PrincipalOSBondingCurve",
+      "version": "2.2.2",
+      "address": "0x27Df4c71cA997FAFE6b0b1B45646112FfBFD15c4"
+    },
+    {
+      "name": "PrincipalOSToken",
+      "version": "2.2.2",
+      "address": "0x6bD0182224B8bfF65e3701F5d130cce7f0f94E13"
+    }
+  ]
+}
