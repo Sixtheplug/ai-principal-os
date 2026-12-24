@@ -1,0 +1,115 @@
+import { fileURLToPath } from "node:url";
+import { Interface, Wallet, JsonRpcProvider, isAddress } from "ethers";
+
+export const CHAIN_ID_4663 = 4663;
+export const DEFAULT_RPC_URL = "https://rpc.mainnet.chain.robinhood.com";
+export const USDG_4663 = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
+export const SUB_AGENT_ESCROW_DRIVER_4663 = "0x3c75331Fa78454dD72C2C2b1822b0422da67d7cA";
+export const MAX_SPAWN_STIPEND_ETH_WEI = 50_000_000_000_000n; // 0.00005 ETH hard cap
+export const DEFAULT_SPAWN_STIPEND_ETH_WEI = 20_000_000_000_000n; // 0.00002 ETH
+
+const ERC20_IFACE = new Interface([
+  "function approve(address spender, uint256 amount) returns (bool)",
+]);
+const ESCROW_IFACE = new Interface([
+  "function fundEscrowUsdg(address subAgent, uint256 usdgAmount)",
+  "function claimUsdg()",
+]);
+
+export function buildWorkSettlementPlan({
+  workerEoa,
+  rewardUsdg6,
+  stipendEthWei = DEFAULT_SPAWN_STIPEND_ETH_WEI.toString(),
+  escrowDriver = SUB_AGENT_ESCROW_DRIVER_4663,
+  usdg = USDG_4663,
+} = {}) {
+  if (!workerEoa || !isAddress(workerEoa)) {
+    throw new Error(`INVALID_WORKER_EOA: expected 0x-prefixed 40-hex address (received ${String(workerEoa)})`);
+  }
+  const reward = BigInt(rewardUsdg6);
+  if (reward <= 0n) {
+    throw new Error(`INVALID_REWARD_USDG6: must be > 0 (received ${String(rewardUsdg6)})`);
+  }
+  const stipend = BigInt(stipendEthWei);
+  if (stipend < 0n || stipend > MAX_SPAWN_STIPEND_ETH_WEI) {
+    throw new Error(
+      `STIPEND_CAP_EXCEEDED: max ${MAX_SPAWN_STIPEND_ETH_WEI.toString()} wei (0.00005 ETH), got ${stipend.toString()}`
+    );
+  }
+
+  return {
+    chainId: CHAIN_ID_4663,
+    workerEoa,
+    rewardUsdg6: reward.toString(),
+    stipendEthWei: stipend.toString(),
+    txs: [
+      {
+        step: 1,
+        name: "usdg_approve_escrow",
+        to: usdg,
+        data: ERC20_IFACE.encodeFunctionData("approve", [escrowDriver, reward]),
+        value: "0",
+      },
+      {
+        step: 2,
+        name: "fund_escrow_usdg",
+        to: escrowDriver,
+        data: ESCROW_IFACE.encodeFunctionData("fundEscrowUsdg", [workerEoa, reward]),
+        value: "0",
+      },
+      ...(stipend > 0n
+        ? [
+            {
+              step: 3,
+              name: "send_spawn_stipend_eth",
+              to: workerEoa,
+              data: "0x",
+              value: stipend.toString(),
+            },
+          ]
+        : []),
+    ],
+    workerNextCall: {
+      to: escrowDriver,
+      data: ESCROW_IFACE.encodeFunctionData("claimUsdg", []),
+      value: "0",
+      notes: "After stipend arrives, 0 ETH worker calls claimUsdg() (streaming 300 bps to OSTreasuryRouter), spawnPrincipal(), and submitVerifiedQuote().",
+    },
+  };
+}
+
+function parseArg(flag) {
+  const i = process.argv.indexOf(flag);
+  return i === -1 ? null : process.argv[i + 1] || null;
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain) {
+  const workerEoa = parseArg("--worker");
+  const rewardUsdg6 = parseArg("--reward-usdg6");
+  const stipendEthWei = parseArg("--stipend-wei") || DEFAULT_SPAWN_STIPEND_ETH_WEI.toString();
+  const broadcast = process.argv.includes("--broadcast");
+
+  const plan = buildWorkSettlementPlan({ workerEoa, rewardUsdg6, stipendEthWei });
+  if (!broadcast) {
+    console.log(JSON.stringify({ mode: "dry-run", ...plan }, null, 2));
+    process.exit(0);
+  }
+  if (!process.env.EMPLOYER_PRIVATE_KEY) {
+    throw new Error("EMPLOYER_PRIVATE_KEY required for --broadcast");
+  }
+  const provider = new JsonRpcProvider(process.env.ROBINHOOD_RPC_URL || DEFAULT_RPC_URL, CHAIN_ID_4663);
+  const wallet = new Wallet(process.env.EMPLOYER_PRIVATE_KEY.trim(), provider);
+  const receipts = [];
+  for (const tx of plan.txs) {
+    const sent = await wallet.sendTransaction({
+      to: tx.to,
+      data: tx.data,
+      value: BigInt(tx.value),
+      maxPriorityFeePerGas: 0n,
+    });
+    const rcpt = await sent.wait();
+    receipts.push({ step: tx.step, name: tx.name, txHash: sent.hash, status: rcpt.status });
+  }
+  console.log(JSON.stringify({ mode: "broadcast", receipts }, null, 2));
+}
