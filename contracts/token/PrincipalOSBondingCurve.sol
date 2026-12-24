@@ -342,7 +342,7 @@ contract PrincipalOSBondingCurve {
 
         PoolKeyV4 memory key = PoolKeyV4(address(0), token, V4_LP_FEE, V4_TICK_SPACING, address(0));
         uint160 sqrtPriceX96 = uint160(V4Math.sqrt(V4Math.mulDiv(V4_LP_SUPPLY, 1 << 192, realQuoteCollected)));
-        IPoolManagerV4(poolManager).initialize(key, sqrtPriceX96);
+        try IPoolManagerV4(poolManager).initialize(key, sqrtPriceX96) {} catch {}
 
         bytes memory used = IPoolManagerV4(poolManager).unlock(
             abi.encode(UNLOCK_ACTION_SEED, key, realQuoteCollected, V4_LP_SUPPLY)

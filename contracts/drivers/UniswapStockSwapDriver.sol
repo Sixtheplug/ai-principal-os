@@ -7,10 +7,15 @@ import "../interfaces/IChainlinkGuards.sol";
 import "../interfaces/IMaintenanceFee.sol";
 import "../NotarizedRegistry.sol";
 
+interface IERC20DecimalsSwap is IERC20Settlement {
+    function decimals() external view returns (uint8);
+}
+
 /// @title UniswapStockSwapDriver
-/// @notice ERC-7579-style Stock Token Swap Driver enforcing Gatekeeper notarization on both USDG and
-///         Robinhood Stock Tokens, Chainlink oracle guards, ERC-8056 uiMultiplier() normalization,
-///         100% direct Principal RWA custody, and atomic 300 bps (3%) maintenance fee on realized USDG profit.
+/// @notice ERC-7579-style Stock Token Swap Driver (v3.0.0 P0 hardened) enforcing governor-approved
+///         router allowlist, mandatory Chainlink oracle slippage guard on buy/sell execution prices,
+///         ERC-8056 uiMultiplier() normalization, 100% direct Principal RWA custody, and atomic
+///         300 bps (3%) maintenance fee on realized USDG profit.
 contract UniswapStockSwapDriver is ICapitalDriver {
     bytes32 public constant DRIVER_ID = keccak256("UNISWAP_STOCK_SWAP_V1");
     uint256 public constant BPS_DENOMINATOR = 10_000;
@@ -31,9 +36,11 @@ contract UniswapStockSwapDriver is ICapitalDriver {
     bool public paused;
     bool private _locked;
 
+    mapping(address => bool) public approvedRouters;
     mapping(address => mapping(address => uint256)) public usdgCostBasis;
     mapping(address => mapping(address => uint256)) public trackedShares;
 
+    event RouterApprovalUpdated(address indexed router, bool approved);
     event SwapCheckedAndRecorded(
         address indexed token,
         uint256 normalizedPriceUsd18,
@@ -47,16 +54,20 @@ contract UniswapStockSwapDriver is ICapitalDriver {
     event EmergencyUnwound(uint256 clearedNotionalUsd18);
 
     error NotKernel();
+    error NotGovernance();
     error ZeroAddress();
     error ZeroAmount();
     error Reentrancy();
     error TransferFailed();
     error SwapFailed();
     error DriverPaused();
+    error RouterNotApproved(address router);
+    error InvalidRouter(address router);
     error OraclePaused(address feed);
     error OracleStale(address feed, uint256 updatedAt);
     error InvalidOraclePrice(address feed, int256 answer);
     error SlippageExceeded(uint256 actualBps, uint256 maxBps);
+    error OracleSlippageExceeded(uint256 actualPriceUsd18, uint256 oraclePriceUsd18, uint256 maxBps);
 
     modifier onlyKernel() {
         if (msg.sender != kernel) revert NotKernel();
@@ -91,6 +102,14 @@ contract UniswapStockSwapDriver is ICapitalDriver {
         oracleHeartbeatSec = oracleHeartbeatSec_ == 0 ? 3600 : oracleHeartbeatSec_;
     }
 
+    function setRouterApproved(address router, bool approved) external {
+        if (msg.sender != gatekeeper.governance()) revert NotGovernance();
+        if (router == address(0)) revert ZeroAddress();
+        if (router == usdg || router == address(this)) revert InvalidRouter(router);
+        approvedRouters[router] = approved;
+        emit RouterApprovalUpdated(router, approved);
+    }
+
     function driverId() external pure override returns (bytes32) {
         return DRIVER_ID;
     }
@@ -105,6 +124,31 @@ contract UniswapStockSwapDriver is ICapitalDriver {
             m = v;
         } catch {
             m = WAD;
+        }
+    }
+
+    function _tokenDecimals(address token) internal view returns (uint8 d) {
+        try IERC20DecimalsSwap(token).decimals() returns (uint8 dec) {
+            d = dec;
+        } catch {
+            d = 18;
+        }
+    }
+
+    function _assertApprovedRouter(address router, address stockToken) internal view {
+        if (router == address(0)) revert ZeroAddress();
+        if (router == usdg || router == stockToken || router == address(this)) revert InvalidRouter(router);
+        if (!approvedRouters[router]) revert RouterNotApproved(router);
+    }
+
+    function _assertOracleSlippage(uint256 executionPriceUsd18, uint256 normalizedPriceUsd18) internal view {
+        if (normalizedPriceUsd18 == 0) revert InvalidOraclePrice(address(0), 0);
+        uint256 diff = executionPriceUsd18 >= normalizedPriceUsd18
+            ? executionPriceUsd18 - normalizedPriceUsd18
+            : normalizedPriceUsd18 - executionPriceUsd18;
+        uint256 slippageBps = (diff * BPS_DENOMINATOR) / normalizedPriceUsd18;
+        if (slippageBps > maxOracleSlippageBps) {
+            revert OracleSlippageExceeded(executionPriceUsd18, normalizedPriceUsd18, maxOracleSlippageBps);
         }
     }
 
@@ -149,9 +193,9 @@ contract UniswapStockSwapDriver is ICapitalDriver {
         uint256 minStockOut
     ) external nonReentrant returns (uint256 stockOut) {
         if (paused) revert DriverPaused();
-        if (router == address(0)) revert ZeroAddress();
+        _assertApprovedRouter(router, stockToken);
         if (usdgIn == 0) revert ZeroAmount();
-        _assertNotarizedPair(stockToken);
+        uint256 normalizedPriceUsd18 = _assertNotarizedPair(stockToken);
 
         uint256 usdgBalStart = IERC20Settlement(usdg).balanceOf(address(this));
         if (!IERC20Settlement(usdg).transferFrom(msg.sender, address(this), usdgIn)) revert TransferFailed();
@@ -168,6 +212,10 @@ contract UniswapStockSwapDriver is ICapitalDriver {
         uint256 usdgBalAfter = IERC20Settlement(usdg).balanceOf(address(this));
         uint256 usdgLeftover = usdgBalAfter > usdgBalStart ? usdgBalAfter - usdgBalStart : 0;
         uint256 actualUsdgSpent = usdgIn > usdgLeftover ? usdgIn - usdgLeftover : 0;
+
+        uint8 stockDec = _tokenDecimals(stockToken);
+        uint256 executionPriceUsd18 = ((actualUsdgSpent * 1e12) * (10 ** stockDec)) / stockOut;
+        _assertOracleSlippage(executionPriceUsd18, normalizedPriceUsd18);
 
         if (usdgLeftover > 0) {
             if (!IERC20Settlement(usdg).transfer(msg.sender, usdgLeftover)) revert TransferFailed();
@@ -188,9 +236,9 @@ contract UniswapStockSwapDriver is ICapitalDriver {
         uint256 minUsdgNetOut
     ) external nonReentrant returns (uint256 netUsdgOut, uint256 fee) {
         if (paused) revert DriverPaused();
-        if (router == address(0)) revert ZeroAddress();
+        _assertApprovedRouter(router, stockToken);
         if (stockIn == 0) revert ZeroAmount();
-        _assertNotarizedPair(stockToken);
+        uint256 normalizedPriceUsd18 = _assertNotarizedPair(stockToken);
 
         uint256 usdgBalBefore = IERC20Settlement(usdg).balanceOf(address(this));
         if (!IERC20Settlement(stockToken).transferFrom(msg.sender, address(this), stockIn)) revert TransferFailed();
@@ -201,6 +249,9 @@ contract UniswapStockSwapDriver is ICapitalDriver {
         if (!ok) revert SwapFailed();
 
         uint256 usdgOut = IERC20Settlement(usdg).balanceOf(address(this)) - usdgBalBefore;
+        uint8 stockDec = _tokenDecimals(stockToken);
+        uint256 executionPriceUsd18 = ((usdgOut * 1e12) * (10 ** stockDec)) / stockIn;
+        _assertOracleSlippage(executionPriceUsd18, normalizedPriceUsd18);
 
         uint256 tracked = trackedShares[msg.sender][stockToken];
         uint256 basis;

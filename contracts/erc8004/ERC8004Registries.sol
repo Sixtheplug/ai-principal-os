@@ -125,37 +125,67 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
 contract ERC8004ReputationRegistry {
     struct Feedback {
         address reviewer;
+        uint256 reviewerAgentId;
         int128 score;
         bytes32 tag;
+        bytes32 settlementProof;
         uint64 timestamp;
     }
+
+    int128 public constant MIN_SCORE = -100;
+    int128 public constant MAX_SCORE = 100;
 
     ERC8004IdentityRegistry public immutable identityRegistry;
     mapping(uint256 => Feedback[]) private _feedbacks;
     mapping(uint256 => int256) public cumulativeScore;
     mapping(uint256 => uint256) public feedbackCount;
+    mapping(address => mapping(uint256 => mapping(bytes32 => bool))) public usedSettlementProofs;
 
-    event FeedbackPosted(uint256 indexed agentId, address indexed reviewer, int128 score, bytes32 tag);
+    event FeedbackPosted(uint256 indexed agentId, address indexed reviewer, uint256 indexed reviewerAgentId, int128 score, bytes32 tag, bytes32 settlementProof);
 
     error UnknownPrincipal(uint256 agentId);
+    error ScoreOutOfBounds(int128 score);
+    error SelfReviewNotAllowed();
+    error InvalidSettlementProof();
+    error DuplicateSettlementProof(bytes32 settlementProof);
 
     constructor(address identityRegistry_) {
         identityRegistry = ERC8004IdentityRegistry(identityRegistry_);
     }
 
-    function postFeedback(uint256 agentId, int128 score, bytes32 tag) external {
+    function postFeedback(
+        uint256 agentId,
+        uint256 reviewerAgentId,
+        int128 score,
+        bytes32 tag,
+        bytes32 settlementProof
+    ) external {
         if (!identityRegistry.isActive(agentId)) revert UnknownPrincipal(agentId);
+        if (score < MIN_SCORE || score > MAX_SCORE) revert ScoreOutOfBounds(score);
+        if (settlementProof == bytes32(0)) revert InvalidSettlementProof();
+
+        (address targetSovereignAccount, , , ) = identityRegistry.principals(agentId);
+        if (msg.sender == targetSovereignAccount || (reviewerAgentId != 0 && reviewerAgentId == agentId)) {
+            revert SelfReviewNotAllowed();
+        }
+        if (usedSettlementProofs[msg.sender][agentId][settlementProof]) {
+            revert DuplicateSettlementProof(settlementProof);
+        }
+
+        usedSettlementProofs[msg.sender][agentId][settlementProof] = true;
         _feedbacks[agentId].push(
             Feedback({
                 reviewer: msg.sender,
+                reviewerAgentId: reviewerAgentId,
                 score: score,
                 tag: tag,
+                settlementProof: settlementProof,
                 timestamp: uint64(block.timestamp)
             })
         );
         cumulativeScore[agentId] += int256(score);
         feedbackCount[agentId] += 1;
-        emit FeedbackPosted(agentId, msg.sender, score, tag);
+        emit FeedbackPosted(agentId, msg.sender, reviewerAgentId, score, tag, settlementProof);
     }
 
     function getFeedback(uint256 agentId, uint256 index) external view returns (Feedback memory) {
@@ -313,6 +343,7 @@ contract TEEAttestationValidator {
     address public pendingGovernance;
     ERC8004IdentityRegistry public immutable identityRegistry;
     uint64 public maxQuoteAgeSec;
+    uint64 public attestationTtlSec = 30 days;
 
     mapping(bytes32 => bool) public approvedMrtds;
     mapping(bytes32 => bool) public usedQuoteHashes;
@@ -322,10 +353,12 @@ contract TEEAttestationValidator {
     event GovernanceTransferred(address indexed previousGovernance, address indexed newGovernance);
     event MrtdApprovalUpdated(bytes32 indexed mrtd, bool approved);
     event MaxQuoteAgeUpdated(uint64 maxQuoteAgeSec);
+    event AttestationTtlUpdated(uint64 attestationTtlSec);
     event AttestationVerified(uint256 indexed agentId, bytes32 indexed mrtd, bytes32 indexed quoteHash, uint64 issuedAt);
 
     error NotOwner();
     error NotPendingGovernance();
+    error NotPrincipalAccount(uint256 agentId, address caller);
     error ZeroAddress();
     error UnknownPrincipal(uint256 agentId);
     error UnapprovedMrtd(bytes32 mrtd);
@@ -374,9 +407,14 @@ contract TEEAttestationValidator {
         emit MaxQuoteAgeUpdated(newMaxAge);
     }
 
+    function setAttestationTtlSec(uint64 newTtl) external onlyOwner {
+        attestationTtlSec = newTtl;
+        emit AttestationTtlUpdated(newTtl);
+    }
+
     function isAttested(uint256 agentId) external view returns (bool) {
         Attestation memory a = latestAttestation[agentId];
-        return a.valid && approvedMrtds[a.mrtd];
+        return a.valid && approvedMrtds[a.mrtd] && block.timestamp <= uint256(a.issuedAt) + attestationTtlSec;
     }
 
     function verifyAttestation(
@@ -404,11 +442,13 @@ contract TEEAttestationValidator {
         uint64 issuedAt
     ) internal returns (bool) {
         if (!identityRegistry.isActive(agentId)) revert UnknownPrincipal(agentId);
+        (address sovereignAccount, , , ) = identityRegistry.principals(agentId);
+        if (msg.sender != sovereignAccount) revert NotPrincipalAccount(agentId, msg.sender);
         if (!approvedMrtds[mrtd]) revert UnapprovedMrtd(mrtd);
         if (usedQuoteHashes[quoteHash]) revert ReplayedQuote(quoteHash);
 
         uint64 nowTs = uint64(block.timestamp);
-        if (issuedAt > nowTs || nowTs - issuedAt > maxQuoteAgeSec) {
+        if (issuedAt > nowTs + 300 || (nowTs > issuedAt && nowTs - issuedAt > maxQuoteAgeSec)) {
             revert StaleOrFutureQuote(issuedAt, nowTs);
         }
 

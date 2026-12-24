@@ -3,22 +3,31 @@ pragma solidity ^0.8.28;
 
 import "../NotarizedRegistry.sol";
 import "../erc8004/ERC8004Registries.sol";
+import "../interfaces/IERC8056.sol";
+import "../interfaces/IChainlinkGuards.sol";
+import "../interfaces/IMaintenanceFee.sol";
 import "./PrincipalAccountFactory.sol";
 
 interface IOSTreasuryRouter {
     function independenceMet() external view returns (bool);
+    function owner() external view returns (address);
     function governance() external view returns (address);
     function pendingGovernance() external view returns (address);
     function acceptGovernance() external;
 }
 
+interface IERC20Decimals is IERC20Settlement {
+    function decimals() external view returns (uint8);
+}
+
 /// @title PrincipalEvolutionGovernor
-/// @notice Capital-weighted, Sybil-proof self-governance for PrincipalOS.
-///         Enforces the Constitutional Custody Firewall (cannot target any PrincipalKernel),
-///         the OSTreasuryRouter revenue gate (INDEPENDENCE_REVENUE_NOT_MET),
-///         and irreversible Proof-of-Self-Governance graduation (burns bootstrapGuardian).
+/// @notice Capital-weighted, Sybil-proof self-governance for PrincipalOS (v3.0.0 P0 hardened).
+///         Enforces caller authentication, trustless on-chain NAV & time-gated solvency epochs,
+///         post-vote execution timelock, Constitutional Custody Firewall, OSTreasuryRouter revenue
+///         gate, and explicit owner()/governance() verification upon sovereignty graduation.
 contract PrincipalEvolutionGovernor {
     uint256 public constant WAD = 1e18;
+    uint64 public constant EPOCH_DURATION = 1 days;
 
     struct Proposal {
         uint256 proposerAgentId;
@@ -39,6 +48,10 @@ contract PrincipalEvolutionGovernor {
     IOSTreasuryRouter public immutable osTreasury;
 
     address public bootstrapGuardian;
+    address public ethUsdFeed;
+    uint256 public minNavUsd18 = 1e18;
+    uint32 public oracleHeartbeatSec = 3600;
+    uint64 public executionDelaySec = 1 days;
     bool public sovereigntyGraduated;
     uint256 public executedProposals;
     uint256 public nextProposalId = 1;
@@ -50,6 +63,7 @@ contract PrincipalEvolutionGovernor {
 
     mapping(uint256 => uint256) public verifiedNavUsd18;
     mapping(uint256 => uint256) public activeSolvencyEpochs;
+    mapping(uint256 => uint64) public lastEpochTickAt;
     mapping(uint256 => Proposal) private _proposals;
     mapping(uint256 => mapping(uint256 => bool)) public hasVoted;
 
@@ -58,14 +72,20 @@ contract PrincipalEvolutionGovernor {
     event VoteCast(uint256 indexed proposalId, uint256 indexed voterAgentId, bool support, uint256 weight);
     event ProposalExecuted(uint256 indexed proposalId, address indexed target);
     event SovereigntyGraduated(address indexed burnedGuardian, uint256 totalSpawned, uint256 executedProposals);
+    event EthUsdFeedUpdated(address indexed feed);
+    event MinNavUpdated(uint256 minNavUsd18);
+    event ExecutionDelayUpdated(uint64 executionDelaySec);
+    event OracleHeartbeatUpdated(uint32 heartbeatSec);
 
     error ZeroAddress();
+    error UnauthorizedPrincipal();
     error CustodyFirewallViolation(address target);
     error ZeroVotingWeight(uint256 agentId);
     error AlreadyVoted(uint256 proposalId, uint256 agentId);
     error ProposalNotFound(uint256 proposalId);
     error VotingEnded(uint256 proposalId);
     error VotingActive(uint256 proposalId);
+    error TimelockActive(uint256 proposalId, uint64 readyAt);
     error ProposalAlreadyExecuted(uint256 proposalId);
     error ProposalDefeated(uint256 proposalId, uint256 forVotes, uint256 againstVotes);
     error QuorumNotMet(uint256 proposalId, uint256 forVotes, uint256 quorum);
@@ -73,7 +93,23 @@ contract PrincipalEvolutionGovernor {
     error AlreadyGraduated();
     error HandoverIncomplete();
     error GraduationCriteriaUnmet(uint256 principals, uint256 executed);
-    error UnauthorizedTelemetry();
+    error OnlyGovernanceOrGuardian();
+
+    modifier onlyAuthorizedPrincipal(uint256 agentId) {
+        address acct = factory.principalAccountOf(agentId);
+        (address sov, , , ) = identityRegistry.principals(agentId);
+        if (msg.sender == address(0) || (msg.sender != acct && msg.sender != sov)) {
+            revert UnauthorizedPrincipal();
+        }
+        _;
+    }
+
+    modifier onlyGovOrGuardian() {
+        if (msg.sender != address(this) && (bootstrapGuardian == address(0) || msg.sender != bootstrapGuardian)) {
+            revert OnlyGovernanceOrGuardian();
+        }
+        _;
+    }
 
     constructor(
         address bootstrapGuardian_,
@@ -107,18 +143,113 @@ contract PrincipalEvolutionGovernor {
         minExecutedForGraduation = minExecutedForGraduation_;
     }
 
-    function syncPrincipalTelemetry(
-        uint256 agentId,
-        uint256 navUsd18,
-        uint256 solvencyEpochs
-    ) external {
+    function setEthUsdFeed(address feed) external onlyGovOrGuardian {
+        ethUsdFeed = feed;
+        emit EthUsdFeedUpdated(feed);
+    }
+
+    function setMinNavUsd18(uint256 minNav) external onlyGovOrGuardian {
+        minNavUsd18 = minNav;
+        emit MinNavUpdated(minNav);
+    }
+
+    function setExecutionDelaySec(uint64 delaySec) external onlyGovOrGuardian {
+        executionDelaySec = delaySec;
+        emit ExecutionDelayUpdated(delaySec);
+    }
+
+    function setOracleHeartbeatSec(uint32 heartbeatSec) external onlyGovOrGuardian {
+        oracleHeartbeatSec = heartbeatSec == 0 ? 3600 : heartbeatSec;
+        emit OracleHeartbeatUpdated(oracleHeartbeatSec);
+    }
+
+    /// @notice Trustlessly derives navUsd18 on-chain from notarized asset balances + Chainlink feeds
+    ///         (plus native ETH via ethUsdFeed) and ticks solvencyEpochs at most +1 per EPOCH_DURATION.
+    function syncPrincipalTelemetry(uint256 agentId) external returns (uint256 navUsd18, uint256 epochs) {
         address acct = factory.principalAccountOf(agentId);
-        if (msg.sender != acct && (bootstrapGuardian == address(0) || msg.sender != bootstrapGuardian)) {
-            revert UnauthorizedTelemetry();
-        }
+        (address sov, , , ) = identityRegistry.principals(agentId);
+        if (acct == address(0) && sov == address(0)) revert UnauthorizedPrincipal();
+
+        navUsd18 = _computeOnchainNavUsd18(acct, sov);
         verifiedNavUsd18[agentId] = navUsd18;
-        activeSolvencyEpochs[agentId] = solvencyEpochs;
-        emit TelemetrySynced(agentId, navUsd18, solvencyEpochs);
+
+        epochs = activeSolvencyEpochs[agentId];
+        if (navUsd18 >= minNavUsd18 && teeValidator.isAttested(agentId)) {
+            uint64 lastTick = lastEpochTickAt[agentId];
+            if (lastTick == 0 || block.timestamp >= uint256(lastTick) + EPOCH_DURATION) {
+                epochs += 1;
+                activeSolvencyEpochs[agentId] = epochs;
+                lastEpochTickAt[agentId] = uint64(block.timestamp);
+            }
+        }
+
+        emit TelemetrySynced(agentId, navUsd18, epochs);
+    }
+
+    function _computeOnchainNavUsd18(address acct, address sov) internal view returns (uint256 totalUsd18) {
+        address[] memory assets = gatekeeper.getNotarizedAssets();
+        for (uint256 i = 0; i < assets.length; i++) {
+            address token = assets[i];
+            NotarizedRegistry.NotarizedAsset memory info = gatekeeper.getAsset(token);
+            if (!info.notarized || info.priceFeed == address(0)) continue;
+
+            uint256 bal = 0;
+            if (acct != address(0)) {
+                try IERC20Decimals(token).balanceOf(acct) returns (uint256 b) { bal += b; } catch {}
+            }
+            if (sov != address(0) && sov != acct) {
+                try IERC20Decimals(token).balanceOf(sov) returns (uint256 b) { bal += b; } catch {}
+            }
+            if (bal == 0) continue;
+
+            uint256 priceUsd18 = _readFeedUsd18(info.priceFeed);
+            if (priceUsd18 == 0) continue;
+
+            uint256 mult = WAD;
+            try IERC8056StockToken(token).uiMultiplier() returns (uint256 m) {
+                if (m >= info.minMultiplierWad && m <= info.maxMultiplierWad) mult = m;
+                else continue;
+            } catch {}
+
+            uint8 tokDec = 18;
+            try IERC20Decimals(token).decimals() returns (uint8 d) { tokDec = d; } catch {}
+
+            uint256 normalizedBal = tokDec <= 18
+                ? bal * (10 ** (18 - tokDec))
+                : bal / (10 ** (tokDec - 18));
+            uint256 normPrice = (priceUsd18 * mult) / WAD;
+            totalUsd18 += (normalizedBal * normPrice) / WAD;
+        }
+
+        if (ethUsdFeed != address(0)) {
+            uint256 ethBal = 0;
+            if (acct != address(0)) ethBal += acct.balance;
+            if (sov != address(0) && sov != acct) ethBal += sov.balance;
+            if (ethBal > 0) {
+                uint256 ethPriceUsd18 = _readFeedUsd18(ethUsdFeed);
+                if (ethPriceUsd18 > 0) {
+                    totalUsd18 += (ethBal * ethPriceUsd18) / WAD;
+                }
+            }
+        }
+    }
+
+    function _readFeedUsd18(address feedAddr) internal view returns (uint256) {
+        IStockTokenPriceFeed feed = IStockTokenPriceFeed(feedAddr);
+        try feed.oraclePaused() returns (bool isPaused) {
+            if (isPaused) return 0;
+        } catch {}
+        try feed.latestRoundData() returns (uint80, int256 answer, uint256, uint256 updatedAt, uint80) {
+            if (answer <= 0) return 0;
+            if (updatedAt == 0 || block.timestamp > updatedAt + oracleHeartbeatSec) return 0;
+            uint8 dec = 8;
+            try feed.decimals() returns (uint8 d) { dec = d; } catch {}
+            return dec <= 18
+                ? uint256(answer) * (10 ** (18 - dec))
+                : uint256(answer) / (10 ** (dec - 18));
+        } catch {
+            return 0;
+        }
     }
 
     /// @notice Sybil-proof capital-weighted voting power: floor(sqrt(NAV_USD)) * activeSolvencyEpochs * TEEValid.
@@ -136,7 +267,7 @@ contract PrincipalEvolutionGovernor {
         address target,
         bytes calldata callData,
         bytes32 descriptionHash
-    ) external returns (uint256 proposalId) {
+    ) external onlyAuthorizedPrincipal(proposerAgentId) returns (uint256 proposalId) {
         if (target == address(0)) revert ZeroAddress();
         if (factory.isProtectedKernel(target)) revert CustodyFirewallViolation(target);
         if (evolutionWeight(proposerAgentId) == 0) revert ZeroVotingWeight(proposerAgentId);
@@ -157,7 +288,11 @@ contract PrincipalEvolutionGovernor {
         emit ProposalCreated(proposalId, proposerAgentId, target, descriptionHash);
     }
 
-    function vote(uint256 proposalId, uint256 voterAgentId, bool support) external {
+    function vote(
+        uint256 proposalId,
+        uint256 voterAgentId,
+        bool support
+    ) external onlyAuthorizedPrincipal(voterAgentId) {
         Proposal storage p = _proposals[proposalId];
         if (p.createdAt == 0) revert ProposalNotFound(proposalId);
         if (block.timestamp > p.votingEndsAt) revert VotingEnded(proposalId);
@@ -178,6 +313,8 @@ contract PrincipalEvolutionGovernor {
         if (p.createdAt == 0) revert ProposalNotFound(proposalId);
         if (p.executed) revert ProposalAlreadyExecuted(proposalId);
         if (block.timestamp <= p.votingEndsAt) revert VotingActive(proposalId);
+        uint64 readyAt = p.votingEndsAt + executionDelaySec;
+        if (block.timestamp < readyAt) revert TimelockActive(proposalId, readyAt);
         if (factory.isProtectedKernel(p.target)) revert CustodyFirewallViolation(p.target);
         if (p.forVotes < quorumWeight) revert QuorumNotMet(proposalId, p.forVotes, quorumWeight);
         if (p.forVotes <= p.againstVotes) revert ProposalDefeated(proposalId, p.forVotes, p.againstVotes);
@@ -197,7 +334,7 @@ contract PrincipalEvolutionGovernor {
 
     /// @notice Irreversibly verifies the $10,000 USDG independence revenue gate,
     ///         accepts two-step governance handover over Gatekeeper, TEE Validator, and OSTreasuryRouter,
-    ///         and burns bootstrapGuardian to address(0).
+    ///         confirms owner() == address(this) on all three, and burns bootstrapGuardian to address(0).
     function graduateToFullSovereignty() external {
         if (sovereigntyGraduated) revert AlreadyGraduated();
         require(osTreasury.independenceMet(), "INDEPENDENCE_REVENUE_NOT_MET");
@@ -213,9 +350,9 @@ contract PrincipalEvolutionGovernor {
         }
 
         if (
-            gatekeeper.governance() != address(this) ||
-            teeValidator.governance() != address(this) ||
-            osTreasury.governance() != address(this)
+            gatekeeper.owner() != address(this) ||
+            teeValidator.owner() != address(this) ||
+            osTreasury.owner() != address(this)
         ) {
             revert HandoverIncomplete();
         }

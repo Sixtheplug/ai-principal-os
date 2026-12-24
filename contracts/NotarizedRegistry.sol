@@ -23,6 +23,8 @@ contract NotarizedRegistry {
     mapping(address => bool) public approvedFactories;
     mapping(address => bool) public approvedDrivers;
     mapping(address => NotarizedAsset) private _assets;
+    address[] public notarizedAssetList;
+    mapping(address => uint256) private _assetIndexPlusOne;
 
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
     event GovernanceTransferStaged(address indexed currentGovernance, address indexed pendingGovernance);
@@ -121,12 +123,29 @@ contract NotarizedRegistry {
             notarizedAt: uint64(block.timestamp)
         });
 
+        if (_assetIndexPlusOne[token] == 0) {
+            notarizedAssetList.push(token);
+            _assetIndexPlusOne[token] = notarizedAssetList.length;
+        }
+
         emit AssetNotarized(token, symbolHash, factory, priceFeed, minMultiplierWad, maxMultiplierWad);
     }
 
     function revokeAsset(address token) external onlyOwner {
         if (!_assets[token].notarized) revert AssetNotNotarized(token);
         delete _assets[token];
+        uint256 idxPlusOne = _assetIndexPlusOne[token];
+        if (idxPlusOne != 0) {
+            uint256 idx = idxPlusOne - 1;
+            uint256 lastIdx = notarizedAssetList.length - 1;
+            if (idx != lastIdx) {
+                address lastToken = notarizedAssetList[lastIdx];
+                notarizedAssetList[idx] = lastToken;
+                _assetIndexPlusOne[lastToken] = idx + 1;
+            }
+            notarizedAssetList.pop();
+            delete _assetIndexPlusOne[token];
+        }
         emit AssetRevoked(token);
     }
 
@@ -136,6 +155,14 @@ contract NotarizedRegistry {
 
     function getAsset(address token) external view returns (NotarizedAsset memory) {
         return _assets[token];
+    }
+
+    function getNotarizedAssets() external view returns (address[] memory) {
+        return notarizedAssetList;
+    }
+
+    function notarizedAssetCount() external view returns (uint256) {
+        return notarizedAssetList.length;
     }
 
     /// @notice Reverts if the asset is missing, revoked, or its factory was revoked.
