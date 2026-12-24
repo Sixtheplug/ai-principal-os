@@ -170,4 +170,8 @@ contract MorphoYieldDriver is ICapitalDriver {
         paused = true;
         emit EmergencyUnwound(unwound);
     }
+
+    function unpause() external onlyKernel {
+        paused = false;
+    }
 }

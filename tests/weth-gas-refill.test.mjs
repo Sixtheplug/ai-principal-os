@@ -93,13 +93,15 @@ test("WETH gas self-refill: 0% fee on USDG->WETH, direct delivery, exact 3% of r
   await env.callTx(gatekeeper, "notarizeAsset", [weth.address.toString(), keccak256(toUtf8Bytes("WETH")), MOCK_FACTORY, ethFeed.address.toString(), parseEther("1"), parseEther("1")]);
 
   const swapDriver = await env.deploy("UniswapStockSwapDriver", [ADDR_OWNER.toString(), gatekeeper.address.toString(), usdg.address.toString(), osTreasury.address.toString(), 3500, 50, 3600]);
+  await env.callTx(swapDriver, "setRouterApproved", [router.address.toString(), true]);
 
   await env.callTx(weth, "mint", [router.address.toString(), parseEther("10")]);
   await env.callTx(usdg, "mint", [router.address.toString(), 5_000n * USDG_DEC]);
   await env.callTx(usdg, "mint", [ADDR_PRINCIPAL.toString(), 2_000n * USDG_DEC]);
   await env.callTx(usdg, "approve", [swapDriver.address.toString(), 2_000n * USDG_DEC], PK_PRINCIPAL, ADDR_PRINCIPAL);
 
-  // Gas refill: 1,000 USDG -> 1 WETH. 0% fee, WETH lands directly with the Principal.
+  // Gas refill: 1,000 USDG -> 1 WETH ($1,000/ETH). 0% fee, WETH lands directly with the Principal.
+  await env.callTx(ethFeed, "setFeed", [1_000_00000000n, env.getTs()]);
   const buy = router.iface.encodeFunctionData("swap", [usdg.address.toString(), 1_000n * USDG_DEC, weth.address.toString(), parseEther("1")]);
   await env.callTx(swapDriver, "buyStockToken", [weth.address.toString(), router.address.toString(), buy, 1_000n * USDG_DEC, parseEther("1")], PK_PRINCIPAL, ADDR_PRINCIPAL);
   assert.equal((await env.viewCall(weth, "balanceOf", [ADDR_PRINCIPAL.toString()]))[0], parseEther("1"));
@@ -107,13 +109,15 @@ test("WETH gas self-refill: 0% fee on USDG->WETH, direct delivery, exact 3% of r
   assert.equal((await env.viewCall(osTreasury, "cumulativeRevenueUsd6"))[0], 0n);
   assert.equal((await env.viewCall(osTreasury, "maintenanceFeeRevenueUsd6"))[0], 0n);
 
-  // Sell at a loss -> 0 fee
+  // Sell at a loss (0.5 WETH @ $800 = $400) -> 0 fee
+  await env.callTx(ethFeed, "setFeed", [800_00000000n, env.getTs()]);
   await env.callTx(weth, "approve", [swapDriver.address.toString(), parseEther("1")], PK_PRINCIPAL, ADDR_PRINCIPAL);
   const loss = router.iface.encodeFunctionData("swap", [weth.address.toString(), parseEther("0.5"), usdg.address.toString(), 400n * USDG_DEC]);
   await env.callTx(swapDriver, "sellStockToken", [weth.address.toString(), router.address.toString(), loss, parseEther("0.5"), 400n * USDG_DEC], PK_PRINCIPAL, ADDR_PRINCIPAL);
   assert.equal((await env.viewCall(osTreasury, "cumulativeRevenueUsd6"))[0], 0n);
 
-  // Sell remaining 0.5 WETH (basis 500) for 1,000 -> +500 profit -> exactly 15 USDG fee
+  // Sell remaining 0.5 WETH (basis 500, @ $2,000 = $1,000) -> +500 profit -> exactly 15 USDG fee
+  await env.callTx(ethFeed, "setFeed", [2_000_00000000n, env.getTs()]);
   const before = (await env.viewCall(usdg, "balanceOf", [ADDR_PRINCIPAL.toString()]))[0];
   const win = router.iface.encodeFunctionData("swap", [weth.address.toString(), parseEther("0.5"), usdg.address.toString(), 1_000n * USDG_DEC]);
   await env.callTx(swapDriver, "sellStockToken", [weth.address.toString(), router.address.toString(), win, parseEther("0.5"), 985n * USDG_DEC], PK_PRINCIPAL, ADDR_PRINCIPAL);

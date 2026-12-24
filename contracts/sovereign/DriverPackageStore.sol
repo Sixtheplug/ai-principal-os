@@ -3,15 +3,15 @@ pragma solidity ^0.8.28;
 
 import "../NotarizedRegistry.sol";
 import "../erc8004/ERC8004Registries.sol";
+import "../interfaces/IMaintenanceFee.sol";
 
 /// @title DriverPackageStore
-/// @notice Permissionless Agent App Store implementing the 4-stage Autonomous Software Update Pipeline:
-///         1. Slashable USDG bond submission
-///         2. Automated ERC-8004 sandbox validation
-///         3. 2% NAV Canary window (200 bps)
-///         4. Canonical promotion + pull-over-push author royalties
+/// @notice Permissionless Agent App Store (v3.0.0 P1 hardened) with real USDG bond escrow,
+///         real USDG royalty settlement, slashed bond sweeping to OSTreasuryRouter, and
+///         atomic canonical driver approval in NotarizedRegistry.
 contract DriverPackageStore {
     uint16 public constant CANARY_MAX_ALLOCATION_BPS = 200; // 2.00% NAV cap during canary
+    uint8 public constant BUCKET_MAINTENANCE_3PCT = 0;
 
     enum PackageStage {
         SUBMITTED,
@@ -38,6 +38,8 @@ contract DriverPackageStore {
     ERC8004ValidationRegistry public immutable validationRegistry;
     NotarizedRegistry public immutable gatekeeper;
     TEEAttestationValidator public immutable teeValidator;
+    address public usdg;
+    address public osTreasury;
 
     uint256 public minBondUsdg;
     uint64 public canaryDurationSec;
@@ -50,6 +52,7 @@ contract DriverPackageStore {
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
     event GovernanceTransferStaged(address indexed currentGovernance, address indexed pendingGovernance);
     event GovernanceTransferred(address indexed previousGovernance, address indexed newGovernance);
+    event PaymentConfigUpdated(address indexed usdg, address indexed osTreasury);
     event PackageSubmitted(uint256 indexed pkgId, address indexed author, address indexed driverImpl, bytes32 codeHash, uint256 bondUsdg);
     event PackageEnteredCanary(uint256 indexed pkgId, uint256 validationRequestId, uint16 maxAllocationBps);
     event PackageSlashed(uint256 indexed pkgId, bytes32 reasonHash, uint256 slashedBond);
@@ -60,6 +63,7 @@ contract DriverPackageStore {
     error NotOwner();
     error NotPendingGovernance();
     error ZeroAddress();
+    error TransferFailed();
     error BondTooLow(uint256 supplied, uint256 required);
     error PackageNotFound(uint256 pkgId);
     error InvalidStage(PackageStage actual, PackageStage expected);
@@ -91,6 +95,13 @@ contract DriverPackageStore {
         minBondUsdg = minBondUsdg_;
         canaryDurationSec = canaryDurationSec_ == 0 ? 1 days : canaryDurationSec_;
         emit OwnershipTransferred(address(0), initialOwner);
+    }
+
+    function setPaymentConfig(address usdg_, address osTreasury_) external onlyOwner {
+        if (usdg_ == address(0) || osTreasury_ == address(0)) revert ZeroAddress();
+        usdg = usdg_;
+        osTreasury = osTreasury_;
+        emit PaymentConfigUpdated(usdg_, osTreasury_);
     }
 
     function governance() external view returns (address) {
@@ -127,6 +138,12 @@ contract DriverPackageStore {
         if (driverImpl == address(0)) revert ZeroAddress();
         if (bondUsdg < minBondUsdg) revert BondTooLow(bondUsdg, minBondUsdg);
 
+        if (usdg != address(0)) {
+            if (!IERC20Settlement(usdg).transferFrom(msg.sender, address(this), bondUsdg)) {
+                revert TransferFailed();
+            }
+        }
+
         pkgId = nextPkgId++;
         _packages[pkgId] = DriverPackage({
             author: msg.sender,
@@ -154,7 +171,7 @@ contract DriverPackageStore {
 
         if (!passed) {
             pkg.stage = PackageStage.SLASHED;
-            slashedTreasuryBalance += pkg.bondUsdg;
+            _sweepSlashed(pkg.bondUsdg);
             emit PackageSlashed(pkgId, artifactHash, pkg.bondUsdg);
             return;
         }
@@ -172,8 +189,17 @@ contract DriverPackageStore {
 
         pkg.stage = PackageStage.SLASHED;
         pkg.maxAllocationBps = 0;
-        slashedTreasuryBalance += pkg.bondUsdg;
+        _sweepSlashed(pkg.bondUsdg);
         emit PackageSlashed(pkgId, faultProofHash, pkg.bondUsdg);
+    }
+
+    function _sweepSlashed(uint256 amount) internal {
+        slashedTreasuryBalance += amount;
+        if (usdg != address(0) && osTreasury != address(0) && amount > 0) {
+            if (!IERC20Settlement(usdg).approve(osTreasury, amount)) revert TransferFailed();
+            IOSTreasuryRemitter(osTreasury).depositUsdgRevenue(amount, BUCKET_MAINTENANCE_3PCT);
+            IERC20Settlement(usdg).approve(osTreasury, 0);
+        }
     }
 
     function promoteToCanonical(uint256 pkgId) external {
@@ -187,6 +213,10 @@ contract DriverPackageStore {
         pkg.stage = PackageStage.CANONICAL;
         pkg.maxAllocationBps = 10_000;
         claimable[pkg.author] += pkg.bondUsdg;
+
+        if (gatekeeper.owner() == address(this)) {
+            gatekeeper.setDriverApproved(pkg.driverImpl, true);
+        }
         emit PackagePromotedCanonical(pkgId, pkg.author, pkg.bondUsdg);
     }
 
@@ -195,16 +225,28 @@ contract DriverPackageStore {
         if (pkg.submittedAt == 0) revert PackageNotFound(pkgId);
         if (pkg.stage != PackageStage.CANONICAL) revert InvalidStage(pkg.stage, PackageStage.CANONICAL);
 
+        if (usdg != address(0) && amount > 0) {
+            if (!IERC20Settlement(usdg).transferFrom(msg.sender, address(this), amount)) {
+                revert TransferFailed();
+            }
+        }
+
         pkg.totalRoyalties += amount;
         claimable[pkg.author] += amount;
         emit RoyaltyAccrued(pkgId, pkg.author, amount);
     }
 
-    /// @notice Strict pull-over-push withdrawal for unlocked bonds and accrued author royalties.
+    /// @notice Strict pull-over-push withdrawal for unlocked USDG bonds and accrued author royalties.
     function claimRoyalty() external returns (uint256 amount) {
         amount = claimable[msg.sender];
         if (amount == 0) revert NothingToClaim(msg.sender);
         claimable[msg.sender] = 0;
+
+        if (usdg != address(0)) {
+            if (!IERC20Settlement(usdg).transfer(msg.sender, amount)) {
+                revert TransferFailed();
+            }
+        }
         emit Claimed(msg.sender, amount);
     }
 

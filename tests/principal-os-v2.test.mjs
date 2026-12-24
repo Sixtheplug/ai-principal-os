@@ -258,19 +258,20 @@ test("ERC-8004 registries, TEEAttestationValidator, and SubAgentEscrowDriver pul
   const [agentId] = await env.viewCall(idReg, "agentIdOf", [ADDR_SUBAGENT.toString()]);
   assert.equal(agentId, 1n);
 
-  // Reputation
-  res = await env.callTx(repReg, "postFeedback", [1n, 95n, keccak256(toUtf8Bytes("SETTLED_ON_TIME"))]);
+  // Reputation (v3.0.0: bounded score, anti-self-review, unique settlement proof)
+  const repProof = keccak256(toUtf8Bytes("ESCROW_RECEIPT_1"));
+  res = await env.callTx(repReg, "postFeedback", [1n, 0n, 95n, keccak256(toUtf8Bytes("SETTLED_ON_TIME")), repProof]);
   assert.equal(res.execResult.exceptionError, undefined);
   assert.equal((await env.viewCall(repReg, "cumulativeScore", [1n]))[0], 95n);
 
-  // TEE MRTD + replay protection
+  // TEE MRTD + caller-bound + replay protection
   const mrtd = keccak256(toUtf8Bytes("PRINCIPAL_OS_MRTD_V2"));
   const quoteHash = keccak256(toUtf8Bytes("QUOTE_001"));
   await env.callTx(teeVal, "setApprovedMrtd", [mrtd, true]);
-  res = await env.callTx(teeVal, "verifyAttestation", [1n, mrtd, quoteHash, env.getTs()]);
+  res = await env.callTx(teeVal, "verifyAttestation", [1n, mrtd, quoteHash, env.getTs()], PK_SUBAGENT, ADDR_SUBAGENT);
   assert.equal(res.execResult.exceptionError, undefined);
 
-  const replayRes = await env.callTx(teeVal, "verifyAttestation", [1n, mrtd, quoteHash, env.getTs()]);
+  const replayRes = await env.callTx(teeVal, "verifyAttestation", [1n, mrtd, quoteHash, env.getTs()], PK_SUBAGENT, ADDR_SUBAGENT);
   assert.ok(replayRes.execResult.exceptionError, "Expected replayed quote revert");
 
   // Sub-agent escrow: registered works, unregistered fails

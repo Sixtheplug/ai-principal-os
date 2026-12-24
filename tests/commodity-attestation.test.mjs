@@ -97,8 +97,16 @@ test("Commodity-runtime principal reaches isAttested() == true and evolutionWeig
   await callTx(tee, "submitVerifiedQuote", [1n, mrtdV2, quoteHash, nowTs], pkPrincipal, addrPrincipal);
   assert.equal((await viewCall(tee, "isAttested", [1n]))[0], true);
 
-  // Sync NAV + solvency epochs and verify non-zero EvolutionWeight
-  await callTx(gov, "syncPrincipalTelemetry", [1n, parseEther("10000"), 3n], pkGuardian, addrGuardian);
+  // Notarize USDG at $1.00 and fund principal with 10,000 USDG for trustless on-chain NAV
+  const usdgFeed = await deploy("MockStockTokenPriceFeed");
+  await callTx(usdgFeed, "setFeed", [1_00000000n, false, nowTs]);
+  const dummyFactory = "0x00000000000000000000000000000000000000f1";
+  await callTx(gk, "setFactoryApproved", [dummyFactory, true]);
+  await callTx(gk, "notarizeAsset", [usdg.address.toString(), keccak256(toUtf8Bytes("USDG")), dummyFactory, usdgFeed.address.toString(), 10n ** 18n, 10n ** 18n]);
+  await callTx(usdg, "mint", [addrPrincipal.toString(), 10_000n * 10n ** 6n]);
+
+  // Sync trustless on-chain NAV + 1 time-gated solvency epoch tick
+  await callTx(gov, "syncPrincipalTelemetry", [1n], pkPrincipal, addrPrincipal);
   const weight = (await viewCall(gov, "evolutionWeight", [1n]))[0];
-  assert.equal(weight, 300n); // floor(sqrt(10000)) * 3 = 100 * 3
+  assert.equal(weight, 100n); // floor(sqrt(10000)) * 1 = 100
 });

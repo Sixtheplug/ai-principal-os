@@ -16,9 +16,9 @@ interface IAggregatorV3 {
 }
 
 /// @title OSTreasuryRouter
-/// @notice Immutable 3% OS maintenance + 3% bonding curve revenue router & sovereignty independence gate.
-///         Tracks cumulative verified USD revenue (6 decimals) toward independenceTargetUsd6 (10,000 USDG on 4663).
-///         Maintenance withdrawals never decrement cumulativeRevenueUsd6.
+/// @notice Immutable 3% OS maintenance + 3% bonding curve revenue router & sovereignty independence gate (v3.0.0 P1 hardened).
+///         Falls back to last valid cached ETH/USD price if Chainlink feed is stale so PrincipalOSBondingCurve never bricks.
+///         Tracks netCumulativeRevenueUsd6 (deducting maintenance withdrawals) so bootstrap funds cannot be recycled to game $10,000 USDG.
 contract OSTreasuryRouter {
     uint256 public constant MAINTENANCE_FEE_BPS = 300; // 3.00%
     uint256 public constant CURVE_FEE_BPS = 300;       // 3.00%
@@ -38,8 +38,10 @@ contract OSTreasuryRouter {
     uint256 public cumulativeUsdgRevenue;
     uint256 public cumulativeEthRevenue;
     uint256 public cumulativeRevenueUsd6;
+    uint256 public totalMaintenanceWithdrawnUsd6;
     uint256 public maintenanceFeeRevenueUsd6;
     uint256 public curveFeeRevenueUsd6;
+    uint256 public lastValidEthUsdPrice;
 
     event RevenueRecorded(
         address indexed payer,
@@ -49,7 +51,13 @@ contract OSTreasuryRouter {
         uint8 indexed bucket,
         uint256 cumulativeRevenueUsd6
     );
-    event MaintenanceWithdrawn(address indexed to, address indexed token, uint256 amount);
+    event EthRevenueDeferredOrFallback(
+        address indexed payer,
+        uint256 ethAmount,
+        uint256 fallbackPrice,
+        uint8 indexed bucket
+    );
+    event MaintenanceWithdrawn(address indexed to, address indexed token, uint256 amount, uint256 usd6Deducted);
     event GovernanceTransferStaged(address indexed currentGovernance, address indexed pendingGovernance);
     event GovernanceTransferred(address indexed previousGovernance, address indexed newGovernance);
 
@@ -60,7 +68,6 @@ contract OSTreasuryRouter {
     error NotPendingGovernance();
     error InvalidFeedDecimals(uint8 decimals);
     error InvalidEthUsdPrice(int256 answer);
-    error StaleEthUsdFeed(uint256 updatedAt, uint256 nowTs);
     error TransferFailed();
 
     modifier onlyGovernance() {
@@ -87,6 +94,22 @@ contract OSTreasuryRouter {
         ethUsdFeed = IAggregatorV3(ethUsdFeed_);
         ethUsdFeedDecimals = feedDec;
         independenceTargetUsd6 = independenceTargetUsd6_;
+
+        try ethUsdFeed.latestRoundData() returns (uint80, int256 answer, uint256, uint256, uint80) {
+            if (answer > 0) {
+                lastValidEthUsdPrice = uint256(answer);
+            }
+        } catch {}
+    }
+
+    function owner() external view returns (address) {
+        return governance;
+    }
+
+    function netCumulativeRevenueUsd6() public view returns (uint256) {
+        return cumulativeRevenueUsd6 > totalMaintenanceWithdrawnUsd6
+            ? cumulativeRevenueUsd6 - totalMaintenanceWithdrawnUsd6
+            : 0;
     }
 
     function depositUsdgRevenue(uint256 amount, uint8 bucket) external {
@@ -121,14 +144,29 @@ contract OSTreasuryRouter {
         _recordEthRevenue(msg.sender, msg.value, BUCKET_BONDING_CURVE_3PCT);
     }
 
+    function _getEthUsdPriceResilient() internal returns (uint256 price, bool usedFallback) {
+        try ethUsdFeed.latestRoundData() returns (uint80, int256 answer, uint256, uint256 updatedAt, uint80) {
+            if (
+                answer > 0 &&
+                updatedAt != 0 &&
+                block.timestamp >= updatedAt &&
+                block.timestamp - updatedAt <= ETH_USD_HEARTBEAT_SEC
+            ) {
+                price = uint256(answer);
+                lastValidEthUsdPrice = price;
+                return (price, false);
+            }
+        } catch {}
+        return (lastValidEthUsdPrice, true);
+    }
+
     function _recordEthRevenue(address payer, uint256 ethAmount, uint8 bucket) internal {
-        (, int256 answer, , uint256 updatedAt, ) = ethUsdFeed.latestRoundData();
-        if (answer <= 0) revert InvalidEthUsdPrice(answer);
-        if (updatedAt == 0 || block.timestamp < updatedAt || block.timestamp - updatedAt > ETH_USD_HEARTBEAT_SEC) {
-            revert StaleEthUsdFeed(updatedAt, block.timestamp);
+        (uint256 price, bool usedFallback) = _getEthUsdPriceResilient();
+        if (usedFallback) {
+            emit EthRevenueDeferredOrFallback(payer, ethAmount, price, bucket);
         }
 
-        uint256 usd6 = (ethAmount * uint256(answer)) / (10 ** (12 + ethUsdFeedDecimals));
+        uint256 usd6 = price > 0 ? (ethAmount * price) / (10 ** (12 + ethUsdFeedDecimals)) : 0;
         cumulativeEthRevenue += ethAmount;
         cumulativeRevenueUsd6 += usd6;
         if (bucket == BUCKET_MAINTENANCE_3PCT) {
@@ -141,28 +179,38 @@ contract OSTreasuryRouter {
     }
 
     /// @notice Withdraws ETH (token == address(0)) or ERC-20 funds for live OS maintenance.
-    ///         Never decrements cumulativeRevenueUsd6.
+    ///         Deducts withdrawn value from netCumulativeRevenueUsd6 so bootstrap funds cannot be recycled to game the gate.
     function withdrawMaintenance(address to, address token, uint256 amount) external onlyGovernance {
         if (to == address(0)) revert ZeroAddress();
         if (amount == 0) revert ZeroAmount();
 
+        uint256 usd6Deducted = 0;
         if (token == address(0)) {
+            (uint256 price, ) = _getEthUsdPriceResilient();
+            usd6Deducted = price > 0 ? (amount * price) / (10 ** (12 + ethUsdFeedDecimals)) : 0;
             (bool ok, ) = payable(to).call{value: amount}("");
             if (!ok) revert TransferFailed();
         } else {
+            if (token == address(usdg)) {
+                usd6Deducted = amount;
+            }
             bool ok = IERC20Minimal(token).transfer(to, amount);
             if (!ok) revert TransferFailed();
         }
 
-        emit MaintenanceWithdrawn(to, token, amount);
+        if (usd6Deducted > 0) {
+            totalMaintenanceWithdrawnUsd6 += usd6Deducted;
+        }
+
+        emit MaintenanceWithdrawn(to, token, amount, usd6Deducted);
     }
 
     function independenceMet() external view returns (bool) {
-        return cumulativeRevenueUsd6 >= independenceTargetUsd6;
+        return netCumulativeRevenueUsd6() >= independenceTargetUsd6;
     }
 
     function independenceProgressBps() external view returns (uint256) {
-        uint256 bps = (cumulativeRevenueUsd6 * BPS_DENOM) / independenceTargetUsd6;
+        uint256 bps = (netCumulativeRevenueUsd6() * BPS_DENOM) / independenceTargetUsd6;
         return bps > BPS_DENOM ? BPS_DENOM : bps;
     }
 

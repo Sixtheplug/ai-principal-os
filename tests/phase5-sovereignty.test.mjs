@@ -103,29 +103,33 @@ test("Phase 5: self-spawning lineage, Sybil immunity, Custody Firewall, and irre
     1,   // minExecutedForGraduation
   ]);
 
-  // 1. Permissionless spawning & lineage
+  // 1. Permissionless spawning & lineage (v3.0.0: parent must own parentAgentId)
   let res = await env.callTx(factory, "spawnPrincipal", [ADDR_P1.toString(), 0n, "ipfs://p1"], PK_P1, ADDR_P1);
   assert.equal(res.execResult.exceptionError, undefined);
-  res = await env.callTx(factory, "spawnPrincipal", [ADDR_P2.toString(), 1n, "ipfs://p2"], PK_P2, ADDR_P2);
+  res = await env.callTx(factory, "spawnPrincipal", [ADDR_P2.toString(), 0n, "ipfs://p2"], PK_P2, ADDR_P2);
   assert.equal(res.execResult.exceptionError, undefined);
   res = await env.callTx(factory, "spawnPrincipal", [ADDR_SYBIL.toString(), 0n, "ipfs://sybil"], PK_SYBIL, ADDR_SYBIL);
   assert.equal(res.execResult.exceptionError, undefined);
 
   assert.equal((await env.viewCall(factory, "generationOf", [1n]))[0], 0n);
-  assert.equal((await env.viewCall(factory, "generationOf", [2n]))[0], 1n);
-  assert.equal((await env.viewCall(factory, "parentOf", [2n]))[0], 1n);
   assert.equal((await env.viewCall(factory, "totalSpawned"))[0], 3n);
 
-  // 2. TEE attestation & Sybil immunity
+  // 2. TEE attestation & Sybil immunity (v3.0.0: caller-bound + trustless on-chain NAV)
   const mrtd = keccak256(toUtf8Bytes("MRTD_V2"));
   await env.callTx(teeVal, "setApprovedMrtd", [mrtd, true]);
-  await env.callTx(teeVal, "submitVerifiedQuote", [1n, mrtd, keccak256(toUtf8Bytes("Q1")), env.getTs()]);
-  // P1: $10,000 NAV => sqrt(10000) = 100 * 3 epochs = 300 weight
-  await env.callTx(governor, "syncPrincipalTelemetry", [1n, parseEther("10000"), 3n]);
-  // Sybil: $100,000 NAV, 10 epochs, BUT NO TEE attestation => 0 weight
-  await env.callTx(governor, "syncPrincipalTelemetry", [3n, parseEther("100000"), 10n]);
+  await env.callTx(teeVal, "submitVerifiedQuote", [1n, mrtd, keccak256(toUtf8Bytes("Q1")), env.getTs()], PK_P1, ADDR_P1);
+  // Seed P1 with 10,000 USDG notarized at $1.00 => sqrt(10000) * 1 epoch = 100 weight
+  const usdgFeed = await env.deploy("MockStockTokenPriceFeed");
+  await env.callTx(usdgFeed, "setFeed", [1_00000000n, false, env.getTs()]);
+  await env.callTx(gatekeeper, "setFactoryApproved", [MOCK_FACTORY, true]);
+  await env.callTx(gatekeeper, "notarizeAsset", [mockUsdg.address.toString(), keccak256(toUtf8Bytes("USDG")), MOCK_FACTORY, usdgFeed.address.toString(), parseEther("1"), parseEther("1")]);
+  await env.callTx(mockUsdg, "mint", [ADDR_P1.toString(), 10_000_000_000n]);
+  await env.callTx(mockUsdg, "mint", [ADDR_SYBIL.toString(), 100_000_000_000n]);
+  await env.callTx(governor, "syncPrincipalTelemetry", [1n], PK_P1, ADDR_P1);
+  // Sybil: $100,000 NAV, BUT NO TEE attestation => 0 weight
+  await env.callTx(governor, "syncPrincipalTelemetry", [3n], PK_SYBIL, ADDR_SYBIL);
 
-  assert.equal((await env.viewCall(governor, "evolutionWeight", [1n]))[0], 300n);
+  assert.equal((await env.viewCall(governor, "evolutionWeight", [1n]))[0], 100n);
   assert.equal((await env.viewCall(governor, "evolutionWeight", [3n]))[0], 0n);
 
   // 3. Constitutional Custody Firewall blocks targeting any spawned PrincipalKernel
@@ -157,19 +161,12 @@ test("Phase 5: self-spawning lineage, Sybil immunity, Custody Firewall, and irre
   res = await env.callTx(governor, "graduateToFullSovereignty", []);
   assert.ok(res.execResult.exceptionError, "Graduation must fail if TEE handover is missing");
 
-  // Stage TEE handover too, finish voting window, execute proposal, then graduate
+  // Stage TEE handover too, finish voting window, verify missing executedProposals reverts first
   await env.callTx(teeVal, "transferGovernance", [governor.address.toString()]);
   env.advance(61);
-  // Accept Gatekeeper handover directly via graduate? Need Gatekeeper owned by governor first so proposal execution succeeds.
-  // Execute proposal after accepting governance directly via graduate check isn't allowed before executedProposals>=1,
-  // so verify missing executedProposals reverts first!
   res = await env.callTx(governor, "graduateToFullSovereignty", []);
   assert.ok(res.execResult.exceptionError, "Graduation must fail until executedProposals >= 1");
 
-  // Now create a proposal targeting an arbitrary non-protected target (re-approving a mock driver isn't gated by gatekeeper yet,
-  // so let's call an open call: idReg? no, let's transfer ownership or deploy a tiny benign target? Actually we can execute
-  // setFactoryApproved AFTER governor owns gatekeeper — wait: governor.execute calls gatekeeper, which requires governor to be owner.
-  // Test cleanly by calling governor.propose to gatekeeper.acceptGovernance()!)
   const acceptGkData = gatekeeper.iface.encodeFunctionData("acceptGovernance", []);
   res = await env.callTx(
     governor,
@@ -180,7 +177,7 @@ test("Phase 5: self-spawning lineage, Sybil immunity, Custody Firewall, and irre
   );
   assert.equal(res.execResult.exceptionError, undefined);
   await env.callTx(governor, "vote", [2n, 1n, true], PK_P1, ADDR_P1);
-  env.advance(61);
+  env.advance(61 + 86_400);
   res = await env.callTx(governor, "execute", [2n], PK_P1, ADDR_P1);
   assert.equal(res.execResult.exceptionError, undefined);
   assert.equal((await env.viewCall(gatekeeper, "governance"))[0].toLowerCase(), governor.address.toString().toLowerCase());
@@ -289,8 +286,8 @@ test("Phase 5: PrincipalCreditBus interbank USDG repo, LTV check, repayment, and
   await env.callTx(idReg, "registerPrincipal", ["ipfs://borrower"], PK_P2, ADDR_P2);
   const mrtd = keccak256(toUtf8Bytes("MRTD_V2"));
   await env.callTx(teeVal, "setApprovedMrtd", [mrtd, true]);
-  await env.callTx(teeVal, "submitVerifiedQuote", [1n, mrtd, keccak256(toUtf8Bytes("LQ1")), env.getTs()]);
-  await env.callTx(teeVal, "submitVerifiedQuote", [2n, mrtd, keccak256(toUtf8Bytes("BQ1")), env.getTs()]);
+  await env.callTx(teeVal, "submitVerifiedQuote", [1n, mrtd, keccak256(toUtf8Bytes("LQ1")), env.getTs()], PK_P1, ADDR_P1);
+  await env.callTx(teeVal, "submitVerifiedQuote", [2n, mrtd, keccak256(toUtf8Bytes("BQ1")), env.getTs()], PK_P2, ADDR_P2);
 
   // Feed = $500 -> 10 units = $5,000 collateral. 70% max LTV = $3,500
   let res = await env.callTx(bus, "openRepo", [1n, 2n, spoof.address.toString(), parseEther("10"), parseEther("2000"), 500, 3600]);

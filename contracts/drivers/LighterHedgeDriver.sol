@@ -191,4 +191,8 @@ contract LighterHedgeDriver is ICapitalDriver {
         paused = true;
         emit EmergencyUnwound(cleared);
     }
+
+    function unpause() external onlyKernel {
+        paused = false;
+    }
 }

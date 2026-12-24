@@ -96,13 +96,10 @@ contract SubAgentEscrowDriver is ICapitalDriver {
         return totalEscrowed;
     }
 
-    /// @notice Escrows canonical USDG task payout for an active ERC-8004 sub-agent.
+    /// @notice Escrows canonical USDG task payout for a Stage 0 (agentId == 0) or registered ERC-8004 sub-agent.
     function fundEscrowUsdg(address subAgent, uint256 usdgAmount) external nonReentrant {
+        if (subAgent == address(0)) revert ZeroAddress();
         if (usdgAmount == 0) revert ZeroAmount();
-        uint256 agentId = identityRegistry.agentIdOf(subAgent);
-        if (agentId == 0 || !identityRegistry.isActive(agentId)) {
-            revert UnregisteredSubAgent(subAgent);
-        }
 
         uint256 balBefore = IERC20Settlement(usdg).balanceOf(address(this));
         if (!IERC20Settlement(usdg).transferFrom(msg.sender, address(this), usdgAmount)) revert TransferFailed();
@@ -131,11 +128,8 @@ contract SubAgentEscrowDriver is ICapitalDriver {
 
     /// @notice Direct single-tx USDG payout settlement: remits 3% to OSTreasuryRouter and 97% to recipient.
     function releasePayoutUsdg(address recipient, uint256 usdgAmount) external nonReentrant returns (uint256 netPayout, uint256 fee) {
+        if (recipient == address(0)) revert ZeroAddress();
         if (usdgAmount == 0) revert ZeroAmount();
-        uint256 agentId = identityRegistry.agentIdOf(recipient);
-        if (agentId == 0 || !identityRegistry.isActive(agentId)) {
-            revert UnregisteredSubAgent(recipient);
-        }
 
         uint256 balBefore = IERC20Settlement(usdg).balanceOf(address(this));
         if (!IERC20Settlement(usdg).transferFrom(msg.sender, address(this), usdgAmount)) revert TransferFailed();

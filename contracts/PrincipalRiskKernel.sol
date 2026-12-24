@@ -352,14 +352,24 @@ contract PrincipalRiskKernel {
     }
 
     function resetDailySessionNav(uint256 newSessionNavUsd18) external onlySovereign {
-        if (kernelState == KernelState.INSOLVENT) revert KernelNotActive(kernelState);
         sessionStartNavUsd18 = newSessionNavUsd18;
         latestNavUsd18 = newSessionNavUsd18;
         latestNavTimestamp = block.timestamp;
-        if (kernelState == KernelState.DRAWDOWN_HALT && newSessionNavUsd18 > riskParams.insolvencyFloorUsd18) {
+        if (
+            (kernelState == KernelState.DRAWDOWN_HALT || kernelState == KernelState.INSOLVENT) &&
+            newSessionNavUsd18 > riskParams.insolvencyFloorUsd18
+        ) {
+            KernelState prev = kernelState;
             kernelState = KernelState.ACTIVE;
-            emit KernelStateChanged(KernelState.DRAWDOWN_HALT, KernelState.ACTIVE, newSessionNavUsd18);
+            emit KernelStateChanged(prev, KernelState.ACTIVE, newSessionNavUsd18);
         }
+    }
+
+    /// @notice Allows sovereign owner to sweep native ETH so ETH is never permanently trapped.
+    function sweepEth(address payable to, uint256 amount) external onlySovereign {
+        if (to == address(0)) revert ZeroAddress();
+        (bool ok, ) = to.call{value: amount}("");
+        if (!ok) revert TransferFailed();
     }
 
     // -------------------------------------------------------------------------
@@ -437,7 +447,35 @@ contract PrincipalRiskKernel {
     // -------------------------------------------------------------------------
     // Layer 5: Autonomous OpEx & Compute Ring-Fencing (x402 Settlement)
     // -------------------------------------------------------------------------
+    function _normalizeAmountUsd18(address token, uint256 amount) internal view returns (uint256) {
+        if (address(stockPriceFeeds[token]) != address(0)) {
+            return computeStockPositionUsd18(token, amount);
+        }
+        uint8 dec = 18;
+        (bool ok, bytes memory data) = token.staticcall(abi.encodeWithSignature("decimals()"));
+        if (ok && data.length >= 32) {
+            dec = abi.decode(data, (uint8));
+        }
+        return dec <= 18 ? amount * (10 ** (18 - dec)) : amount / (10 ** (dec - 18));
+    }
+
     function releaseOpEx(address token, address recipient, uint256 amount) external onlySovereign rateLimited {
+        _releaseOpExNormalized(token, recipient, amount);
+    }
+
+    /// @notice Enforces sub-agent session expiry and budget cap on delegated OpEx releases.
+    function releaseSubAgentOpEx(address token, address recipient, uint256 amount) external rateLimited {
+        SubAgentSession storage s = subAgentSessions[msg.sender];
+        if (!s.active || block.timestamp > s.expiry) revert Unauthorized();
+        uint256 amountUsd18 = _normalizeAmountUsd18(token, amount);
+        if (s.spent + amountUsd18 > s.maxBudget) {
+            revert OpExBudgetExceeded(amountUsd18, s.maxBudget > s.spent ? s.maxBudget - s.spent : 0);
+        }
+        s.spent += amountUsd18;
+        _releaseOpExNormalized(token, recipient, amount);
+    }
+
+    function _releaseOpExNormalized(address token, address recipient, uint256 amount) internal {
         if (kernelState == KernelState.INSOLVENT) revert KernelNotActive(kernelState);
         if (recipient == address(0)) revert ZeroAddress();
         checkGasRunway();
@@ -446,13 +484,16 @@ contract PrincipalRiskKernel {
             opExWindowStart = block.timestamp;
             opExSpentInWindow = 0;
         }
-        uint256 remaining = riskParams.opExDailyBudget - opExSpentInWindow;
-        if (amount > remaining) revert OpExBudgetExceeded(amount, remaining);
+        uint256 amountUsd18 = _normalizeAmountUsd18(token, amount);
+        uint256 remaining = riskParams.opExDailyBudget > opExSpentInWindow
+            ? riskParams.opExDailyBudget - opExSpentInWindow
+            : 0;
+        if (amountUsd18 > remaining) revert OpExBudgetExceeded(amountUsd18, remaining);
 
         uint256 freeBal = _freeTokenBalance(token);
         if (amount > freeBal) revert InsufficientFreeBalance(freeBal, amount);
 
-        opExSpentInWindow += amount;
+        opExSpentInWindow += amountUsd18;
         if (!IERC8056StockToken(token).transfer(recipient, amount)) revert TransferFailed();
         emit OpExReleased(token, recipient, amount);
     }

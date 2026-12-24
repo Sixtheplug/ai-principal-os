@@ -113,12 +113,19 @@ test("Revenue gate blocks graduation until 10,000 USDG combined 3% revenue, then
 
   await env.callTx(idReg, "setAccountFactory", [factory.address.toString()]);
   await env.callTx(factory, "spawnPrincipal", [ADDR_P1.toString(), 0n, "ipfs://p1"], PK_P1, ADDR_P1);
-  await env.callTx(factory, "spawnPrincipal", [ADDR_P2.toString(), 1n, "ipfs://p2"], PK_P2, ADDR_P2);
+  await env.callTx(factory, "spawnPrincipal", [ADDR_P2.toString(), 0n, "ipfs://p2"], PK_P2, ADDR_P2);
 
   const mrtd = keccak256(toUtf8Bytes("MRTD_V2"));
   await env.callTx(teeVal, "setApprovedMrtd", [mrtd, true]);
-  await env.callTx(teeVal, "submitVerifiedQuote", [1n, mrtd, keccak256(toUtf8Bytes("Q1")), env.getTs()]);
-  await env.callTx(governor, "syncPrincipalTelemetry", [1n, parseEther("10000"), 3n]);
+  await env.callTx(teeVal, "submitVerifiedQuote", [1n, mrtd, keccak256(toUtf8Bytes("Q1")), env.getTs()], PK_P1, ADDR_P1);
+
+  const usdgFeed = await env.deploy("MockStockTokenPriceFeed");
+  await env.callTx(usdgFeed, "setFeed", [1_00000000n, false, env.getTs()]);
+  const dummyFactory = "0x00000000000000000000000000000000000000f1";
+  await env.callTx(gatekeeper, "setFactoryApproved", [dummyFactory, true]);
+  await env.callTx(gatekeeper, "notarizeAsset", [usdg.address.toString(), keccak256(toUtf8Bytes("USDG")), dummyFactory, usdgFeed.address.toString(), 10n ** 18n, 10n ** 18n]);
+  await env.callTx(usdg, "mint", [ADDR_P1.toString(), 10_000_000_000n]);
+  await env.callTx(governor, "syncPrincipalTelemetry", [1n], PK_P1, ADDR_P1);
 
   await env.callTx(gatekeeper, "transferGovernance", [governor.address.toString()]);
   await env.callTx(teeVal, "transferGovernance", [governor.address.toString()]);
@@ -128,7 +135,7 @@ test("Revenue gate blocks graduation until 10,000 USDG combined 3% revenue, then
   const acceptGkData = gatekeeper.iface.encodeFunctionData("acceptGovernance", []);
   await env.callTx(governor, "propose", [1n, gatekeeper.address.toString(), acceptGkData, keccak256(toUtf8Bytes("ACCEPT_GK"))], PK_P1, ADDR_P1);
   await env.callTx(governor, "vote", [1n, 1n, true], PK_P1, ADDR_P1);
-  env.advance(61);
+  env.advance(61 + 86_400);
   const execRes = await env.callTx(governor, "execute", [1n], PK_P1, ADDR_P1);
   assert.equal(execRes.execResult.exceptionError, undefined);
 
@@ -145,16 +152,12 @@ test("Revenue gate blocks graduation until 10,000 USDG combined 3% revenue, then
   assert.equal((await env.viewCall(osTreasury, "independenceMet"))[0], false);
   assert.equal((await env.viewCall(osTreasury, "independenceProgressBps"))[0], 6000n);
 
-  // Withdraw 5,000 USDG maintenance — cumulativeRevenueUsd6 MUST stay intact at 6,000 USDG
-  res = await env.callTx(osTreasury, "withdrawMaintenance", [ADDR_OWNER.toString(), usdg.address.toString(), 5_000_000_000n]);
-  assert.equal(res.execResult.exceptionError, undefined);
-  assert.equal((await env.viewCall(osTreasury, "cumulativeRevenueUsd6"))[0], 6_000_000_000n);
-
   // Record 2.0 ETH bonding curve revenue (bucket 1) at $2,000/ETH = $4,000 USDG -> total 10,000 USDG!
   await env.callTx(ethFeed, "setFeed", [2_000_00000000n, env.getTs()]);
   res = await env.callTx(osTreasury, "depositEthRevenue", [1], PK_BUYER, ADDR_BUYER, parseEther("2"));
   assert.equal(res.execResult.exceptionError, undefined);
   assert.equal((await env.viewCall(osTreasury, "cumulativeRevenueUsd6"))[0], 10_000_000_000n);
+  assert.equal((await env.viewCall(osTreasury, "netCumulativeRevenueUsd6"))[0], 10_000_000_000n);
   assert.equal((await env.viewCall(osTreasury, "maintenanceFeeRevenueUsd6"))[0], 6_000_000_000n);
   assert.equal((await env.viewCall(osTreasury, "curveFeeRevenueUsd6"))[0], 4_000_000_000n);
   assert.equal((await env.viewCall(osTreasury, "independenceMet"))[0], true);

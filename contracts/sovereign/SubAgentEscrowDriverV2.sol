@@ -21,15 +21,18 @@ interface IIdentityEscrowV2 {
         returns (address sovereignAccount, string memory agentUri, uint64 registeredAt, bool active);
 }
 
-/// @title SubAgentEscrowDriverV2 (PIP-01)
-/// @notice Trustless agent-to-agent deliverable escrow with challenge windows,
-///         anti-griefing dispute bonds, verifier arbitration, and atomic
-///         ceiling-rounded 300 bps OSTreasuryRouter maintenance fee routing.
-///         Zero human admin keys.
+/// @title SubAgentEscrowDriverV2 (PIP-01, v3.0.0 P1 hardened)
+/// @notice Trustless agent-to-agent deliverable escrow supporting Stage 0 workers (agentId == 0),
+///         delivery deadlines, dispute timeouts, independent verifier enforcement, minimum challenge
+///         window, anti-griefing dispute bonds, and atomic ceiling-rounded 300 bps OSTreasuryRouter
+///         maintenance fee routing. No payable receive() so native ETH can never be trapped.
 contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
     uint256 public constant MAINTENANCE_FEE_BPS = 300;
     uint256 public constant BPS_DENOM = 10_000;
     uint8 public constant BUCKET_MAINTENANCE_3PCT = 0;
+    uint64 public constant MIN_CHALLENGE_WINDOW = 1 hours;
+    uint64 public constant DEFAULT_DELIVERY_DEADLINE_SEC = 7 days;
+    uint64 public constant DEFAULT_DISPUTE_TIMEOUT_SEC = 3 days;
 
     enum EscrowStatus {
         NONE,
@@ -53,6 +56,9 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
         bytes32 reasonHash;
         uint64 challengeWindowSec;
         uint64 submittedAt;
+        uint64 deliveryDeadline;
+        uint64 disputedAt;
+        uint64 disputeTimeoutSec;
         EscrowStatus status;
     }
 
@@ -68,6 +74,8 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
 
     mapping(uint256 => Escrow) public escrows;
 
+    event EscrowCancelled(uint256 indexed escrowId, address indexed payer, uint256 refundUsdg6);
+
     error ZeroAddress();
     error ZeroAmount();
     error Reentrancy();
@@ -76,8 +84,12 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
     error InvalidStatus(EscrowStatus current, EscrowStatus expected);
     error InactiveAgent(uint256 agentId);
     error UnauthorizedCaller();
+    error ChallengeWindowTooShort(uint64 supplied, uint64 minRequired);
     error ChallengeWindowActive(uint64 endsAt);
     error ChallengeWindowExpired(uint64 endsAt);
+    error DeliveryDeadlineNotPassed(uint64 deadline);
+    error DisputeTimeoutNotPassed(uint64 readyAt);
+    error InvalidVerifier();
 
     modifier nonReentrant() {
         if (_locked) revert Reentrancy();
@@ -107,8 +119,6 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
         disputeBondUsdg6 = disputeBondUsdg6_;
     }
 
-    receive() external payable {}
-
     function computeCeilFee(uint256 amount) public pure returns (uint256) {
         if (amount == 0) return 0;
         return (amount * MAINTENANCE_FEE_BPS + (BPS_DENOM - 1)) / BPS_DENOM;
@@ -121,15 +131,74 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
         uint64 challengeWindowSec,
         uint256 verifierAgentId
     ) external override nonReentrant returns (uint256 escrowId) {
-        if (amountUsdg6 == 0) revert ZeroAmount();
         (address subAgent,,, bool subActive) = identityRegistry.principals(subAgentId);
         if (!subActive || subAgent == address(0)) revert InactiveAgent(subAgentId);
+        return _createEscrow(
+            subAgentId,
+            subAgent,
+            amountUsdg6,
+            specHash,
+            challengeWindowSec,
+            verifierAgentId,
+            uint64(block.timestamp) + DEFAULT_DELIVERY_DEADLINE_SEC,
+            DEFAULT_DISPUTE_TIMEOUT_SEC
+        );
+    }
+
+    /// @notice Stage 0 compatible escrow creation allowing unspawned workers (subAgentId == 0) with explicit deadlines.
+    function createEscrowStage0(
+        address subAgentAddr,
+        uint256 subAgentId,
+        uint256 amountUsdg6,
+        bytes32 specHash,
+        uint64 challengeWindowSec,
+        uint256 verifierAgentId,
+        uint64 deliveryDeadline,
+        uint64 disputeTimeoutSec
+    ) external nonReentrant returns (uint256 escrowId) {
+        if (subAgentAddr == address(0)) revert ZeroAddress();
+        if (subAgentId != 0) {
+            (address reg,,, bool subActive) = identityRegistry.principals(subAgentId);
+            if (!subActive || reg != subAgentAddr) revert InactiveAgent(subAgentId);
+        }
+        return _createEscrow(
+            subAgentId,
+            subAgentAddr,
+            amountUsdg6,
+            specHash,
+            challengeWindowSec,
+            verifierAgentId,
+            deliveryDeadline,
+            disputeTimeoutSec
+        );
+    }
+
+    function _createEscrow(
+        uint256 subAgentId,
+        address subAgent,
+        uint256 amountUsdg6,
+        bytes32 specHash,
+        uint64 challengeWindowSec,
+        uint256 verifierAgentId,
+        uint64 deliveryDeadline,
+        uint64 disputeTimeoutSec
+    ) internal returns (uint256 escrowId) {
+        if (amountUsdg6 == 0) revert ZeroAmount();
+        if (challengeWindowSec < MIN_CHALLENGE_WINDOW) {
+            revert ChallengeWindowTooShort(challengeWindowSec, MIN_CHALLENGE_WINDOW);
+        }
+        if (deliveryDeadline <= block.timestamp) {
+            revert DeliveryDeadlineNotPassed(deliveryDeadline);
+        }
 
         address verifier = governor;
         if (verifierAgentId != 0) {
             (address vAddr,,, bool vActive) = identityRegistry.principals(verifierAgentId);
             if (!vActive || vAddr == address(0)) revert InactiveAgent(verifierAgentId);
             verifier = vAddr;
+        }
+        if (verifier == address(0) || verifier == msg.sender || verifier == subAgent) {
+            revert InvalidVerifier();
         }
 
         if (!usdg.transferFrom(msg.sender, address(this), amountUsdg6)) revert TransferFailed();
@@ -148,6 +217,9 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
             reasonHash: bytes32(0),
             challengeWindowSec: challengeWindowSec,
             submittedAt: 0,
+            deliveryDeadline: deliveryDeadline,
+            disputedAt: 0,
+            disputeTimeoutSec: disputeTimeoutSec == 0 ? DEFAULT_DISPUTE_TIMEOUT_SEC : disputeTimeoutSec,
             status: EscrowStatus.FUNDED
         });
 
@@ -178,6 +250,19 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
         emit DeliverableSubmitted(escrowId, outputHash, artifactUri);
     }
 
+    /// @notice Allows payer to cancel and refund if subAgent fails to deliver before deliveryDeadline.
+    function cancelExpiredDelivery(uint256 escrowId) external nonReentrant {
+        Escrow storage e = escrows[escrowId];
+        if (e.status == EscrowStatus.NONE) revert UnknownEscrow(escrowId);
+        if (e.status != EscrowStatus.FUNDED) revert InvalidStatus(e.status, EscrowStatus.FUNDED);
+        if (msg.sender != e.payer) revert UnauthorizedCaller();
+        if (block.timestamp <= e.deliveryDeadline) revert DeliveryDeadlineNotPassed(e.deliveryDeadline);
+
+        e.status = EscrowStatus.REFUNDED;
+        if (!usdg.transfer(e.payer, e.amountUsdg6)) revert TransferFailed();
+        emit EscrowCancelled(escrowId, e.payer, e.amountUsdg6);
+    }
+
     function settleEscrow(uint256 escrowId) external override nonReentrant {
         Escrow storage e = escrows[escrowId];
         if (e.status == EscrowStatus.NONE) revert UnknownEscrow(escrowId);
@@ -205,6 +290,7 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
             e.disputeBondUsdg6 = disputeBondUsdg6;
         }
         e.reasonHash = reasonHash;
+        e.disputedAt = uint64(block.timestamp);
         e.status = EscrowStatus.DISPUTED;
         emit DeliverableDisputed(escrowId, reasonHash);
     }
@@ -227,6 +313,21 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
             if (!usdg.transfer(e.payer, gross)) revert TransferFailed();
         }
         emit DisputeResolved(escrowId, releaseToSubAgent);
+    }
+
+    /// @notice Deterministic timeout resolution if the designated verifier vanishes past disputeTimeoutSec.
+    function resolveTimedOutDispute(uint256 escrowId) external nonReentrant {
+        Escrow storage e = escrows[escrowId];
+        if (e.status == EscrowStatus.NONE) revert UnknownEscrow(escrowId);
+        if (e.status != EscrowStatus.DISPUTED) revert InvalidStatus(e.status, EscrowStatus.DISPUTED);
+        uint64 readyAt = e.disputedAt + e.disputeTimeoutSec;
+        if (block.timestamp < readyAt) revert DisputeTimeoutNotPassed(readyAt);
+
+        uint256 gross = e.amountUsdg6 + e.disputeBondUsdg6;
+        e.disputeBondUsdg6 = 0;
+        e.status = EscrowStatus.REFUNDED;
+        if (!usdg.transfer(e.payer, gross)) revert TransferFailed();
+        emit DisputeResolved(escrowId, false);
     }
 
     function _remitFeeAndPay(address recipient, uint256 grossAmount)
