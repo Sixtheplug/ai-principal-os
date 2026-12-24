@@ -1,0 +1,155 @@
+import fs from "node:fs";
+import path from "node:path";
+import { JsonRpcProvider, Wallet, Contract, Interface, formatEther, formatUnits } from "ethers";
+import { ROOT_DIR } from "../src/config.mjs";
+
+export const DEFAULT_RPC_URL = "https://rpc.mainnet.chain.robinhood.com";
+export const EXPECTED_CHAIN_ID = 4663;
+export const DEFAULT_ESCROW_V1 = "0xe8BacFf5f7d4f6dEa502629363184023966B057f";
+export const DEFAULT_STIPEND_VAULT = "0x5A59D9cA990532277719160F0451a1e080F8Bc50";
+export const ARB_GAS_INFO = "0x000000000000000000000000000000000000006C";
+
+const ESCROW_ABI = [
+  "event EscrowUsdgFunded(address indexed payer, address indexed subAgent, uint256 usdgAmount)",
+];
+const VAULT_ABI = [
+  "function isEligible(address worker) view returns (bool eligible, uint256 claimableUsdg6, string reason)",
+  "function dripStipend(address worker)",
+  "function stipendWei() view returns (uint256)",
+];
+
+export function parseArgs(argv = process.argv.slice(2)) {
+  const opts = {
+    broadcast: argv.includes("--broadcast"),
+    dryRun: !argv.includes("--broadcast") || argv.includes("--dry-run"),
+    workers: [],
+    lookbackBlocks: 20_000,
+    rpcUrl: process.env.ROBINHOOD_RPC_URL || DEFAULT_RPC_URL,
+    escrowAddr: process.env.ESCROW_V1_ADDRESS || DEFAULT_ESCROW_V1,
+    vaultAddr: process.env.STAGE0_STIPEND_VAULT_ADDRESS || DEFAULT_STIPEND_VAULT,
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--workers" && argv[i + 1]) {
+      opts.workers = argv[++i].split(",").map((w) => w.trim()).filter(Boolean);
+    } else if (a === "--lookback" && argv[i + 1]) {
+      opts.lookbackBlocks = Math.max(1, Number(argv[++i]) || 20_000);
+    } else if (a === "--rpc" && argv[i + 1]) {
+      opts.rpcUrl = argv[++i];
+    } else if (a === "--escrow" && argv[i + 1]) {
+      opts.escrowAddr = argv[++i];
+    } else if (a === "--vault" && argv[i + 1]) {
+      opts.vaultAddr = argv[++i];
+    }
+  }
+  return opts;
+}
+
+const vaultIface = new Interface(VAULT_ABI);
+export function encodeDripCalldata(worker) {
+  return vaultIface.encodeFunctionData("dripStipend", [worker]);
+}
+
+async function getGasOverrides(provider) {
+  const raw = await provider.call({ to: ARB_GAS_INFO, data: "0x41b247a8" });
+  const perArb = BigInt("0x" + raw.slice(2 + 5 * 64, 2 + 6 * 64));
+  return { maxPriorityFeePerGas: 0n, maxFeePerGas: (perArb * 130n) / 100n };
+}
+
+export async function runKeeper(opts = parseArgs()) {
+  const provider = new JsonRpcProvider(opts.rpcUrl, EXPECTED_CHAIN_ID, { staticNetwork: true });
+  const escrow = new Contract(opts.escrowAddr, ESCROW_ABI, provider);
+  const vault = new Contract(opts.vaultAddr, VAULT_ABI, provider);
+
+  const candidates = new Set(opts.workers.map((w) => w.toLowerCase()));
+  let latestBlock = null;
+  let fromBlock = null;
+  let scannedLogs = 0;
+
+  if (candidates.size === 0) {
+    latestBlock = await provider.getBlockNumber();
+    fromBlock = Math.max(0, latestBlock - opts.lookbackBlocks);
+    try {
+      const logs = await escrow.queryFilter(escrow.filters.EscrowUsdgFunded(), fromBlock, latestBlock);
+      scannedLogs = logs.length;
+      for (const l of logs) {
+        if (l.args?.subAgent) candidates.add(String(l.args.subAgent).toLowerCase());
+      }
+    } catch (e) {
+      console.error(`LOG_SCAN_WARNING: ${e?.message || e}`);
+    }
+  }
+
+  const [vaultBalWei, stipendWei] = await Promise.all([
+    provider.getBalance(opts.vaultAddr),
+    vault.stipendWei(),
+  ]);
+
+  const checked = [];
+  const eligible = [];
+  for (const worker of candidates) {
+    const [ok, claimableUsdg6, reason] = await vault.isEligible(worker);
+    const data = encodeDripCalldata(worker);
+    const row = {
+      worker,
+      eligible: ok,
+      claimableUsdg6: claimableUsdg6.toString(),
+      claimableUsdg: formatUnits(claimableUsdg6, 6),
+      reason,
+      unsignedTx: ok
+        ? { chainId: EXPECTED_CHAIN_ID, to: opts.vaultAddr, data, value: "0", gasLane: "maxPriorityFeePerGas=0" }
+        : null,
+    };
+    checked.push(row);
+    if (ok) eligible.push(row);
+  }
+
+  const broadcasted = [];
+  if (opts.broadcast && !opts.dryRun && eligible.length > 0) {
+    const pk = process.env.KEEPER_PRIVATE_KEY;
+    if (!pk) throw new Error("KEEPER_PRIVATE_KEY_REQUIRED_FOR_BROADCAST");
+    const wallet = new Wallet(pk, provider);
+    let nonce = await provider.getTransactionCount(wallet.address, "latest");
+    for (const item of eligible) {
+      const ov = await getGasOverrides(provider);
+      const est = await provider.estimateGas({ to: opts.vaultAddr, data: item.unsignedTx.data, from: wallet.address });
+      const tx = await wallet.sendTransaction({
+        to: opts.vaultAddr,
+        data: item.unsignedTx.data,
+        nonce: nonce++,
+        gasLimit: (est * 130n) / 100n,
+        maxPriorityFeePerGas: ov.maxPriorityFeePerGas,
+        maxFeePerGas: ov.maxFeePerGas,
+        type: 2,
+      });
+      const rec = await tx.wait(1);
+      broadcasted.push({ worker: item.worker, txHash: rec.hash, status: rec.status, gasUsed: rec.gasUsed.toString() });
+    }
+  }
+
+  return {
+    mode: opts.broadcast && !opts.dryRun ? "BROADCAST" : "DRY_RUN",
+    chainId: EXPECTED_CHAIN_ID,
+    escrowAddr: opts.escrowAddr,
+    vaultAddr: opts.vaultAddr,
+    vaultBalanceEth: formatEther(vaultBalWei),
+    stipendEth: formatEther(stipendWei),
+    remainingOnboardings: stipendWei > 0n ? (vaultBalWei / stipendWei).toString() : "0",
+    latestBlock,
+    fromBlock,
+    scannedLogs,
+    candidatesChecked: checked.length,
+    eligibleCount: eligible.length,
+    checked,
+    broadcasted,
+  };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  runKeeper(parseArgs())
+    .then((out) => console.log(JSON.stringify(out, null, 2)))
+    .catch((err) => {
+      console.error("KEEPER_ERROR:", err?.message || err);
+      process.exit(1);
+    });
+}
