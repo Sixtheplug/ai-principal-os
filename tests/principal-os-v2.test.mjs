@@ -232,7 +232,8 @@ test("LighterHedgeDriver enforces USDG assetIndex=3 and applies staleness haircu
 test("ERC-8004 registries, TEEAttestationValidator, and SubAgentEscrowDriver pull-over-push", async () => {
   const env = await setupEnv();
   const idReg = await env.deploy("ERC8004IdentityRegistry", [ADDR_OWNER.toString()]);
-  const repReg = await env.deploy("ERC8004ReputationRegistry", [idReg.address.toString()]);
+  const zero = "0x0000000000000000000000000000000000000000";
+  const repReg = await env.deploy("ERC8004ReputationRegistry", [idReg.address.toString(), zero, zero, zero]);
   const teeVal = await env.deploy("TEEAttestationValidator", [
     ADDR_OWNER.toString(),
     idReg.address.toString(),

@@ -100,7 +100,8 @@ async function setupEnv() {
     const stock = await deploy("MockERC8056StockToken", ["mNVDA"]);
     const gatekeeper = await deploy("NotarizedRegistry", [ADDR_OWNER.toString()]);
     const idReg = await deploy("ERC8004IdentityRegistry", [ADDR_OWNER.toString()]);
-    const repReg = await deploy("ERC8004ReputationRegistry", [idReg.address.toString()]);
+    const zero = "0x0000000000000000000000000000000000000000";
+    const repReg = await deploy("ERC8004ReputationRegistry", [idReg.address.toString(), zero, zero, zero]);
     const valReg = await deploy("ERC8004ValidationRegistry", [ADDR_OWNER.toString()]);
     const tee = await deploy("TEEAttestationValidator", [ADDR_OWNER.toString(), idReg.address.toString(), 3600]);
     const factory = await deploy("PrincipalAccountFactory", [idReg.address.toString()]);

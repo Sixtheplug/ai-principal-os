@@ -63,7 +63,7 @@ test("ORDER-0004 #24/#25: Kernel template locked against initializeClone() hijac
 
 test("ORDER-0004 #23/#42: ReputationRegistry fails closed when unconfigured & EscrowV2 exposes isSettledProof", () => {
   const repSrc = fs.readFileSync(path.join(ROOT_DIR, "contracts/erc8004/ERC8004Registries.sol"), "utf8");
-  assert.match(repSrc, /if \(escrowDriver == address\(0\) && escrowDriverV2 == address\(0\)\) \{\s*return false;/);
+  assert.match(repSrc, /if \(escrowDriver == address\(0\) && escrowDriverV2 == address\(0\)(?: && x402ProofDriver == address\(0\))?\) \{\s*return false;/);
 
   const escArt = loadArt("SubAgentEscrowDriverV2");
   const escIface = new Interface(escArt.abi);

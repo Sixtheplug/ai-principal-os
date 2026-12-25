@@ -190,7 +190,11 @@ test("Phase 5: self-spawning lineage, Sybil immunity, Custody Firewall, and irre
   await env.callTx(osTreasury, "transferGovernance", [governor.address.toString()]);
   await env.callTx(idReg, "transferOwnership", [governor.address.toString()]);
 
-  // Now graduate: accepts pending TEE & OSTreasury handovers, asserts all governances, burns bootstrapGuardian to ZeroAddress!
+  // Now graduate: configure non-zero targets, accepts pending TEE & OSTreasury handovers, asserts all governances, burns bootstrapGuardian to ZeroAddress!
+  await env.callTx(governor, "setGraduationTargets", [
+    `0x${"0".repeat(38)}a1`,
+    `0x${"0".repeat(38)}a2`,
+  ]);
   res = await env.callTx(governor, "graduateToFullSovereignty", []);
   assert.equal(res.execResult.exceptionError, undefined);
   assert.equal((await env.viewCall(governor, "sovereigntyGraduated"))[0], true);

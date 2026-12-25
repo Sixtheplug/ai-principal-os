@@ -314,12 +314,14 @@ export function syncAll({
     if (osTestCount > 0) {
       txt = txt
         .replace(/\b\d+\/\d+ OS Tests\b/g, `${osTestCount}/${osTestCount} OS Tests`)
-        .replace(/\b(?:43|45|59|65|67)\/(?:43|45|59|65|67) Pass\b/g, osBadge);
+        .replace(/("osTestSuite"\s*:\s*")\d+\/\d+ Pass(")/g, `$1${osBadge}$2`)
+        .replace(/(OS Test Suite:\s*`?)\d+\/\d+ Pass(`?)/g, `$1${osBadge}$2`);
     }
     if (browserTestCount > 0) {
       txt = txt
         .replace(/\b\d+\/\d+ Browser Tests\b/g, `${browserTestCount}/${browserTestCount} Browser Tests`)
-        .replace(/\b(?:39|51|56|58)\/(?:39|51|56|58) Pass\b/g, browserBadge);
+        .replace(/("browserTestSuite"\s*:\s*")\d+\/\d+ Pass(")/g, `$1${browserBadge}$2`)
+        .replace(/(Browser Test Suite:\s*`?)\d+\/\d+ Pass(`?)/g, `$1${browserBadge}$2`);
     }
     txt = txt
       .replace(/(?:18|20|21|24)\/(?:18|20|21|24) contracts/gi, `${activeCount}/${activeCount} contracts`)
@@ -371,6 +373,11 @@ function main() {
   const osRoot = DEFAULT_OS_ROOT;
   const webRoot = process.env.WEB_ROOT || path.resolve(osRoot, "..", "Autonomous-Principal-");
   const browserRoot = process.env.BROWSER_ROOT || path.resolve(osRoot, "..", "ai-principal-browser");
+  const osOnly = process.argv.includes("--os-only");
+  if (!osOnly && !fs.existsSync(webRoot)) {
+    console.error(JSON.stringify({ ok: false, error: "WEB_ROOT_MISSING", webRoot }));
+    process.exit(1);
+  }
   const verifyOnly = process.argv.includes("--verify-zero-revoked");
   if (!verifyOnly) {
     const syncRes = syncAll({ osRoot, webRoot, browserRoot });
