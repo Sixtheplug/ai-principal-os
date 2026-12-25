@@ -6,7 +6,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OS_ROOT = path.resolve(__dirname, "..");
 const WEB_ROOT = process.env.WEB_ROOT || path.resolve(OS_ROOT, "..", "Autonomous-Principal-");
 
-const DEPLOY_V31_PATH = path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-v3.1.0.json");
+const DEPLOY_V31_PATH = path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json");
 const deploy = JSON.parse(fs.readFileSync(DEPLOY_V31_PATH, "utf8"));
 const C = deploy.contracts;
 const ACTIVE_COUNT = Object.keys(C).length;

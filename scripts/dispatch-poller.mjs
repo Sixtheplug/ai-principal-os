@@ -131,9 +131,16 @@ function collectAddresses(obj, out) {
 
 export function loadCanonicalAllowlist(manifestPath = DEFAULT_MANIFEST_PATH) {
   const allowlist = new Set(EXTRA_CANONICAL_ADDRESSES.map((a) => a.toLowerCase()));
-  if (fs.existsSync(manifestPath)) {
-    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-    collectAddresses(manifest, allowlist);
+  const candidates = [
+    manifestPath,
+    path.join(ROOT_DIR, "deployments", "robinhood-mainnet-4663-v3.1.1.json"),
+    path.join(ROOT_DIR, "deployments", "robinhood-mainnet-4663-active.json"),
+  ];
+  for (const p of candidates) {
+    if (p && fs.existsSync(p)) {
+      const manifest = JSON.parse(fs.readFileSync(p, "utf8"));
+      collectAddresses(manifest, allowlist);
+    }
   }
   return allowlist;
 }

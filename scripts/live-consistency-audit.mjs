@@ -132,8 +132,8 @@ async function main() {
     if (!ok) mismatches.push({ id, severity, detail });
   };
 
-  // 1. Live sync.json vs local v3.1.0 deployment manifest
-  const deployPath = path.join(ROOT, "deployments", "robinhood-mainnet-4663-v3.1.0.json");
+  // 1. Live sync.json vs canonical active (v3.1.1-hybrid) deployment manifest
+  const deployPath = path.join(ROOT, "deployments", "robinhood-mainnet-4663-active.json");
   const localDeploy = JSON.parse(fs.readFileSync(deployPath, "utf8"));
   const canonicalTreasury = String(localDeploy.contracts.OSTreasuryRouter.address).toLowerCase();
   const activeContractCount = Object.keys(localDeploy.contracts || {}).length;
@@ -322,6 +322,40 @@ async function main() {
   } catch (err) {
     record("chain_id_4663", false, String(err.message || err), "critical");
   }
+
+  // 9. Promoted v3.1.1 drop-in addresses match active manifest in live sync.json
+  for (const name of localDeploy.promotedV311DropIns || []) {
+    const expectedAddr = String(localDeploy.contracts[name]?.address || "").toLowerCase();
+    const liveAddr = String(syncJson?.canonicalContracts4663?.[name]?.address || syncJson?.canonicalContracts4663?.[name] || "").toLowerCase();
+    record(`hybrid_dropin:${name}`, expectedAddr && liveAddr === expectedAddr, `prod=${liveAddr} expected=${expectedAddr}`, "high");
+  }
+
+  // 10. Live Chain 4663 quoteUsd18(USDG, 1e6) on active ExternalLiquidityBridgeDriver
+  try {
+    const bridgeAddr = localDeploy.contracts.ExternalLiquidityBridgeDriver.address;
+    const usdgAddr = localDeploy.externalAnchors.usdg.toLowerCase().replace(/^0x/, "").padStart(64, "0");
+    const amtHex = (1000000n).toString(16).padStart(64, "0");
+    // quoteUsd18(address,uint256) selector computed via ethers Interface? Use exact keccak selector 0x714734d7 or ethers
+    const { ethers } = await import("ethers");
+    const iface = new ethers.Interface(["function quoteUsd18(address,uint256) view returns (uint256)"]);
+    const data = iface.encodeFunctionData("quoteUsd18", [localDeploy.externalAnchors.usdg, 1000000n]);
+    const resHex = await rpcCall("eth_call", [{ to: bridgeAddr, data }, "latest"]);
+    const quote = BigInt(resHex && resHex !== "0x" ? resHex : "0x0");
+    record("bridge_quote_usd18_usdg", quote > 0n, `bridge=${bridgeAddr} quote=${quote.toString()}`, "high");
+  } catch (err) {
+    record("bridge_quote_usd18_usdg", false, String(err.message || err), "high");
+  }
+
+  // 11. /browser/llms.txt documents npm run bootstrap:principal & zero stale cross-repo scripts
+  const browserLlms = endpointTexts["/browser/llms.txt"] || "";
+  record(
+    "browser_llms_bootstrap_principal",
+    browserLlms.includes("npm run bootstrap:principal") &&
+      !browserLlms.includes("software-keystore.mjs") &&
+      !browserLlms.includes("register-enclave.mjs"),
+    `hasBootstrap=${browserLlms.includes("npm run bootstrap:principal")}`,
+    "medium"
+  );
 
   const passCount = checks.filter((c) => c.ok).length;
   const failCount = mismatches.length;
