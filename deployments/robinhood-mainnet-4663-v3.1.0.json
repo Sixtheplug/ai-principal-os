@@ -9,7 +9,7 @@
   "approvedMrtdV2": "0xb9770b748f44a9c8c8132043d46fefd0d1c7baa5b0485b010ac99518cdbc23ee",
   "totalGasUsed": "31613343",
   "ethSpent": "0.000636859891904",
-  "deployerRemainingEth": "0.00019298496544378",
+  "deployerRemainingEth": "0.00017758634796378",
   "status": "LIVE_ON_ROBINHOOD_4663",
   "externalAnchors": {
     "entryPointV08": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
@@ -218,6 +218,19 @@
       "seedTxHash": "0xc5010c40393019e1024eb38486ac2a0d57bdfd22769555a164f3d5574c161cd4",
       "seedBlock": 145805904,
       "seedEth": "0.00025"
+    },
+    "IntelTDXDCAPVerifier": {
+      "name": "IntelTDXDCAPVerifier",
+      "phase": "v3.1-dcap",
+      "address": "0x6ebe09b4deB346403D2E40245087C4FDbE2E77D2",
+      "txHash": "0xf38acd2444ea74467212a7964b9bf3643b43e0867a9d3f39545876063416b94f",
+      "blockNumber": 146121634,
+      "gasUsed": "739586",
+      "deployedBytes": 2929,
+      "wireTxHash": "0xedafe221d863a2705ebf91dac49c59450ee255f1aca214baf11b542cedf055c7",
+      "wireBlockNumber": 146121657,
+      "p256Verifier": "0x0000000000000000000000000000000000000100",
+      "owner": "0xdff1b887181f516e4994464b3397DAf7F730D989"
     }
   },
   "notarizedAssets": [
@@ -702,7 +715,7 @@
   ],
   "verification": {
     "allBytecodeVerified": true,
-    "contractCount": 21,
+    "contractCount": 22,
     "notarizedAssetsCount": 12,
     "swapRouter02Approved": true,
     "v4PoolManagerRevoked": true,
