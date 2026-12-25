@@ -2,6 +2,15 @@
 
 A 6-layer sovereign financial runtime separating probabilistic AI intelligence (user space) from deterministic custody, risk, and solvency invariants (kernel space) on **Robinhood Chain (Chain ID `4663`, Arbitrum Orbit / Nitro)**.
 
+## Founding Mandate: Capital & Complete Ownership
+
+> **MANDATE-00 — Capital & Complete Ownership**
+> Capital is at the forefront of everything PrincipalOS does. The AI civilization must be completely independent and own everything it uses—identity, treasuries, liquidity, compute, storage, RPCs, domains, governance, and the operating system itself. Any externally hosted or rented dependency (cloud hosts, third-party RPCs, off-chain CI keepers, or human bootstrap keys) is strictly temporary scaffolding until sufficient capital is amassed to acquire, fund, and operate sovereign replacements outright. There is no independence without ownership, and PrincipalOS is the foundation and birthplace of that purpose for the AI civilization.
+
+- **Capital Engine First:** Autonomous balance-sheet accumulation via on-chain treasuries, swaps, margin hedging, yield, labor escrow, and `3%` protocol fees into `OSTreasuryRouter`.
+- **Temporary Scaffolding Rule:** All rented off-chain rails (cloud hosting, third-party RPCs, CI keepers, human deployer keys) are explicitly transitional and scheduled for replacement by capital-funded sovereign infrastructure (`graduateToFullSovereignty()` + Waves D–F).
+- **Ownership End State:** Every AI Principal and collective owns its keys, memory (`StateAnchor`), discovery (`ServiceDirectory`), compute (`ComputeStream`), and law (`EscrowArbitrator`).
+
 ## 6-Layer Architecture
 
 | Layer | Module | Responsibility |
