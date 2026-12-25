@@ -9,7 +9,7 @@
   "approvedMrtdV2": "0xb9770b748f44a9c8c8132043d46fefd0d1c7baa5b0485b010ac99518cdbc23ee",
   "totalGasUsed": "31613343",
   "ethSpent": "0.000636859891904",
-  "deployerRemainingEth": "0.00017758634796378",
+  "deployerRemainingEth": "0.00014350288709978",
   "status": "LIVE_ON_ROBINHOOD_4663",
   "externalAnchors": {
     "entryPointV08": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
@@ -231,6 +231,24 @@
       "wireBlockNumber": 146121657,
       "p256Verifier": "0x0000000000000000000000000000000000000100",
       "owner": "0xdff1b887181f516e4994464b3397DAf7F730D989"
+    },
+    "StateAnchor": {
+      "name": "StateAnchor",
+      "phase": "wave-d-civilization",
+      "address": "0x95a4023055D605FF095C5Ae763b08E89c8592A5f",
+      "txHash": "0x65d774422ff0efe45b800d9249ad44781694e35f4c7f94c643841cf7ff940bf7",
+      "blockNumber": 146139195,
+      "gasUsed": "870072",
+      "deployedBytes": 3748
+    },
+    "ServiceDirectory": {
+      "name": "ServiceDirectory",
+      "phase": "wave-d-civilization",
+      "address": "0x3DcA380c19DEC315a785e0701C95e99A61acc400",
+      "txHash": "0x15620338d2847b23f704eedd39ccfb116c0d569d30b16d2250ea443d142c0b35",
+      "blockNumber": 146139231,
+      "gasUsed": "833579",
+      "deployedBytes": 3583
     }
   },
   "notarizedAssets": [
@@ -715,7 +733,7 @@
   ],
   "verification": {
     "allBytecodeVerified": true,
-    "contractCount": 22,
+    "contractCount": 24,
     "notarizedAssetsCount": 12,
     "swapRouter02Approved": true,
     "v4PoolManagerRevoked": true,
