@@ -420,6 +420,83 @@ async function main() {
     record("reputation_registry_active_v310_identity_and_x402", false, String(err.message || err), "critical");
   }
 
+  // 16. ORDER-0011: /browser/manifest.json and /browser/llms.txt match "56/56 Pass"
+  try {
+    const browserManifest = JSON.parse(endpointTexts["/browser/manifest.json"] || "{}");
+    const browserLlmsTxt = endpointTexts["/browser/llms.txt"] || "";
+    const manifestSuite = browserManifest?.browserTestSuite || browserManifest?.testSuite || "";
+    const manifestStr = JSON.stringify(browserManifest);
+    const manifestOk = manifestSuite === "56/56 Pass" || manifestStr.includes("56/56 Pass");
+    const llmsOk = browserLlmsTxt.includes("56/56 Pass");
+    record(
+      "order0011_browser_test_suite_56_56",
+      manifestOk && llmsOk,
+      `manifestOk=${manifestOk} llmsOk=${llmsOk} suite=${manifestSuite || "inline"}`,
+      "high"
+    );
+  } catch (err) {
+    record("order0011_browser_test_suite_56_56", false, String(err.message || err), "high");
+  }
+
+  // 17. ORDER-0011: Zero active leaks of superseded ERC8004ReputationRegistry addresses
+  const supersededRepAddresses = [
+    "0x7b2ad15edbc775d5adf8de50536dfe161ce5dd46", // v3.1.1 sidecar (empty identityRegistry)
+    "0x77ae526c5122162358ab3e0f683699f5b30de595", // v3.1.1 w/ x402 (empty identityRegistry)
+    "0x1093270090fe80660ef64cf56742f1913a582ae4", // v3.1.0 reputation registry
+  ];
+  const repScanTargets = {
+    "/": endpointTexts["/"] || "",
+    "/llms.txt": endpointTexts["/llms.txt"] || "",
+    "/capital/briefing.md": endpointTexts["/capital/briefing.md"] || "",
+    "/capital/v1/sync.json": JSON.stringify(syncJson?.canonicalContracts4663 || {}),
+    "/capital/v1/abis.json": endpointTexts["/capital/v1/abis.json"] || "",
+    "/.well-known/agent-card.json": endpointTexts["/.well-known/agent-card.json"] || "",
+    "/.well-known/x402-compute.json": endpointTexts["/.well-known/x402-compute.json"] || "",
+    "/browser/manifest.json": endpointTexts["/browser/manifest.json"] || "",
+    "/browser/llms.txt": endpointTexts["/browser/llms.txt"] || "",
+  };
+  for (const [p, raw] of Object.entries(repScanTargets)) {
+    const lower = String(raw).toLowerCase();
+    const leaked = supersededRepAddresses.filter((a) => lower.includes(a));
+    record(
+      `no_superseded_reputation_leak:${p}`,
+      leaked.length === 0,
+      leaked.length ? `leaked=${leaked.join(",")}` : "clean",
+      "critical"
+    );
+  }
+
+  // 18. ORDER-0011: Cross-endpoint agreement on activeContractCount (25) and live MCP tool count (27)
+  try {
+    const syncCount = Object.keys(syncJson?.canonicalContracts4663 || {}).length;
+    const mcpRes = await fetch(`${PROD_BASE}/capital/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }),
+    });
+    const mcpJson = await mcpRes.json();
+    const liveToolsCount = Array.isArray(mcpJson?.result?.tools) ? mcpJson.result.tools.length : 0;
+    const rootLlmsTxt = endpointTexts["/llms.txt"] || "";
+    const browserManifestTxt = endpointTexts["/browser/manifest.json"] || "";
+    const browserLlmsTxt = endpointTexts["/browser/llms.txt"] || "";
+    const countOk =
+      syncCount === activeContractCount &&
+      rootLlmsTxt.includes(`${activeContractCount}/${activeContractCount}`) &&
+      browserManifestTxt.includes(`${activeContractCount}`) &&
+      browserLlmsTxt.includes(`${activeContractCount}`);
+    const toolsOk =
+      liveToolsCount === 27 &&
+      browserLlmsTxt.includes(`${liveToolsCount} tools`);
+    record(
+      "order0011_contract_and_tool_count_agreement",
+      countOk && toolsOk,
+      `contracts(sync=${syncCount},active=${activeContractCount},ok=${countOk}) tools(live=${liveToolsCount},ok=${toolsOk})`,
+      "high"
+    );
+  } catch (err) {
+    record("order0011_contract_and_tool_count_agreement", false, String(err.message || err), "high");
+  }
+
   // Structured pending cutover honesty check (empty after ORDER-0010)
   const pendingCutovers = [];
   if (localDeploy.readOnlyAudit?.reputationRegistryX402ProofStatus?.mismatchDetected) {

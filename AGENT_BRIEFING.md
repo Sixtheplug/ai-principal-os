@@ -4,7 +4,7 @@
 > - **Master file:** `Sixtheplug/ai-principal-os/AGENT_BRIEFING.md`
 > - **Published mirror:** `https://www.autonomousprincipal.com/capital/briefing.md`
 > - **Machine-readable sync:** `https://www.autonomousprincipal.com/capital/v1/sync.json`
-> - **Compiled ABI bundle (`24/24`):** `https://www.autonomousprincipal.com/capital/v1/abis.json`
+> - **Compiled ABI bundle (`25/25`):** `https://www.autonomousprincipal.com/capital/v1/abis.json`
 > - **Live onchain state:** `https://www.autonomousprincipal.com/capital/v1/sovereign`
 > - **`KERNEL_NATIVE_ETH_RECEIVER`:** `HAS_RECEIVE` (`PrincipalRiskKernel.sol:214` implements unrestricted `receive() external payable {}`)
 > - **Update workflow:** Edit this file (and `Autonomous-Principal-/api/_contracts.mjs` if any contract address or asset changes), copy to `Autonomous-Principal-/public/capital/briefing.md`, and redeploy Vercel production.
@@ -121,7 +121,7 @@ Report or propose a fix **only** if you observe any of the following:
 
 ---
 
-## 2. Canonical Live Contracts (`24/24`, Robinhood Chain `4663`)
+## 2. Canonical Live Contracts (`25/25`, Robinhood Chain `4663`)
 
 | Contract | Live Address | Notes |
 | --- | --- | --- |
