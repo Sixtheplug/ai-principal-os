@@ -15,7 +15,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OS_ROOT = path.resolve(__dirname, "..");
 const WEB_ROOT = path.resolve(OS_ROOT, "..", "Autonomous-Principal-");
 
-test("manifest codegen covers full hosted surface list", () => {
+test("manifest codegen covers full hosted surface list", (t) => {
+  if (!fs.existsSync(WEB_ROOT)) {
+    t.skip("sibling Autonomous-Principal- repo not present");
+    return;
+  }
   const paths = getAllSurfacePaths(OS_ROOT, WEB_ROOT).map((p) => p.replace(/\\/g, "/"));
   for (const suffix of [
     "public/index.html",

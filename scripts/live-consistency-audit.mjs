@@ -330,15 +330,12 @@ async function main() {
     record(`hybrid_dropin:${name}`, expectedAddr && liveAddr === expectedAddr, `prod=${liveAddr} expected=${expectedAddr}`, "high");
   }
 
-  // 10. Live Chain 4663 quoteUsd18(USDG, 1e6) on active ExternalLiquidityBridgeDriver
+  // 10. Live Chain 4663 quoteUsd18(USDG, 1e6) on active ExternalLiquidityBridgeDriver (zero-dep selector 0xb5151a65)
   try {
     const bridgeAddr = localDeploy.contracts.ExternalLiquidityBridgeDriver.address;
     const usdgAddr = localDeploy.externalAnchors.usdg.toLowerCase().replace(/^0x/, "").padStart(64, "0");
     const amtHex = (1000000n).toString(16).padStart(64, "0");
-    // quoteUsd18(address,uint256) selector computed via ethers Interface? Use exact keccak selector 0x714734d7 or ethers
-    const { ethers } = await import("ethers");
-    const iface = new ethers.Interface(["function quoteUsd18(address,uint256) view returns (uint256)"]);
-    const data = iface.encodeFunctionData("quoteUsd18", [localDeploy.externalAnchors.usdg, 1000000n]);
+    const data = `0xb5151a65${usdgAddr}${amtHex}`;
     const resHex = await rpcCall("eth_call", [{ to: bridgeAddr, data }, "latest"]);
     const quote = BigInt(resHex && resHex !== "0x" ? resHex : "0x0");
     record("bridge_quote_usd18_usdg", quote > 0n, `bridge=${bridgeAddr} quote=${quote.toString()}`, "high");
@@ -357,17 +354,15 @@ async function main() {
     "medium"
   );
 
-  // 12. X402SettlementProofDriver bytecode & canonical OSTreasuryRouter wiring on Chain 4663
+  // 12. X402SettlementProofDriver bytecode & canonical OSTreasuryRouter wiring on Chain 4663 (zero-dep selector 0xc9370283)
   try {
     const x402Addr = localDeploy.contracts.X402SettlementProofDriver?.address;
     const code = await rpcCall("eth_getCode", [x402Addr, "latest"]);
-    const { ethers } = await import("ethers");
-    const xIface = new ethers.Interface(["function osTreasury() view returns (address)"]);
-    const tHex = await rpcCall("eth_call", [{ to: x402Addr, data: xIface.encodeFunctionData("osTreasury") }, "latest"]);
-    const [tAddr] = xIface.decodeFunctionResult("osTreasury", tHex);
+    const tHex = await rpcCall("eth_call", [{ to: x402Addr, data: "0xc9370283" }, "latest"]);
+    const tAddr = typeof tHex === "string" && tHex.length >= 66 ? `0x${tHex.slice(26, 66)}` : "0x";
     record(
       "x402_proof_driver_live_and_wired",
-      Boolean(code && code.length > 2 && String(tAddr).toLowerCase() === canonicalTreasury),
+      Boolean(code && code.length > 2 && tAddr.toLowerCase() === canonicalTreasury),
       `driver=${x402Addr} osTreasury=${tAddr}`,
       "high"
     );
@@ -394,25 +389,20 @@ async function main() {
     record("feedback_schema_parity", false, String(err.message || err), "medium");
   }
 
-  // 15. Hard-fail check on active ERC8004ReputationRegistry identityRegistry() & x402ProofDriver() (ORDER-0010)
+  // 15. Hard-fail check on active ERC8004ReputationRegistry identityRegistry() (0x134e18f4) & x402ProofDriver() (0xee091d10)
   try {
     const repAddr = localDeploy.contracts.ERC8004ReputationRegistry.address;
     const expectedId = localDeploy.contracts.ERC8004IdentityRegistry.address.toLowerCase();
     const expectedX402 = localDeploy.contracts.X402SettlementProofDriver.address.toLowerCase();
-    const { ethers } = await import("ethers");
-    const rIface = new ethers.Interface([
-      "function identityRegistry() view returns (address)",
-      "function x402ProofDriver() view returns (address)",
-    ]);
     const [idHex, xHex] = await Promise.all([
-      rpcCall("eth_call", [{ to: repAddr, data: rIface.encodeFunctionData("identityRegistry") }, "latest"]),
-      rpcCall("eth_call", [{ to: repAddr, data: rIface.encodeFunctionData("x402ProofDriver") }, "latest"]),
+      rpcCall("eth_call", [{ to: repAddr, data: "0x134e18f4" }, "latest"]),
+      rpcCall("eth_call", [{ to: repAddr, data: "0xee091d10" }, "latest"]),
     ]);
-    const [liveId] = rIface.decodeFunctionResult("identityRegistry", idHex);
-    const [liveX] = rIface.decodeFunctionResult("x402ProofDriver", xHex);
+    const liveId = typeof idHex === "string" && idHex.length >= 66 ? `0x${idHex.slice(26, 66)}` : "0x";
+    const liveX = typeof xHex === "string" && xHex.length >= 66 ? `0x${xHex.slice(26, 66)}` : "0x";
     record(
       "reputation_registry_active_v310_identity_and_x402",
-      String(liveId).toLowerCase() === expectedId && String(liveX).toLowerCase() === expectedX402,
+      liveId.toLowerCase() === expectedId && liveX.toLowerCase() === expectedX402,
       `rep=${repAddr} id=${liveId} x402=${liveX}`,
       "critical"
     );

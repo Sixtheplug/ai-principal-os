@@ -7,7 +7,11 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = path.resolve(__dirname, "..", "..", "Autonomous-Principal-");
 
-test("ORDER-0009: capital-feedback auto-promotes feature: prefix & routes type='feature' cleanly", async () => {
+test("ORDER-0009: capital-feedback auto-promotes feature: prefix & routes type='feature' cleanly", async (t) => {
+  if (!fs.existsSync(path.join(WEB_ROOT, "api", "capital-feedback.mjs"))) {
+    t.skip("sibling Autonomous-Principal- repo not present");
+    return;
+  }
   const { submitFeedbackReport, default: feedbackHandler } = await import(
     path.join(WEB_ROOT, "api", "capital-feedback.mjs")
   );
@@ -47,8 +51,12 @@ test("ORDER-0009: capital-feedback auto-promotes feature: prefix & routes type='
   assert.ok(body.supportedLabels.includes("feature-proposal"));
 });
 
-test("ORDER-0009: MCP registers capital_propose_feature & enforces #25/#28 guards", async () => {
+test("ORDER-0009: MCP registers capital_propose_feature & enforces #25/#28 guards", async (t) => {
   const mcpPath = path.join(WEB_ROOT, "api", "capital-mcp.mjs");
+  if (!fs.existsSync(mcpPath)) {
+    t.skip("sibling Autonomous-Principal- repo not present");
+    return;
+  }
   const src = fs.readFileSync(mcpPath, "utf8");
   assert.ok(src.includes('name: "capital_propose_feature"'));
   assert.ok(src.includes("V310_CLONE_LIGHTER_MARGIN_BLOCKED"));
