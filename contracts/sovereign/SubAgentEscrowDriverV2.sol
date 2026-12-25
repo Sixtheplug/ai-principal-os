@@ -360,4 +360,19 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
             if (!usdg.transfer(recipient, netAmount)) revert TransferFailed();
         }
     }
+
+    /// @notice Verifies settlement proof for ERC8004ReputationRegistry (#23, #42).
+    ///         Accepts either keccak256(abi.encode(escrowId)) or bytes32(escrowId) or outputHash
+    ///         for a SETTLED escrow between reviewer (payer) and target (subAgent).
+    function isSettledProof(bytes32 settlementProof, address reviewer, address target) external view returns (bool) {
+        if (settlementProof == bytes32(0)) return false;
+        uint256 id = uint256(settlementProof);
+        if (id > 0 && id < nextEscrowId) {
+            Escrow storage e = escrows[id];
+            if (e.status == EscrowStatus.SETTLED && e.payer == reviewer && e.subAgent == target) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

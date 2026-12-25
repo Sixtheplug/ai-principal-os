@@ -214,6 +214,7 @@ contract PrincipalRiskKernel {
         riskParams = _params;
         kernelState = KernelState.ACTIVE;
         primaryLiquidityOpen = true;
+        _initialized = true; // Lock implementation template against initializeClone() hijack (#24)
 
         sessionStartNavUsd18 = _initialNavUsd18;
         latestNavUsd18 = _initialNavUsd18;
@@ -453,7 +454,7 @@ contract PrincipalRiskKernel {
         if (amount > freeBal) revert InsufficientFreeBalance(freeBal, amount);
 
         if (!IERC8056StockToken(token).approve(address(lighterDomain), amount)) revert TransferFailed();
-        lighterDomain.deposit(token, amount, sovereignAccount);
+        lighterDomain.deposit(token, amount, sovereign());
         emit LighterMarginDeposited(token, amount, isRiskReducing);
     }
 

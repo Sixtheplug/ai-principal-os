@@ -171,7 +171,7 @@ contract ERC8004ReputationRegistry {
 
     function _isVerifiedSettlementProof(bytes32 proof, address reviewer, address target) internal view returns (bool) {
         if (escrowDriver == address(0) && escrowDriverV2 == address(0)) {
-            return true;
+            return false; // Fail closed (#23)
         }
         if (escrowDriver != address(0)) {
             try IEscrowProofVerifier(escrowDriver).isSettledProof(proof, reviewer, target) returns (bool ok1) {
@@ -515,7 +515,8 @@ contract TEEAttestationValidator {
         if (!IDCAPVerifier(dcapVerifier).verifyQuote(quote, mrtd, sovereignAccount)) {
             revert InvalidDcapQuote();
         }
-        return _verify(agentId, mrtd, quoteHash, issuedAt, "HARDWARE_DCAP");
+        bytes32 derivedQuoteHash = keccak256(quote);
+        return _verify(agentId, mrtd, derivedQuoteHash, issuedAt, "HARDWARE_DCAP");
     }
 
     function _verify(

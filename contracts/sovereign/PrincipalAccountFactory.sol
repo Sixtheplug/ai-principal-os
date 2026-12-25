@@ -104,11 +104,10 @@ contract PrincipalAccountFactory {
                     uint256(1e18)
                 )
             );
-            if (ok) {
-                principalKernelOf[agentId] = clone;
-                isProtectedKernel[clone] = true;
-                emit PrincipalKernelBound(agentId, clone);
-            }
+            if (!ok) revert UnauthorizedSpawnCaller();
+            principalKernelOf[agentId] = clone;
+            isProtectedKernel[clone] = true;
+            emit PrincipalKernelBound(agentId, clone);
         }
 
         emit PrincipalSpawned(agentId, sovereignAccount, parentAgentId, generation, agentUri);

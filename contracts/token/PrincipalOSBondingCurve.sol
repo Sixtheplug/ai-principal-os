@@ -339,19 +339,23 @@ contract PrincipalOSBondingCurve {
 
     error ManipulatedPoolPrice(uint160 existingSqrtPriceX96, uint160 expectedSqrtPriceX96);
 
+    bytes32 internal constant V4_POOLS_SLOT = bytes32(uint256(6));
+
     function _readExistingSqrtPriceX96(bytes32 poolId) internal view returns (uint160 existing) {
+        bytes32 stateSlot = keccak256(abi.encode(poolId, V4_POOLS_SLOT));
+        (bool okEx, bytes memory exData) = poolManager.staticcall(
+            abi.encodeWithSignature("extsload(bytes32)", stateSlot)
+        );
+        if (okEx && exData.length >= 32) {
+            uint256 slot0 = abi.decode(exData, (uint256));
+            uint160 px = uint160(slot0);
+            if (px != 0) return px;
+        }
         (bool ok, bytes memory data) = poolManager.staticcall(
             abi.encodeWithSignature("getSlot0(bytes32)", poolId)
         );
         if (ok && data.length >= 32) {
             return abi.decode(data, (uint160));
-        }
-        (bool okEx, bytes memory exData) = poolManager.staticcall(
-            abi.encodeWithSignature("extsload(bytes32)", poolId)
-        );
-        if (okEx && exData.length >= 32) {
-            uint256 slot0 = abi.decode(exData, (uint256));
-            return uint160(slot0);
         }
         return 0;
     }

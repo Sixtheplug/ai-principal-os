@@ -338,6 +338,7 @@ contract PrincipalEvolutionGovernor {
 
     function setGraduationTargets(address validationRegistry_, address driverPackageStore_) external {
         if (msg.sender != bootstrapGuardian || sovereigntyGraduated) revert OnlyGovernanceOrGuardian();
+        if (validationRegistry_ == address(0) || driverPackageStore_ == address(0)) revert ZeroAddress();
         validationRegistry = validationRegistry_;
         driverPackageStore = driverPackageStore_;
     }
@@ -372,8 +373,10 @@ contract PrincipalEvolutionGovernor {
             teeValidator.owner() != address(this) ||
             osTreasury.owner() != address(this) ||
             _ownerOf(address(identityRegistry)) != address(this) ||
-            (validationRegistry != address(0) && _ownerOf(validationRegistry) != address(this)) ||
-            (driverPackageStore != address(0) && _ownerOf(driverPackageStore) != address(this))
+            validationRegistry == address(0) ||
+            driverPackageStore == address(0) ||
+            _ownerOf(validationRegistry) != address(this) ||
+            _ownerOf(driverPackageStore) != address(this)
         ) {
             revert IncompleteGovernanceHandover();
         }
