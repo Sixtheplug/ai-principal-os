@@ -1,0 +1,152 @@
+{
+  "network": "Robinhood Chain Mainnet",
+  "chainId": 4663,
+  "caip2": "eip155:4663",
+  "rpcUrl": "https://rpc.mainnet.chain.robinhood.com",
+  "version": "3.1.1-patched-sidecar",
+  "baseManifest": "deployments/robinhood-mainnet-4663-v3.1.0.json",
+  "deployedAtUtc": "2026-12-25T14:13:00.869Z",
+  "deployFunder": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+  "totalGasUsed": "12891954",
+  "ethSpentThisRun": "0.000204085033132",
+  "principal1RemainingEth": "0.001370598575035523",
+  "note": "Side-by-side patched v3.1.1 contracts deployed and wired on Chain 4663 preserving v3.1.0 production registries/principals/liquidity until governance cutover.",
+  "contracts": {
+    "PrincipalRiskKernel": {
+      "name": "PrincipalRiskKernel",
+      "address": "0xe498F3b5C8F1598017Dc154F6E212Cc2aB161e39",
+      "blockNumber": 146421164,
+      "gasUsed": "2699868",
+      "deployedBytes": 11183
+    },
+    "ERC8004IdentityRegistry": {
+      "name": "ERC8004IdentityRegistry",
+      "address": "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+      "txHash": "0xceca5a3c32813ed85bb385999d9de1571c2692fb7097bb543bc2c6ccc5f3f33c",
+      "blockNumber": 146422213,
+      "gasUsed": "771036",
+      "deployedBytes": 3082
+    },
+    "PrincipalAccountFactory": {
+      "name": "PrincipalAccountFactory",
+      "address": "0xc14Cf8d1d7daA9f7B4F7FfF02DbBd9F003B6EC31",
+      "txHash": "0x9d299e7cd45dc1e00df44792f8259abc6d62fdbd5a544e5aa7a67e82d91a367c",
+      "blockNumber": 146422253,
+      "gasUsed": "670295",
+      "deployedBytes": 2836
+    },
+    "TEEAttestationValidator": {
+      "name": "TEEAttestationValidator",
+      "address": "0x589b211351AEEeb10e991a59a8247037Ad5624a5",
+      "txHash": "0x38f2d742aa1cd50aea340c0ef35143565c6cee58031aebdb5ae7f5b49f76b1e5",
+      "blockNumber": 146422371,
+      "gasUsed": "1144119",
+      "deployedBytes": 4697
+    },
+    "PrincipalEvolutionGovernor": {
+      "name": "PrincipalEvolutionGovernor",
+      "address": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+      "txHash": "0x2254ad101776f465cef947a1fd77c0110f79dc4a985a44c81a6d7c4a14c9fede",
+      "blockNumber": 146422483,
+      "gasUsed": "2715143",
+      "deployedBytes": 11841
+    },
+    "SubAgentEscrowDriverV2": {
+      "name": "SubAgentEscrowDriverV2",
+      "address": "0xBC6b81767e561a82a444E31c508A385b996ee679",
+      "txHash": "0xa5a40a7b1aab333f057ba8006f42530c4765e53a6f40eba032bdbd5127c5963c",
+      "blockNumber": 146422600,
+      "gasUsed": "1841909",
+      "deployedBytes": 8138
+    },
+    "ERC8004ReputationRegistry": {
+      "name": "ERC8004ReputationRegistry",
+      "address": "0x7B2AD15eDBC775D5aDF8de50536dFE161CE5dd46",
+      "txHash": "0xb619123309409810c09900ad54ca6cd0252040270a333ee93d0cf87f5edc018e",
+      "blockNumber": 146422639,
+      "gasUsed": "657622",
+      "deployedBytes": 2778
+    },
+    "PrincipalOSBondingCurve": {
+      "name": "PrincipalOSBondingCurve",
+      "address": "0x2e01354C1A5f996F0a110f36E20Cde93D1b80586",
+      "txHash": "0x9b15705416287d5b67ce3562dd82d543e5f7fe0388143202f0914b96537acc2e",
+      "blockNumber": 146422718,
+      "gasUsed": "2026067",
+      "deployedBytes": 9091
+    }
+  },
+  "wiring": [
+    {
+      "label": "idReg.setAccountFactory",
+      "to": "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+      "method": "setAccountFactory",
+      "caller": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "txHash": "0x2a04dcfe5fd455770074b59920bd263d7b090a55d5f4f8cea8cfd4057b33109f",
+      "blockNumber": 146422294,
+      "gasUsed": "47482"
+    },
+    {
+      "label": "factory.setKernelImplementation",
+      "to": "0xc14Cf8d1d7daA9f7B4F7FfF02DbBd9F003B6EC31",
+      "method": "setKernelImplementation",
+      "caller": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "txHash": "0xb89032f380ae369e2e4d510da804363f4bae0deb3b3c2a60ac2cdc052c8c3fc9",
+      "blockNumber": 146422331,
+      "gasUsed": "50808"
+    },
+    {
+      "label": "tee.setApprovedMrtd",
+      "to": "0x589b211351AEEeb10e991a59a8247037Ad5624a5",
+      "method": "setApprovedMrtd",
+      "caller": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "txHash": "0x400bee56aa417600d0e74a49a6adbf8df5741ab241d29cf9322f8cdce1d733bb",
+      "blockNumber": 146422407,
+      "gasUsed": "47924"
+    },
+    {
+      "label": "tee.setAttestationTtlSec",
+      "to": "0x589b211351AEEeb10e991a59a8247037Ad5624a5",
+      "method": "setAttestationTtlSec",
+      "caller": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "txHash": "0x78d39c892708a3d5053977f77702736bccfecafe61712f8a764accfd6f4319f4",
+      "blockNumber": 146422445,
+      "gasUsed": "27004"
+    },
+    {
+      "label": "governor.setEthUsdFeed",
+      "to": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+      "method": "setEthUsdFeed",
+      "caller": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "txHash": "0x437698eb40611513393c71ec3a7edba80893dc77cbd0fb5ea545a98020946e30",
+      "blockNumber": 146422519,
+      "gasUsed": "47567"
+    },
+    {
+      "label": "governor.setGraduationTargets",
+      "to": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+      "method": "setGraduationTargets",
+      "caller": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "txHash": "0x02494b88f4a2762d58833058f0ad242ca77e2e97dc395bf98febb1b494f9752a",
+      "blockNumber": 146422559,
+      "gasUsed": "71373"
+    },
+    {
+      "label": "repReg.setEscrowDrivers",
+      "to": "0x7B2AD15eDBC775D5aDF8de50536dFE161CE5dd46",
+      "method": "setEscrowDrivers",
+      "caller": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "txHash": "0x41735828fec6554a68bd896e2f832e7ee4404b0b913c043babf069b517702b11",
+      "blockNumber": 146422680,
+      "gasUsed": "73737"
+    }
+  ],
+  "verification": {
+    "templateLockRevertsAlreadyInitialized": true,
+    "factoryKernelImplementation": "0xe498F3b5C8F1598017Dc154F6E212Cc2aB161e39",
+    "teeMrtdV2Approved": true,
+    "repRegEscrowDriver": "0xe8BacFf5f7d4f6dEa502629363184023966B057f",
+    "repRegEscrowDriverV2": "0xBC6b81767e561a82a444E31c508A385b996ee679",
+    "v310ExternalLiquidityBridgeStatus": "PENDING_V310_GOVERNOR_QUORUM_100 (evolutionWeight(1)=1, evolutionWeight(2)=0)"
+  }
+}
