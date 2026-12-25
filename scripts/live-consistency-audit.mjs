@@ -9,6 +9,15 @@ const PROD_BASE = process.env.PROD_BASE_URL || "https://www.autonomousprincipal.
 const RPC_URL = process.env.ROBINHOOD_RPC_URL || "https://rpc.mainnet.chain.robinhood.com";
 const TARGET_REPO = "Sixtheplug/ai-principal-os";
 
+const REVOKED_ADDRESSES = [
+  "0x7adc3340b0e60718ff5efcf94887623f63c33357", // v3.0.0 OSTreasuryRouter
+  "0x32a0f6f5600b3b07ca7ba26bb82bb70b456281aa", // v3.0.0 ERC8004IdentityRegistry
+  "0x61ad3fd6f593f9df987fda7e110e20d952475cf8", // v3.0.0 PrincipalEvolutionGovernor
+  "0x8a694a6a87e017860c49739161f0ce21b0587b9f", // v2 NotarizedRegistry
+  "0x9cf19db51e568f07092e51a29fa2dac49c2c00ce", // v2 OSTreasuryRouter
+  "0x611a4a1a65085265c0652a1bacdfdcc936f8339f", // v2 ERC8004IdentityRegistry
+];
+
 async function rpcCall(method, params) {
   const res = await fetch(RPC_URL, {
     method: "POST",
@@ -118,28 +127,38 @@ async function main() {
   const checks = [];
   const mismatches = [];
 
-  const record = (id, ok, detail) => {
-    checks.push({ id, ok, detail });
-    if (!ok) mismatches.push({ id, detail });
+  const record = (id, ok, detail, severity = "high") => {
+    checks.push({ id, ok, detail, severity });
+    if (!ok) mismatches.push({ id, severity, detail });
   };
 
   // 1. Live sync.json vs local v3.1.0 deployment manifest
   const deployPath = path.join(ROOT, "deployments", "robinhood-mainnet-4663-v3.1.0.json");
   const localDeploy = JSON.parse(fs.readFileSync(deployPath, "utf8"));
+  const canonicalTreasury = String(localDeploy.contracts.OSTreasuryRouter.address).toLowerCase();
+  const activeContractCount = Object.keys(localDeploy.contracts || {}).length;
+
   const syncJson = await fetchJson(`${PROD_BASE}/capital/v1/sync.json`).catch((e) => ({ __err: e.message }));
   if (syncJson.__err) {
-    record("sync_json_reachable", false, syncJson.__err);
+    record("sync_json_reachable", false, syncJson.__err, "critical");
   } else {
-    record("sync_json_reachable", true, `version=${syncJson.version}`);
+    record("sync_json_reachable", true, `version=${syncJson.version}`, "critical");
     record(
       "sync_version_matches_v31",
       syncJson.version === localDeploy.version,
-      `prod=${syncJson.version} local=${localDeploy.version}`
+      `prod=${syncJson.version} local=${localDeploy.version}`,
+      "high"
     );
+    const syncCount = Object.keys(syncJson.canonicalContracts4663 || {}).length;
+    record("sync_contract_count_24", syncCount === activeContractCount, `sync=${syncCount} local=${activeContractCount}`, "medium");
   }
 
   // 2. Live HTTP 200 checks on discovery endpoints
+  const endpointTexts = {};
   for (const p of [
+    "/",
+    "/llms.txt",
+    "/capital/briefing.md",
     "/capital/v1/abis.json",
     "/browser/manifest.json",
     "/browser/llms.txt",
@@ -149,13 +168,87 @@ async function main() {
   ]) {
     try {
       const r = await fetch(`${PROD_BASE}${p}`);
-      record(`endpoint:${p}`, r.status === 200, `status=${r.status}`);
+      const txt = await r.text();
+      endpointTexts[p] = txt;
+      record(`endpoint:${p}`, r.status === 200, `status=${r.status}`, "high");
     } catch (err) {
-      record(`endpoint:${p}`, false, String(err.message || err));
+      record(`endpoint:${p}`, false, String(err.message || err), "high");
     }
   }
 
-  // 3. On-chain Chain 4663 bytecode check for core v3.1.0 contracts
+  // 3. x402 Revenue Integrity Check (critical)
+  try {
+    const x402Disc = JSON.parse(endpointTexts["/.well-known/x402-compute.json"] || "{}");
+    const discOk = String(x402Disc.osTreasury || "").toLowerCase() === canonicalTreasury;
+    record("x402_discovery_treasury_v31", discOk, `osTreasury=${x402Disc.osTreasury}`, "critical");
+  } catch (err) {
+    record("x402_discovery_treasury_v31", false, String(err.message || err), "critical");
+  }
+
+  for (const route of ["/v1/rpc", "/api/x402/market-snapshot"]) {
+    try {
+      const r = await fetch(`${PROD_BASE}${route}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
+      });
+      const j = await r.json();
+      const got = String(j.osTreasury || "").toLowerCase();
+      record(
+        `x402_402_treasury:${route}`,
+        r.status === 402 && got === canonicalTreasury && got !== "0x7adc3340b0e60718ff5efcf94887623f63c33357",
+        `status=${r.status} osTreasury=${j.osTreasury}`,
+        "critical"
+      );
+    } catch (err) {
+      record(`x402_402_treasury:${route}`, false, String(err.message || err), "critical");
+    }
+  }
+
+  // 4. Browser Parity Check (high): live MCP tools/list count matches /browser/llms.txt
+  try {
+    const mcpRes = await fetch(`${PROD_BASE}/capital/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+    });
+    const mcpJson = await mcpRes.json();
+    const liveToolsCount = Array.isArray(mcpJson?.result?.tools) ? mcpJson.result.tools.length : 0;
+    const browserLlms = endpointTexts["/browser/llms.txt"] || "";
+    record(
+      "browser_llms_tool_count_parity",
+      liveToolsCount > 0 && browserLlms.includes(`${liveToolsCount} tools`),
+      `liveTools=${liveToolsCount} browserLlmsMatched=${browserLlms.includes(`${liveToolsCount} tools`)}`,
+      "high"
+    );
+  } catch (err) {
+    record("browser_llms_tool_count_parity", false, String(err.message || err), "high");
+  }
+
+  // 5. Global Revoked-Address Leak Scan (critical)
+  for (const p of [
+    "/",
+    "/llms.txt",
+    "/capital/briefing.md",
+    "/.well-known/x402-compute.json",
+    "/browser/manifest.json",
+    "/browser/llms.txt",
+  ]) {
+    const lower = (endpointTexts[p] || "").toLowerCase();
+    const leaked = REVOKED_ADDRESSES.filter((a) => lower.includes(a));
+    record(`no_revoked_leak:${p}`, leaked.length === 0, leaked.length ? `leaked=${leaked.join(",")}` : "clean", "critical");
+  }
+
+  // 6. Contract Count Parity Check (medium)
+  const rootLlms = endpointTexts["/llms.txt"] || "";
+  record(
+    "contract_count_parity_llms",
+    rootLlms.includes(`${activeContractCount}/${activeContractCount}`),
+    `expected=${activeContractCount}/${activeContractCount}`,
+    "medium"
+  );
+
+  // 7. On-chain Chain 4663 bytecode check for core v3.1.0 contracts
   const coreKeys = [
     "PrincipalAccountFactory",
     "ERC8004IdentityRegistry",
@@ -170,19 +263,19 @@ async function main() {
     if (!addr) continue;
     try {
       const code = await rpcCall("eth_getCode", [addr, "latest"]);
-      record(`bytecode:${key}`, Boolean(code && code !== "0x" && code.length > 2), `${addr}`);
+      record(`bytecode:${key}`, Boolean(code && code !== "0x" && code.length > 2), `${addr}`, "critical");
     } catch (err) {
-      record(`bytecode:${key}`, false, String(err.message || err));
+      record(`bytecode:${key}`, false, String(err.message || err), "critical");
     }
   }
 
-  // 4. Chain ID verification
+  // 8. Chain ID verification
   try {
     const cidHex = await rpcCall("eth_chainId", []);
     const cid = Number(BigInt(cidHex));
-    record("chain_id_4663", cid === 4663, `chainId=${cid}`);
+    record("chain_id_4663", cid === 4663, `chainId=${cid}`, "critical");
   } catch (err) {
-    record("chain_id_4663", false, String(err.message || err));
+    record("chain_id_4663", false, String(err.message || err), "critical");
   }
 
   const passCount = checks.filter((c) => c.ok).length;
