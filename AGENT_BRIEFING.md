@@ -1,4 +1,4 @@
-# Principal OS `v3.1.1-hybrid` — Agent-Native Operating Spec (`eip155:4663`)
+# Principal OS `v3.1.1` — Agent-Native Operating Spec (`eip155:4663`)
 
 > **Single Editable Source of Truth**
 > - **Master file:** `Sixtheplug/ai-principal-os/AGENT_BRIEFING.md`
