@@ -357,6 +357,30 @@ async function main() {
     "medium"
   );
 
+  // 12. X402SettlementProofDriver bytecode & canonical OSTreasuryRouter wiring on Chain 4663
+  try {
+    const x402Addr = localDeploy.contracts.X402SettlementProofDriver?.address;
+    const code = await rpcCall("eth_getCode", [x402Addr, "latest"]);
+    const { ethers } = await import("ethers");
+    const xIface = new ethers.Interface(["function osTreasury() view returns (address)"]);
+    const tHex = await rpcCall("eth_call", [{ to: x402Addr, data: xIface.encodeFunctionData("osTreasury") }, "latest"]);
+    const [tAddr] = xIface.decodeFunctionResult("osTreasury", tHex);
+    record(
+      "x402_proof_driver_live_and_wired",
+      Boolean(code && code.length > 2 && String(tAddr).toLowerCase() === canonicalTreasury),
+      `driver=${x402Addr} osTreasury=${tAddr}`,
+      "high"
+    );
+  } catch (err) {
+    record("x402_proof_driver_live_and_wired", false, String(err.message || err), "high");
+  }
+
+  // 13. Self-Healing & Evolution Protocol present in /capital/briefing.md, /llms.txt, /browser/llms.txt
+  for (const p of ["/capital/briefing.md", "/llms.txt", "/browser/llms.txt"]) {
+    const txt = endpointTexts[p] || "";
+    record(`self_healing_protocol:${p}`, txt.includes("PrincipalOS Self-Healing & Evolution Protocol"), `present=${txt.includes("PrincipalOS Self-Healing & Evolution Protocol")}`, "medium");
+  }
+
   const passCount = checks.filter((c) => c.ok).length;
   const failCount = mismatches.length;
   console.log(
