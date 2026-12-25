@@ -7,8 +7,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
 const CHAIN_ID = 4663;
-const GOVERNOR_ADDR = "0x61AD3fd6f593f9DF987FdA7E110E20D952475Cf8";
-const DRIVER_PACKAGE_STORE_ADDR = "0x51343e5cE16020fa380f14bE9aC27C1FDF1e7139";
+const DEPLOY_V31 = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "deployments/robinhood-mainnet-4663-v3.1.0.json"), "utf8")
+);
+const GOVERNOR_ADDR = DEPLOY_V31.contracts.PrincipalEvolutionGovernor.address;
+const DRIVER_PACKAGE_STORE_ADDR = DEPLOY_V31.contracts.DriverPackageStore.address;
 
 const governorAbi = JSON.parse(
   fs.readFileSync(path.join(ROOT, "artifacts/PrincipalEvolutionGovernor.json"), "utf8")

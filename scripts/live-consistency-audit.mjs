@@ -248,6 +248,51 @@ async function main() {
     "medium"
   );
 
+  // 6b. INV-14/INV-15 revoked address check inside sync.json
+  try {
+    const invList = Array.isArray(syncJson?.intentionalInvariants) ? syncJson.intentionalInvariants : [];
+    const inv1415 = JSON.stringify(invList.filter((x) => x.id === "INV-14" || x.id === "INV-15")).toLowerCase();
+    const leakedInv = REVOKED_ADDRESSES.filter((a) => inv1415.includes(a));
+    record("sync_inv14_15_zero_revoked", leakedInv.length === 0, leakedInv.length ? `leaked=${leakedInv.join(",")}` : "clean", "critical");
+  } catch (err) {
+    record("sync_inv14_15_zero_revoked", false, String(err.message || err), "critical");
+  }
+
+  // 6c. /capital/v1/jobs/deliverables non-404 check
+  try {
+    const delRes = await fetch(`${PROD_BASE}/capital/v1/jobs/deliverables`);
+    record("endpoint:/capital/v1/jobs/deliverables", delRes.status === 200, `status=${delRes.status}`, "high");
+  } catch (err) {
+    record("endpoint:/capital/v1/jobs/deliverables", false, String(err.message || err), "high");
+  }
+
+  // 6d. Live MCP capital_anchor_audit_root rejects burn & revoked v3.0.0 template
+  for (const badKernel of [
+    "0x" + "0".repeat(36) + "dEaD",
+    "0x7e709eB6" + "8c3226CDDa18d83b4853A11751F23032",
+  ]) {
+    try {
+      const mRes = await fetch(`${PROD_BASE}/capital/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 99,
+          method: "tools/call",
+          params: {
+            name: "capital_anchor_audit_root",
+            arguments: { records: ["probe"], navUsd18: "1000000000000000000", kernelAddress: badKernel },
+          },
+        }),
+      });
+      const mJson = await mRes.json();
+      const rejected = Boolean(mJson?.result?.isError || mJson?.error);
+      record(`mcp_anchor_rejects:${badKernel.slice(0, 8)}`, rejected, `isError=${rejected}`, "critical");
+    } catch (err) {
+      record(`mcp_anchor_rejects:${badKernel.slice(0, 8)}`, false, String(err.message || err), "critical");
+    }
+  }
+
   // 7. On-chain Chain 4663 bytecode check for core v3.1.0 contracts
   const coreKeys = [
     "PrincipalAccountFactory",
