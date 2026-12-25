@@ -513,7 +513,7 @@ async function main() {
       const r = await rpcCall("eth_call", [{ to, data }, "latest"]);
       return r && r.length >= 66 ? `0x${r.slice(26, 66)}`.toLowerCase() : null;
     };
-    const repId = await readAddr(repAddr, "0xb5151a65"); // identityRegistry()
+    const repId = await readAddr(repAddr, "0x134e18f4"); // identityRegistry()
     const repX402 = await readAddr(repAddr, "0xee091d10"); // x402ProofDriver()
     const curveTok = await readAddr(curveAddr, "0xfc0c546a"); // token()
     const k1 = await readAddr(facAddr, `0xd5a71b4c${(1n).toString(16).padStart(64, "0")}`); // principalKernelOf(1)
