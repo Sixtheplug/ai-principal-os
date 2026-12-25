@@ -394,13 +394,39 @@ async function main() {
     record("feedback_schema_parity", false, String(err.message || err), "medium");
   }
 
-  // Structured pending cutover honesty check (ORDER-0010 flips to hard fail post-deploy)
+  // 15. Hard-fail check on active ERC8004ReputationRegistry identityRegistry() & x402ProofDriver() (ORDER-0010)
+  try {
+    const repAddr = localDeploy.contracts.ERC8004ReputationRegistry.address;
+    const expectedId = localDeploy.contracts.ERC8004IdentityRegistry.address.toLowerCase();
+    const expectedX402 = localDeploy.contracts.X402SettlementProofDriver.address.toLowerCase();
+    const { ethers } = await import("ethers");
+    const rIface = new ethers.Interface([
+      "function identityRegistry() view returns (address)",
+      "function x402ProofDriver() view returns (address)",
+    ]);
+    const [idHex, xHex] = await Promise.all([
+      rpcCall("eth_call", [{ to: repAddr, data: rIface.encodeFunctionData("identityRegistry") }, "latest"]),
+      rpcCall("eth_call", [{ to: repAddr, data: rIface.encodeFunctionData("x402ProofDriver") }, "latest"]),
+    ]);
+    const [liveId] = rIface.decodeFunctionResult("identityRegistry", idHex);
+    const [liveX] = rIface.decodeFunctionResult("x402ProofDriver", xHex);
+    record(
+      "reputation_registry_active_v310_identity_and_x402",
+      String(liveId).toLowerCase() === expectedId && String(liveX).toLowerCase() === expectedX402,
+      `rep=${repAddr} id=${liveId} x402=${liveX}`,
+      "critical"
+    );
+  } catch (err) {
+    record("reputation_registry_active_v310_identity_and_x402", false, String(err.message || err), "critical");
+  }
+
+  // Structured pending cutover honesty check (empty after ORDER-0010)
   const pendingCutovers = [];
   if (localDeploy.readOnlyAudit?.reputationRegistryX402ProofStatus?.mismatchDetected) {
     pendingCutovers.push({
       id: "reputation_registry_identity_v310",
       status: "PENDING_ORDER_0010_DEPLOY",
-      detail: "0x77ae...De595 & 0x7B2A...dd46 point to empty sidecar 0xa9de...1EA5 instead of active v3.1.0 0x29C2...D9A8",
+      detail: "Mismatch detected",
     });
   }
 
