@@ -162,6 +162,9 @@ contract ERC8004ReputationRegistry {
         identityRegistry = ERC8004IdentityRegistry(identityRegistry_);
     }
 
+    address public x402ProofDriver;
+    event X402ProofDriverUpdated(address indexed x402ProofDriver);
+
     function setEscrowDrivers(address escrowDriver_, address escrowDriverV2_) external {
         if (msg.sender != identityRegistry.owner()) revert NotGovernance();
         escrowDriver = escrowDriver_;
@@ -169,9 +172,15 @@ contract ERC8004ReputationRegistry {
         emit EscrowDriversUpdated(escrowDriver_, escrowDriverV2_);
     }
 
+    function setX402ProofDriver(address x402ProofDriver_) external {
+        if (msg.sender != identityRegistry.owner()) revert NotGovernance();
+        x402ProofDriver = x402ProofDriver_;
+        emit X402ProofDriverUpdated(x402ProofDriver_);
+    }
+
     function _isVerifiedSettlementProof(bytes32 proof, address reviewer, address target) internal view returns (bool) {
-        if (escrowDriver == address(0) && escrowDriverV2 == address(0)) {
-            return false; // Fail closed (#23)
+        if (escrowDriver == address(0) && escrowDriverV2 == address(0) && x402ProofDriver == address(0)) {
+            return false; // Fail closed (#23, #42)
         }
         if (escrowDriver != address(0)) {
             try IEscrowProofVerifier(escrowDriver).isSettledProof(proof, reviewer, target) returns (bool ok1) {
@@ -181,6 +190,11 @@ contract ERC8004ReputationRegistry {
         if (escrowDriverV2 != address(0)) {
             try IEscrowProofVerifier(escrowDriverV2).isSettledProof(proof, reviewer, target) returns (bool ok2) {
                 if (ok2) return true;
+            } catch {}
+        }
+        if (x402ProofDriver != address(0)) {
+            try IEscrowProofVerifier(x402ProofDriver).isSettledProof(proof, reviewer, target) returns (bool ok3) {
+                if (ok3) return true;
             } catch {}
         }
         return false;
