@@ -498,6 +498,37 @@ async function main() {
     record("order0011_contract_and_tool_count_agreement", false, String(err.message || err), "high");
   }
 
+  // 19. ORDER-0020: Pure v3.1.1 on-chain wiring checks derived dynamically from active manifest
+  try {
+    const activeC = localDeploy.contracts || {};
+    const repAddr = activeC.ERC8004ReputationRegistry?.address;
+    const idAddr = activeC.ERC8004IdentityRegistry?.address;
+    const x402Addr = activeC.X402SettlementProofDriver?.address;
+    const curveAddr = activeC.PrincipalOSBondingCurve?.address;
+    const posAddr = activeC.PrincipalOSToken?.address;
+    const facAddr = activeC.PrincipalAccountFactory?.address;
+    const clone1Exp = activeC.PrincipalRiskKernel?.liveClones?.["1"];
+    const clone2Exp = activeC.PrincipalRiskKernel?.liveClones?.["2"];
+    const readAddr = async (to, data) => {
+      const r = await rpcCall("eth_call", [{ to, data }, "latest"]);
+      return r && r.length >= 66 ? `0x${r.slice(26, 66)}`.toLowerCase() : null;
+    };
+    const repId = await readAddr(repAddr, "0xb5151a65"); // identityRegistry()
+    const repX402 = await readAddr(repAddr, "0xee091d10"); // x402ProofDriver()
+    const curveTok = await readAddr(curveAddr, "0xfc0c546a"); // token()
+    const k1 = await readAddr(facAddr, `0xd5a71b4c${(1n).toString(16).padStart(64, "0")}`); // principalKernelOf(1)
+    const k2 = await readAddr(facAddr, `0xd5a71b4c${(2n).toString(16).padStart(64, "0")}`); // principalKernelOf(2)
+    record("v311_reputation_identity_match", repId === idAddr.toLowerCase(), `live=${repId} expected=${idAddr.toLowerCase()}`, "critical");
+    record("v311_reputation_x402_match", repX402 === x402Addr.toLowerCase(), `live=${repX402} expected=${x402Addr.toLowerCase()}`, "critical");
+    record("v311_bonding_curve_token_match", curveTok === posAddr.toLowerCase(), `live=${curveTok} expected=${posAddr.toLowerCase()}`, "critical");
+    if (clone1Exp && clone2Exp) {
+      record("v311_factory_clone_1", k1 === clone1Exp.toLowerCase(), `live=${k1} expected=${clone1Exp.toLowerCase()}`, "critical");
+      record("v311_factory_clone_2", k2 === clone2Exp.toLowerCase(), `live=${k2} expected=${clone2Exp.toLowerCase()}`, "critical");
+    }
+  } catch (err) {
+    record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
+  }
+
   // Structured pending cutover honesty check (empty after ORDER-0010)
   const pendingCutovers = [];
   if (localDeploy.readOnlyAudit?.reputationRegistryX402ProofStatus?.mismatchDetected) {

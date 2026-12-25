@@ -325,46 +325,14 @@
     }
   },
   "supersededV310": {
-    "ERC8004ReputationRegistry": {
-      "name": "ERC8004ReputationRegistry",
-      "phase": "v3.1-core",
-      "address": "0x1093270090fE80660ef64cF56742f1913a582AE4",
-      "txHash": "0x271f7508bc9051f2abcc956bb23cbb14b44f1716b6d24f8317b51a779f292b08",
-      "blockNumber": 145768717,
-      "gasUsed": "664116",
-      "deployedBytes": 2779,
-      "supersededBy": "0x7B2AD15eDBC775D5aDF8de50536dFE161CE5dd46"
-    },
-    "TEEAttestationValidator": {
-      "name": "TEEAttestationValidator",
-      "phase": "v3.1-core",
-      "address": "0x95121415da93a36D619ee0d9b88032176d8711bb",
-      "txHash": "0xd4ab4baf3f3aa1a5cfd5a82fd6f97ae54ab6deb444e059a82d37924905838c04",
-      "blockNumber": 145768804,
-      "gasUsed": "1139672",
-      "deployedBytes": 4629,
-      "supersededBy": "0x589b211351AEEeb10e991a59a8247037Ad5624a5"
-    },
-    "SubAgentEscrowDriverV2": {
-      "name": "SubAgentEscrowDriverV2",
-      "phase": "v3.1-wave3",
-      "address": "0xCc0a7B146f42691eca0Cabe3BCfa71AA6bC9EC4d",
-      "txHash": "0x095e5cdbd4a5fce63f099a7e41d047369f8fc84e28862c1b952c01445ac2bfc9",
-      "blockNumber": 145769275,
-      "gasUsed": "1804419",
-      "deployedBytes": 7903,
-      "supersededBy": "0xBC6b81767e561a82a444E31c508A385b996ee679"
-    },
-    "ExternalLiquidityBridgeDriver": {
-      "name": "ExternalLiquidityBridgeDriver",
-      "phase": "v3.1-wave3",
-      "address": "0x47c9ee793c4BCE51eEb006Cd0507bb2248282486",
-      "txHash": "0x9554eb42f98b61780fd5c96f121c97bad34d6b5d003426fbb25debcb3c947bc8",
-      "blockNumber": 145769365,
-      "gasUsed": "1679744",
-      "deployedBytes": 7220,
-      "supersededBy": "0x941BDD1AA614DA9485E6236F6233232f73058614"
-    }
+    "ERC8004IdentityRegistry": "0x29C2D5d592288ac73284e191A1396606AD1dD9A8",
+    "PrincipalAccountFactory": "0xE9E1955C822B847424af29771982f55715a93C6B",
+    "PrincipalRiskKernel": "0xe82eCa02c18d836dDd59b65f6209FF1c01cAa6ad",
+    "PrincipalOSBondingCurve": "0xedE5FCBc50f5667819ec0FfBa18925f1cF8c109f",
+    "PrincipalEvolutionGovernor": "0xdff1b887181f516e4994464b3397DAf7F730D989",
+    "PrincipalOSToken": "0x5923627786724b216080cD7946b1C7FEc7908E4f",
+    "Principal1KernelClone": "0x93b17f15E94fd6E4B406a8Bd11592a69B3FACc57",
+    "Principal2KernelClone": "0xb784368541D014929C5D4e4d6d129CaE624AB884"
   },
   "v311NextGenSidecar": {
     "PrincipalRiskKernel": {
