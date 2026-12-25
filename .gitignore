@@ -4,3 +4,6 @@ logs/
 .env
 *.log
 .DS_Store
+.antigravity-dispatch.json
+.antigravity-dispatch-state.json
+.antigravity-pending-order.md
