@@ -166,11 +166,19 @@ test("Revenue gate blocks graduation until 10,000 USDG combined 3% revenue, then
   // Hand over identityRegistry ownership to governor (v3.1.0 6-contract graduation check)
   await env.callTx(idReg, "transferOwnership", [governor.address.toString()]);
 
-  // Graduation now succeeds and hands over NotarizedRegistry, TEEAttestationValidator, and OSTreasuryRouter!
-  await env.callTx(governor, "setGraduationTargets", [
-    `0x${"0".repeat(38)}b1`,
-    `0x${"0".repeat(38)}b2`,
+  // Graduation now succeeds and hands over all 6 core contracts!
+  const valRegGrad = await env.deploy("ERC8004ValidationRegistry", [ADDR_OWNER.toString()]);
+  const pkgStoreGrad = await env.deploy("DriverPackageStore", [
+    ADDR_OWNER.toString(),
+    gatekeeper.address.toString(),
+    valRegGrad.address.toString(),
+    usdg.address.toString(),
+    osTreasury.address.toString(),
+    10n * 10n ** 6n,
   ]);
+  await env.callTx(valRegGrad, "transferOwnership", [governor.address.toString()]);
+  await env.callTx(pkgStoreGrad, "transferOwnership", [governor.address.toString()]);
+  await env.callTx(governor, "setGraduationTargets", [valRegGrad.address.toString(), pkgStoreGrad.address.toString()]);
   res = await env.callTx(governor, "graduateToFullSovereignty", []);
   assert.equal(res.execResult.exceptionError, undefined);
   assert.equal((await env.viewCall(governor, "sovereigntyGraduated"))[0], true);

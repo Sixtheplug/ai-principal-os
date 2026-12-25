@@ -113,7 +113,8 @@ export async function executeSovereignGenesisDryRun({
   const p = plan.predictedAddresses;
   const gatekeeper = await deploy("NotarizedRegistry", [deployerStr]);
   const identityRegistry = await deploy("ERC8004IdentityRegistry", [deployerStr]);
-  const reputationRegistry = await deploy("ERC8004ReputationRegistry", [p.identityRegistry.toLowerCase()]);
+  const zeroAddr = `0x${"0".repeat(40)}`;
+  const reputationRegistry = await deploy("ERC8004ReputationRegistry", [p.identityRegistry.toLowerCase(), zeroAddr, zeroAddr, zeroAddr]);
   const validationRegistry = await deploy("ERC8004ValidationRegistry", [deployerStr]);
   const teeValidator = await deploy("TEEAttestationValidator", [
     deployerStr,

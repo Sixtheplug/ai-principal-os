@@ -190,11 +190,19 @@ test("Phase 5: self-spawning lineage, Sybil immunity, Custody Firewall, and irre
   await env.callTx(osTreasury, "transferGovernance", [governor.address.toString()]);
   await env.callTx(idReg, "transferOwnership", [governor.address.toString()]);
 
-  // Now graduate: configure non-zero targets, accepts pending TEE & OSTreasury handovers, asserts all governances, burns bootstrapGuardian to ZeroAddress!
-  await env.callTx(governor, "setGraduationTargets", [
-    `0x${"0".repeat(38)}a1`,
-    `0x${"0".repeat(38)}a2`,
+  // Now graduate: configure real 6-contract graduation targets owned by governor, accepts pending handovers, burns bootstrapGuardian!
+  const valRegGrad = await env.deploy("ERC8004ValidationRegistry", [ADDR_OWNER.toString()]);
+  const pkgStoreGrad = await env.deploy("DriverPackageStore", [
+    ADDR_OWNER.toString(),
+    gatekeeper.address.toString(),
+    valRegGrad.address.toString(),
+    mockUsdg.address.toString(),
+    osTreasury.address.toString(),
+    10n * 10n ** 6n,
   ]);
+  await env.callTx(valRegGrad, "transferOwnership", [governor.address.toString()]);
+  await env.callTx(pkgStoreGrad, "transferOwnership", [governor.address.toString()]);
+  await env.callTx(governor, "setGraduationTargets", [valRegGrad.address.toString(), pkgStoreGrad.address.toString()]);
   res = await env.callTx(governor, "graduateToFullSovereignty", []);
   assert.equal(res.execResult.exceptionError, undefined);
   assert.equal((await env.viewCall(governor, "sovereigntyGraduated"))[0], true);

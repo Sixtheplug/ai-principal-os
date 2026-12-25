@@ -345,12 +345,15 @@ test("v3 regression [8]: ERC8004ReputationRegistry blocks out-of-bounds score, s
   await env.callTx(factory, "spawnPrincipal", [ADDR_P1.toString(), 0, "ipfs://p1"], PK_P1, ADDR_P1);
   await env.callTx(factory, "spawnPrincipal", [ADDR_P2.toString(), 0, "ipfs://p2"], PK_P2, ADDR_P2);
   const proof = keccak256(toUtf8Bytes("escrow-receipt-1"));
+  const escrowVerifier = await env.deploy("MockEscrowProofVerifier");
+  await env.callTx(repReg, "setEscrowDrivers", [escrowVerifier.address.toString(), "0x0000000000000000000000000000000000000000"]);
 
   assert.ok((await env.callTx(repReg, "postFeedback", [1, 2, 101, keccak256(toUtf8Bytes("tag")), proof], PK_P2, ADDR_P2)).execResult.exceptionError);
   assert.ok((await env.callTx(repReg, "postFeedback", [1, 2, -101, keccak256(toUtf8Bytes("tag")), proof], PK_P2, ADDR_P2)).execResult.exceptionError);
   assert.ok((await env.callTx(repReg, "postFeedback", [1, 1, 50, keccak256(toUtf8Bytes("tag")), proof], PK_P1, ADDR_P1)).execResult.exceptionError);
   assert.ok((await env.callTx(repReg, "postFeedback", [1, 2, 50, keccak256(toUtf8Bytes("tag")), "0x" + "00".repeat(32)], PK_P2, ADDR_P2)).execResult.exceptionError);
 
+  await env.callTx(escrowVerifier, "setSettled", [proof, true]);
   assert.equal((await env.callTx(repReg, "postFeedback", [1, 2, 50, keccak256(toUtf8Bytes("tag")), proof], PK_P2, ADDR_P2)).execResult.exceptionError, undefined);
   assert.ok((await env.callTx(repReg, "postFeedback", [1, 2, 50, keccak256(toUtf8Bytes("tag")), proof], PK_P2, ADDR_P2)).execResult.exceptionError, "duplicate proof must revert");
 });

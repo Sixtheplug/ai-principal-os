@@ -259,8 +259,11 @@ test("ERC-8004 registries, TEEAttestationValidator, and SubAgentEscrowDriver pul
   const [agentId] = await env.viewCall(idReg, "agentIdOf", [ADDR_SUBAGENT.toString()]);
   assert.equal(agentId, 1n);
 
-  // Reputation (v3.0.0: bounded score, anti-self-review, unique settlement proof)
+  // Reputation (v3.1: bounded score, anti-self-review, unique verified settlement proof)
+  const escrowVerifier = await env.deploy("MockEscrowProofVerifier");
+  await env.callTx(repReg, "setEscrowDrivers", [escrowVerifier.address.toString(), "0x0000000000000000000000000000000000000000"]);
   const repProof = keccak256(toUtf8Bytes("ESCROW_RECEIPT_1"));
+  await env.callTx(escrowVerifier, "setSettled", [repProof, true]);
   res = await env.callTx(repReg, "postFeedback", [1n, 0n, 95n, keccak256(toUtf8Bytes("SETTLED_ON_TIME")), repProof]);
   assert.equal(res.execResult.exceptionError, undefined);
   assert.equal((await env.viewCall(repReg, "cumulativeScore", [1n]))[0], 95n);
