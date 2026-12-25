@@ -569,6 +569,7 @@ test("v3.1 [8]: ExternalLiquidityBridgeDriver forwards true dstRecipient & compu
     ADDR_OWNER.toString(),
     base.usdg.address.toString(),
     base.treasury.address.toString(),
+    base.gatekeeper.address.toString(),
   ]);
 
   await env.callTx(bridge, "setNotarizedRegistry", [base.gatekeeper.address.toString()]);

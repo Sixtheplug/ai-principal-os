@@ -136,13 +136,17 @@ contract ExternalLiquidityBridgeDriver is IExternalLiquidityBridgeDriver {
         _locked = false;
     }
 
-    constructor(address governor_, address usdg_, address osTreasury_) {
+    constructor(address governor_, address usdg_, address osTreasury_, address notarizedRegistry_) {
         if (governor_ == address(0) || usdg_ == address(0) || osTreasury_ == address(0)) {
             revert ZeroAddress();
         }
         governor = governor_;
         usdg = IERC20Bridge(usdg_);
         osTreasury = IOSTreasuryBridge(osTreasury_);
+        if (notarizedRegistry_ != address(0)) {
+            notarizedRegistry = INotarizedRegistryBridge(notarizedRegistry_);
+            emit NotarizedRegistryUpdated(notarizedRegistry_);
+        }
     }
 
     function computeCeilFee(uint256 amount) public pure returns (uint256) {

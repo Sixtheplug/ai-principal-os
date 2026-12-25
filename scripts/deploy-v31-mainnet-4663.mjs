@@ -348,6 +348,7 @@ async function main() {
     await governor.getAddress(),
     EXTERNAL_ANCHORS.usdg,
     await osTreasury.getAddress(),
+    await gatekeeper.getAddress(),
   ], "v3.1-wave3");
 
   // --- Phase 4: Wiring ---
