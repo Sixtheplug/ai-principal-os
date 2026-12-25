@@ -319,7 +319,7 @@ export function syncAll({
     if (browserTestCount > 0) {
       txt = txt
         .replace(/\b\d+\/\d+ Browser Tests\b/g, `${browserTestCount}/${browserTestCount} Browser Tests`)
-        .replace(/\b(?:39|51|56)\/(?:39|51|56) Pass\b/g, browserBadge);
+        .replace(/\b(?:39|51|56|58)\/(?:39|51|56|58) Pass\b/g, browserBadge);
     }
     txt = txt
       .replace(/(?:18|20|21|24)\/(?:18|20|21|24) contracts/gi, `${activeCount}/${activeCount} contracts`)
