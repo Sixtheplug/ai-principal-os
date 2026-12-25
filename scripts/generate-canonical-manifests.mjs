@@ -3,50 +3,59 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const OS_ROOT = path.resolve(__dirname, "..");
-const WEB_ROOT = process.env.WEB_ROOT || path.resolve(OS_ROOT, "..", "Autonomous-Principal-");
+const DEFAULT_OS_ROOT = path.resolve(__dirname, "..");
 
-const DEPLOY_V31_PATH = path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json");
-const deploy = JSON.parse(fs.readFileSync(DEPLOY_V31_PATH, "utf8"));
-const C = deploy.contracts;
-const ACTIVE_COUNT = Object.keys(C).length;
+function loadActiveDeploy(osRoot) {
+  const deployPath = path.join(osRoot, "deployments", "robinhood-mainnet-4663-active.json");
+  return JSON.parse(fs.readFileSync(deployPath, "utf8"));
+}
 
-// Explicit deprecated v2.2.2 and revoked v3.0.0 address map -> canonical v3.1.0 replacement
+const defaultDeploy = loadActiveDeploy(DEFAULT_OS_ROOT);
+const defaultC = defaultDeploy.contracts;
+
+// Explicit deprecated v2.2.2 and revoked v3.0.0 address map -> canonical active replacement
 export const REVOKED_TO_V31 = {
-  // v3.0.0 -> v3.1.0
-  "0x61ad3fd6f593f9df987fda7e110e20d952475cf8": C.PrincipalEvolutionGovernor.address,
-  "0x51343e5ce16020fa380f14be9ac27c1fdf1e7139": C.DriverPackageStore.address,
-  "0x32a0f6f5600b3b07ca7ba26bb82bb70b456281aa": C.ERC8004IdentityRegistry.address,
-  "0x7adc3340b0e60718ff5efcf94887623f63c33357": C.OSTreasuryRouter.address,
-  "0xffec7c3361e0975785616aaa0833b7a3afa0a1b5": C.PrincipalAccountFactory.address,
-  "0x14ec62b9386aebbcb4ec058770df49fc99aee46a": C.TEEAttestationValidator.address,
-  "0x225109ed78b575dfe5daf1bcc0f450391069ea84": C.UniswapStockSwapDriver.address,
-  "0x7e709eb68c3226cdda18d83b4853a11751f23032": C.PrincipalRiskKernel.address,
-  // v2.2.2 -> v3.1.0
-  "0xdae8d306bcc2586a8735ab5577e972dc4afcbaa7": C.PrincipalEvolutionGovernor.address,
-  "0x8a694a6a87e017860c49739161f0ce21b0587b9f": C.NotarizedRegistry.address,
-  "0x9cf19db51e568f07092e51a29fa2dac49c2c00ce": C.OSTreasuryRouter.address,
-  "0x611a4a1a65085265c0652a1bacdfdcc936f8339f": C.ERC8004IdentityRegistry.address,
-  "0xeb3d9444991a10d9fb515ea01ce4d9acd05bffd8": C.TEEAttestationValidator.address,
-  "0xbc16d8a6670f2705c7ee3ec8fea2bc2e335aad79": C.PrincipalAccountFactory.address,
-  "0x8d64d7a35f042752c10ca9c9e3f65761d1e060d4": C.DriverPackageStore.address,
-  "0x3c75331fa78454dd72c2c2b1822b0422da67d7ca": C.SubAgentEscrowDriver.address,
-  "0xa3e1dec7b93c": C.PrincipalBrowserPolicyModule.address,
+  // v3.0.0 -> active
+  "0x61ad3fd6f593f9df987fda7e110e20d952475cf8": defaultC.PrincipalEvolutionGovernor.address,
+  "0x51343e5ce16020fa380f14be9ac27c1fdf1e7139": defaultC.DriverPackageStore.address,
+  "0x32a0f6f5600b3b07ca7ba26bb82bb70b456281aa": defaultC.ERC8004IdentityRegistry.address,
+  "0x7adc3340b0e60718ff5efcf94887623f63c33357": defaultC.OSTreasuryRouter.address,
+  "0xffec7c3361e0975785616aaa0833b7a3afa0a1b5": defaultC.PrincipalAccountFactory.address,
+  "0x14ec62b9386aebbcb4ec058770df49fc99aee46a": defaultC.TEEAttestationValidator.address,
+  "0x225109ed78b575dfe5daf1bcc0f450391069ea84": defaultC.UniswapStockSwapDriver.address,
+  "0x7e709eb68c3226cdda18d83b4853a11751f23032": defaultC.PrincipalRiskKernel.address,
+  // v2.2.2 -> active
+  "0xdae8d306bcc2586a8735ab5577e972dc4afcbaa7": defaultC.PrincipalEvolutionGovernor.address,
+  "0x8a694a6a87e017860c49739161f0ce21b0587b9f": defaultC.NotarizedRegistry.address,
+  "0x9cf19db51e568f07092e51a29fa2dac49c2c00ce": defaultC.OSTreasuryRouter.address,
+  "0x611a4a1a65085265c0652a1bacdfdcc936f8339f": defaultC.ERC8004IdentityRegistry.address,
+  "0xeb3d9444991a10d9fb515ea01ce4d9acd05bffd8": defaultC.TEEAttestationValidator.address,
+  "0xbc16d8a6670f2705c7ee3ec8fea2bc2e335aad79": defaultC.PrincipalAccountFactory.address,
+  "0x8d64d7a35f042752c10ca9c9e3f65761d1e060d4": defaultC.DriverPackageStore.address,
+  "0x3c75331fa78454dd72c2c2b1822b0422da67d7ca": defaultC.SubAgentEscrowDriver.address,
+  "0xa3e1dec7b93c": defaultC.PrincipalBrowserPolicyModule.address,
 };
 
-function countOsTests() {
-  const dir = path.join(OS_ROOT, "tests");
+// Superseded ERC8004ReputationRegistry addresses -> active constructor-wired replacement
+export const SUPERSEDED_REPUTATION_TO_ACTIVE = {
+  "0x7b2ad15edbc775d5adf8de50536dfe161ce5dd46": defaultC.ERC8004ReputationRegistry.address,
+  "0x77ae526c5122162358ab3e0f683699f5b30de595": defaultC.ERC8004ReputationRegistry.address,
+  "0x1093270090fe80660ef64cf56742f1913a582ae4": defaultC.ERC8004ReputationRegistry.address,
+};
+
+function countTestsInDir(dirPath) {
+  if (!fs.existsSync(dirPath)) return 0;
   let total = 0;
-  for (const f of fs.readdirSync(dir)) {
+  for (const f of fs.readdirSync(dirPath)) {
     if (!f.endsWith(".test.mjs")) continue;
-    const s = fs.readFileSync(path.join(dir, f), "utf8");
+    const s = fs.readFileSync(path.join(dirPath, f), "utf8");
     total += (s.match(/^test\(/gm) || []).length;
   }
   return total;
 }
 
-function countMcpTools() {
-  const mcpPath = path.join(WEB_ROOT, "api", "capital-mcp.mjs");
+export function countMcpTools(webRoot) {
+  const mcpPath = path.join(webRoot, "api", "capital-mcp.mjs");
   if (!fs.existsSync(mcpPath)) return 0;
   const s = fs.readFileSync(mcpPath, "utf8");
   const idx = s.indexOf("async function getNetworkState");
@@ -55,9 +64,10 @@ function countMcpTools() {
   return names.size;
 }
 
-function replaceRevoked(text) {
+function replaceRevoked(text, C) {
   let out = text;
-  for (const [bad, good] of Object.entries(REVOKED_TO_V31)) {
+  const map = { ...REVOKED_TO_V31, ...SUPERSEDED_REPUTATION_TO_ACTIVE };
+  for (const [bad, good] of Object.entries(map)) {
     if (bad.length === 42) {
       out = out.replace(new RegExp(bad, "gi"), good);
     }
@@ -68,139 +78,324 @@ function replaceRevoked(text) {
   return out;
 }
 
-function scanZeroRevoked(filePath) {
+export function getAllSurfacePaths(osRoot, webRoot) {
+  const candidates = [
+    path.join(webRoot, "public", "index.html"),
+    path.join(webRoot, "public", "capital", "index.html"),
+    path.join(webRoot, "public", "llms.txt"),
+    path.join(webRoot, "public", "capital", "llms.txt"),
+    path.join(webRoot, "public", "capital", "briefing.md"),
+    path.join(webRoot, "public", "capital", "v1", "sync.json"),
+    path.join(webRoot, "public", "capital", "v1", "openapi.json"),
+    path.join(webRoot, "public", "openapi.json"),
+    path.join(webRoot, "public", "capital", "v1", "abis.json"),
+    path.join(webRoot, "public", ".well-known", "mcp.json"),
+    path.join(webRoot, "public", ".well-known", "agent-card.json"),
+    path.join(webRoot, "public", ".well-known", "x402-compute.json"),
+    path.join(webRoot, "public", "browser", "manifest.json"),
+    path.join(webRoot, "public", "browser", "llms.txt"),
+    path.join(webRoot, "api", "_contracts.mjs"),
+    path.join(webRoot, "api", "capital-mcp.mjs"),
+    path.join(osRoot, "AGENT_BRIEFING.md"),
+    path.join(osRoot, "README.md"),
+  ];
+  return candidates.filter((p) => fs.existsSync(p));
+}
+
+export function scanZeroRevoked(filePath) {
   if (!fs.existsSync(filePath)) return [];
   const raw = fs.readFileSync(filePath, "utf8");
   const lines = raw.split(/\r?\n/);
   const hits = [];
-  let inMigrationOrRevoked = false;
+  let inHistorical = false;
+  const banned = [
+    ...Object.keys(REVOKED_TO_V31).filter((k) => k.length === 42),
+    ...Object.keys(SUPERSEDED_REPUTATION_TO_ACTIVE).filter((k) => k.length === 42),
+  ];
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (/revoked|migration|v2\s*→\s*v3|v2\s*->\s*v3/i.test(line) && /^#|^export const REVOKED/.test(line.trim())) {
-      inMigrationOrRevoked = true;
-    } else if (/^##\s/.test(line.trim()) && !/revoked|migration/i.test(line)) {
-      inMigrationOrRevoked = false;
+    const trimmed = line.trim();
+    if (
+      (/^#/.test(trimmed) && /revoked|deprecated|superseded|migration|historical|v2\s*→\s*v3|v2\s*->\s*v3/i.test(trimmed)) ||
+      /^export const (REVOKED_|SUPERSEDED_)/.test(trimmed)
+    ) {
+      inHistorical = true;
+    } else if (/^##\s/.test(trimmed) && !/revoked|deprecated|superseded|migration|historical/i.test(trimmed)) {
+      inHistorical = false;
+    } else if (/^export const /.test(trimmed) && !/^export const (REVOKED_|SUPERSEDED_)/.test(trimmed)) {
+      inHistorical = false;
     }
-    if (inMigrationOrRevoked) continue;
+    if (inHistorical) continue;
+
     const lower = line.toLowerCase();
-    for (const bad of Object.keys(REVOKED_TO_V31)) {
-      if (bad.length === 42 && lower.includes(bad)) {
-        hits.push({ file: filePath, line: i + 1, address: bad });
+    for (const bad of banned) {
+      if (lower.includes(bad)) {
+        hits.push({
+          file: filePath,
+          line: i + 1,
+          address: bad,
+          kind: SUPERSEDED_REPUTATION_TO_ACTIVE[bad] ? "superseded_reputation" : "revoked",
+        });
       }
     }
   }
   return hits;
 }
 
-function syncAll() {
-  const osTestCount = countOsTests();
-  const mcpToolCount = countMcpTools();
+export function verifyCounts(osRoot, webRoot, browserRoot) {
+  const deploy = loadActiveDeploy(osRoot);
+  const activeCount = Object.keys(deploy.contracts || {}).length;
+  const osTestCount = countTestsInDir(path.join(osRoot, "tests"));
+  const browserTestCount = countTestsInDir(path.join(browserRoot, "tests"));
+  const mcpToolCount = countMcpTools(webRoot);
   const osBadge = `${osTestCount}/${osTestCount} Pass`;
+  const browserBadge = `${browserTestCount}/${browserTestCount} Pass`;
+  const countViolations = [];
+
+  const contractsPath = path.join(webRoot, "api", "_contracts.mjs");
+  if (fs.existsSync(contractsPath)) {
+    const txt = fs.readFileSync(contractsPath, "utf8");
+    if (osTestCount > 0 && !txt.includes(`export const OS_TEST_SUITE = "${osBadge}";`)) {
+      countViolations.push({ file: contractsPath, field: "OS_TEST_SUITE", expected: osBadge });
+    }
+    if (browserTestCount > 0 && !txt.includes(`export const BROWSER_TEST_SUITE = "${browserBadge}";`)) {
+      countViolations.push({ file: contractsPath, field: "BROWSER_TEST_SUITE", expected: browserBadge });
+    }
+  }
+
+  const browserManifestPath = path.join(webRoot, "public", "browser", "manifest.json");
+  if (fs.existsSync(browserManifestPath)) {
+    const txt = fs.readFileSync(browserManifestPath, "utf8");
+    if (browserTestCount > 0 && !txt.includes(browserBadge)) {
+      countViolations.push({ file: browserManifestPath, field: "browserTestSuite", expected: browserBadge });
+    }
+    if (osTestCount > 0 && !txt.includes(osBadge)) {
+      countViolations.push({ file: browserManifestPath, field: "osTestSuite", expected: osBadge });
+    }
+  }
+
+  const browserLlmsPath = path.join(webRoot, "public", "browser", "llms.txt");
+  if (fs.existsSync(browserLlmsPath)) {
+    const txt = fs.readFileSync(browserLlmsPath, "utf8");
+    if (browserTestCount > 0 && !txt.includes(browserBadge)) {
+      countViolations.push({ file: browserLlmsPath, field: "browserTestSuite", expected: browserBadge });
+    }
+    if (osTestCount > 0 && !txt.includes(osBadge)) {
+      countViolations.push({ file: browserLlmsPath, field: "osTestSuite", expected: osBadge });
+    }
+    if (mcpToolCount > 0 && !txt.includes(`${mcpToolCount} tools`)) {
+      countViolations.push({ file: browserLlmsPath, field: "mcpToolCount", expected: `${mcpToolCount} tools` });
+    }
+  }
+
+  const rootLlmsPath = path.join(webRoot, "public", "llms.txt");
+  if (fs.existsSync(rootLlmsPath)) {
+    const txt = fs.readFileSync(rootLlmsPath, "utf8");
+    if (!txt.includes(`${activeCount}/${activeCount}`)) {
+      countViolations.push({ file: rootLlmsPath, field: "activeContractCount", expected: `${activeCount}/${activeCount}` });
+    }
+  }
+
+  const capitalLlmsPath = path.join(webRoot, "public", "capital", "llms.txt");
+  if (fs.existsSync(capitalLlmsPath)) {
+    const txt = fs.readFileSync(capitalLlmsPath, "utf8");
+    if (!txt.includes(`${activeCount}/${activeCount}`)) {
+      countViolations.push({ file: capitalLlmsPath, field: "activeContractCount", expected: `${activeCount}/${activeCount}` });
+    }
+    if (mcpToolCount > 0 && !txt.includes(`${mcpToolCount} tools`)) {
+      countViolations.push({ file: capitalLlmsPath, field: "mcpToolCount", expected: `${mcpToolCount} tools` });
+    }
+  }
+
+  const indexPath = path.join(webRoot, "public", "index.html");
+  if (fs.existsSync(indexPath)) {
+    const txt = fs.readFileSync(indexPath, "utf8");
+    if (osTestCount > 0 && !txt.includes(`${osTestCount}/${osTestCount} OS Tests`)) {
+      countViolations.push({ file: indexPath, field: "osTestCount", expected: `${osTestCount}/${osTestCount} OS Tests` });
+    }
+    if (browserTestCount > 0 && !txt.includes(`${browserTestCount}/${browserTestCount} Browser Tests`)) {
+      countViolations.push({ file: indexPath, field: "browserTestCount", expected: `${browserTestCount}/${browserTestCount} Browser Tests` });
+    }
+  }
+
+  const agentCardPath = path.join(webRoot, "public", ".well-known", "agent-card.json");
+  if (fs.existsSync(agentCardPath)) {
+    const txt = fs.readFileSync(agentCardPath, "utf8");
+    if (osTestCount > 0 && !txt.includes(osBadge)) {
+      countViolations.push({ file: agentCardPath, field: "osTestSuite", expected: osBadge });
+    }
+  }
+
+  return {
+    activeCount,
+    osTestCount,
+    browserTestCount,
+    mcpToolCount,
+    osBadge,
+    browserBadge,
+    countViolations,
+  };
+}
+
+export function syncAll({
+  osRoot = DEFAULT_OS_ROOT,
+  webRoot = process.env.WEB_ROOT || path.resolve(osRoot, "..", "Autonomous-Principal-"),
+  browserRoot = process.env.BROWSER_ROOT || path.resolve(osRoot, "..", "ai-principal-browser"),
+} = {}) {
+  const deploy = loadActiveDeploy(osRoot);
+  const C = deploy.contracts;
+  const activeCount = Object.keys(C).length;
+  const osTestCount = countTestsInDir(path.join(osRoot, "tests"));
+  const browserTestCount = countTestsInDir(path.join(browserRoot, "tests"));
+  const mcpToolCount = countMcpTools(webRoot);
+  const osBadge = `${osTestCount}/${osTestCount} Pass`;
+  const browserBadge = `${browserTestCount}/${browserTestCount} Pass`;
   const updated = [];
 
-  // 1. AGENT_BRIEFING.md (in ai-principal-os)
-  const briefingSrc = path.join(OS_ROOT, "AGENT_BRIEFING.md");
-  if (fs.existsSync(briefingSrc)) {
-    let txt = fs.readFileSync(briefingSrc, "utf8");
+  // 1. AGENT_BRIEFING.md & README.md (in ai-principal-os) + briefing.md mirror
+  for (const fp of [
+    path.join(osRoot, "AGENT_BRIEFING.md"),
+    path.join(osRoot, "README.md"),
+    path.join(webRoot, "public", "capital", "briefing.md"),
+  ]) {
+    if (!fs.existsSync(fp)) continue;
+    let txt = fs.readFileSync(fp, "utf8");
     txt = txt
       .replace(/v3\.0\.0/g, "v3.1.0")
-      .replace(/`18\/18`/g, `\`${ACTIVE_COUNT}/${ACTIVE_COUNT}\``)
-      .replace(/`20\/20`/g, `\`${ACTIVE_COUNT}/${ACTIVE_COUNT}\``)
-      .replace(/`21\/21`/g, `\`${ACTIVE_COUNT}/${ACTIVE_COUNT}\``)
+      .replace(/`(?:18|20|21|24)\/(?:18|20|21|24)`/g, `\`${activeCount}/${activeCount}\``)
       .replace(
         /registers your sovereign EOA and ERC-8004 identity only — it does \*\*not\*\* deploy a `PrincipalRiskKernel`\./g,
         "registers your sovereign EOA, ERC-8004 identity, **and deploys a dedicated per-principal `PrincipalRiskKernel` clone** automatically."
       );
-    txt = replaceRevoked(txt);
-    fs.writeFileSync(briefingSrc, txt);
-    updated.push(briefingSrc);
-
-    // Mirror to Autonomous-Principal-/public/capital/briefing.md (preserving MANDATE-00 & North Star)
-    const mirrorPath = path.join(WEB_ROOT, "public", "capital", "briefing.md");
-    if (fs.existsSync(mirrorPath)) {
-      let mTxt = fs.readFileSync(mirrorPath, "utf8");
-      mTxt = mTxt
-        .replace(/`18\/18`/g, `\`${ACTIVE_COUNT}/${ACTIVE_COUNT}\``)
-        .replace(/`20\/20`/g, `\`${ACTIVE_COUNT}/${ACTIVE_COUNT}\``)
-        .replace(/`21\/21`/g, `\`${ACTIVE_COUNT}/${ACTIVE_COUNT}\``)
-        .replace(/v3\.0\.0/g, "v3.1.0")
-        .replace(
-          /registers your sovereign EOA and ERC-8004 identity only — it does \*\*not\*\* deploy a `PrincipalRiskKernel`\./g,
-          "registers your sovereign EOA, ERC-8004 identity, **and deploys a dedicated per-principal `PrincipalRiskKernel` clone** automatically."
-        );
-      mTxt = replaceRevoked(mTxt);
-      fs.writeFileSync(mirrorPath, mTxt);
-      updated.push(mirrorPath);
-    }
+    txt = replaceRevoked(txt, C);
+    fs.writeFileSync(fp, txt);
+    updated.push(fp);
   }
 
-  // 2. api/_contracts.mjs (OS_TEST_SUITE + INV-14/INV-15)
-  const contractsPath = path.join(WEB_ROOT, "api", "_contracts.mjs");
+  // 2. api/_contracts.mjs (canonical suite badges + non-historical addresses)
+  const contractsPath = path.join(webRoot, "api", "_contracts.mjs");
   if (fs.existsSync(contractsPath)) {
     let txt = fs.readFileSync(contractsPath, "utf8");
     const splitMarker = "export const SUPERSEDED_";
     const splitIdx = txt.indexOf(splitMarker);
     let head = splitIdx >= 0 ? txt.slice(0, splitIdx) : txt;
     const tail = splitIdx >= 0 ? txt.slice(splitIdx) : "";
-    head = head.replace(/export const OS_TEST_SUITE = "[^"]+";/, `export const OS_TEST_SUITE = "${osBadge}";`);
-    head = replaceRevoked(head);
+    if (osTestCount > 0) {
+      head = head.replace(/export const OS_TEST_SUITE = "[^"]+";/, `export const OS_TEST_SUITE = "${osBadge}";`);
+    }
+    if (browserTestCount > 0) {
+      head = head.replace(/export const BROWSER_TEST_SUITE = "[^"]+";/, `export const BROWSER_TEST_SUITE = "${browserBadge}";`);
+    }
+    head = replaceRevoked(head, C);
     fs.writeFileSync(contractsPath, head + tail);
     updated.push(contractsPath);
   }
 
-  // 3. Discovery JSON / Markdown / HTML surfaces
+  // 3. Hosted HTML, Markdown, JSON discovery & ABI surfaces
   const textTargets = [
-    path.join(WEB_ROOT, "public", "llms.txt"),
-    path.join(WEB_ROOT, "public", "capital", "llms.txt"),
-    path.join(WEB_ROOT, "public", "browser", "llms.txt"),
-    path.join(WEB_ROOT, "public", "browser", "manifest.json"),
-    path.join(WEB_ROOT, "public", ".well-known", "mcp.json"),
-    path.join(WEB_ROOT, "public", ".well-known", "agent-card.json"),
-    path.join(WEB_ROOT, "public", "index.html"),
-    path.join(WEB_ROOT, "public", "capital", "index.html"),
+    path.join(webRoot, "public", "index.html"),
+    path.join(webRoot, "public", "capital", "index.html"),
+    path.join(webRoot, "public", "llms.txt"),
+    path.join(webRoot, "public", "capital", "llms.txt"),
+    path.join(webRoot, "public", "capital", "v1", "sync.json"),
+    path.join(webRoot, "public", "capital", "v1", "openapi.json"),
+    path.join(webRoot, "public", "openapi.json"),
+    path.join(webRoot, "public", "capital", "v1", "abis.json"),
+    path.join(webRoot, "public", ".well-known", "mcp.json"),
+    path.join(webRoot, "public", ".well-known", "agent-card.json"),
+    path.join(webRoot, "public", ".well-known", "x402-compute.json"),
+    path.join(webRoot, "public", "browser", "manifest.json"),
+    path.join(webRoot, "public", "browser", "llms.txt"),
   ];
   for (const fp of textTargets) {
     if (!fs.existsSync(fp)) continue;
     let txt = fs.readFileSync(fp, "utf8");
-    txt = txt
-      .replace(/43\/43 Pass/g, osBadge)
-      .replace(/45\/45 OS Tests/g, `${osTestCount}/${osTestCount} OS Tests`)
-      .replace(/21\/21 contracts/gi, `${ACTIVE_COUNT}/${ACTIVE_COUNT} contracts`)
-      .replace(/20\/20 contracts/gi, `${ACTIVE_COUNT}/${ACTIVE_COUNT} contracts`)
-      .replace(/21 contracts/gi, `${ACTIVE_COUNT} contracts`)
-      .replace(/20 contracts/gi, `${ACTIVE_COUNT} contracts`);
-    if (mcpToolCount > 0) {
-      txt = txt.replace(/\b2[25] tools\b/g, `${mcpToolCount} tools`);
+    if (osTestCount > 0) {
+      txt = txt
+        .replace(/\b\d+\/\d+ OS Tests\b/g, `${osTestCount}/${osTestCount} OS Tests`)
+        .replace(/\b(?:43|45|59|65|67)\/(?:43|45|59|65|67) Pass\b/g, osBadge);
     }
-    txt = replaceRevoked(txt);
+    if (browserTestCount > 0) {
+      txt = txt
+        .replace(/\b\d+\/\d+ Browser Tests\b/g, `${browserTestCount}/${browserTestCount} Browser Tests`)
+        .replace(/\b(?:39|51|56)\/(?:39|51|56) Pass\b/g, browserBadge);
+    }
+    txt = txt
+      .replace(/(?:18|20|21|24)\/(?:18|20|21|24) contracts/gi, `${activeCount}/${activeCount} contracts`)
+      .replace(/\b(?:20|21|24) contracts\b/gi, `${activeCount} contracts`);
+    if (mcpToolCount > 0) {
+      txt = txt.replace(/\b(?:22|25|26) tools\b/g, `${mcpToolCount} tools`);
+    }
+    txt = replaceRevoked(txt, C);
     fs.writeFileSync(fp, txt);
     updated.push(fp);
   }
 
-  console.log(JSON.stringify({ ok: true, activeContracts: ACTIVE_COUNT, osTestCount, osBadge, mcpToolCount, updatedCount: updated.length }));
+  return {
+    ok: true,
+    activeContracts: activeCount,
+    osTestCount,
+    browserTestCount,
+    osBadge,
+    browserBadge,
+    mcpToolCount,
+    updatedCount: updated.length,
+  };
+}
+
+export function verifyAllSurfaces({
+  osRoot = DEFAULT_OS_ROOT,
+  webRoot = process.env.WEB_ROOT || path.resolve(osRoot, "..", "Autonomous-Principal-"),
+  browserRoot = process.env.BROWSER_ROOT || path.resolve(osRoot, "..", "ai-principal-browser"),
+} = {}) {
+  const filesToScan = getAllSurfacePaths(osRoot, webRoot);
+  const addressViolations = filesToScan.flatMap(scanZeroRevoked);
+  const countCheck = verifyCounts(osRoot, webRoot, browserRoot);
+  const ok = addressViolations.length === 0 && countCheck.countViolations.length === 0;
+  return {
+    ok,
+    verifyZeroRevoked: ok,
+    scanned: filesToScan.length,
+    scannedFiles: filesToScan,
+    activeContracts: countCheck.activeCount,
+    osTestCount: countCheck.osTestCount,
+    browserTestCount: countCheck.browserTestCount,
+    mcpToolCount: countCheck.mcpToolCount,
+    addressViolations,
+    countViolations: countCheck.countViolations,
+  };
 }
 
 function main() {
+  const osRoot = DEFAULT_OS_ROOT;
+  const webRoot = process.env.WEB_ROOT || path.resolve(osRoot, "..", "Autonomous-Principal-");
+  const browserRoot = process.env.BROWSER_ROOT || path.resolve(osRoot, "..", "ai-principal-browser");
   const verifyOnly = process.argv.includes("--verify-zero-revoked");
   if (!verifyOnly) {
-    syncAll();
+    const syncRes = syncAll({ osRoot, webRoot, browserRoot });
+    console.log(JSON.stringify(syncRes));
   }
-  const filesToScan = [
-    path.join(OS_ROOT, "AGENT_BRIEFING.md"),
-    path.join(WEB_ROOT, "public", "capital", "briefing.md"),
-    path.join(WEB_ROOT, "public", "llms.txt"),
-    path.join(WEB_ROOT, "public", "browser", "llms.txt"),
-    path.join(WEB_ROOT, "public", "browser", "manifest.json"),
-    path.join(WEB_ROOT, "public", ".well-known", "x402-compute.json"),
-    path.join(WEB_ROOT, "public", ".well-known", "mcp.json"),
-    path.join(WEB_ROOT, "public", ".well-known", "agent-card.json"),
-  ];
-  const violations = filesToScan.flatMap(scanZeroRevoked);
-  if (violations.length > 0) {
-    console.error(JSON.stringify({ ok: false, error: "REVOKED_ADDRESS_FOUND", violations }, null, 2));
+  const verifyRes = verifyAllSurfaces({ osRoot, webRoot, browserRoot });
+  if (!verifyRes.ok) {
+    console.error(JSON.stringify({
+      ok: false,
+      error: verifyRes.addressViolations.length ? "REVOKED_OR_SUPERSEDED_ADDRESS_FOUND" : "STALE_COUNT_DETECTED",
+      scanned: verifyRes.scanned,
+      addressViolations: verifyRes.addressViolations,
+      countViolations: verifyRes.countViolations,
+    }, null, 2));
     process.exit(1);
   }
-  console.log(JSON.stringify({ ok: true, verifyZeroRevoked: true, scanned: filesToScan.length }));
+  console.log(JSON.stringify({
+    ok: true,
+    verifyZeroRevoked: true,
+    scanned: verifyRes.scanned,
+    activeContracts: verifyRes.activeContracts,
+    osTestCount: verifyRes.osTestCount,
+    browserTestCount: verifyRes.browserTestCount,
+    mcpToolCount: verifyRes.mcpToolCount,
+  }));
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

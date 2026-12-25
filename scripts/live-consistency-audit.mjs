@@ -420,22 +420,33 @@ async function main() {
     record("reputation_registry_active_v310_identity_and_x402", false, String(err.message || err), "critical");
   }
 
-  // 16. ORDER-0011: /browser/manifest.json and /browser/llms.txt match "56/56 Pass"
+  // 16. ORDER-0011/0012: /browser/manifest.json and /browser/llms.txt match actual browserTestSuite count
   try {
+    const browserTestsDir = path.resolve(ROOT, "..", "ai-principal-browser", "tests");
+    let expectedSuite = syncJson?.browserTestSuite || "58/58 Pass";
+    if (fs.existsSync(browserTestsDir)) {
+      let bTotal = 0;
+      for (const f of fs.readdirSync(browserTestsDir)) {
+        if (!f.endsWith(".test.mjs")) continue;
+        const s = fs.readFileSync(path.join(browserTestsDir, f), "utf8");
+        bTotal += (s.match(/^test\(/gm) || []).length;
+      }
+      if (bTotal > 0) expectedSuite = `${bTotal}/${bTotal} Pass`;
+    }
     const browserManifest = JSON.parse(endpointTexts["/browser/manifest.json"] || "{}");
     const browserLlmsTxt = endpointTexts["/browser/llms.txt"] || "";
     const manifestSuite = browserManifest?.browserTestSuite || browserManifest?.testSuite || "";
     const manifestStr = JSON.stringify(browserManifest);
-    const manifestOk = manifestSuite === "56/56 Pass" || manifestStr.includes("56/56 Pass");
-    const llmsOk = browserLlmsTxt.includes("56/56 Pass");
+    const manifestOk = manifestSuite === expectedSuite || manifestStr.includes(expectedSuite);
+    const llmsOk = browserLlmsTxt.includes(expectedSuite);
     record(
-      "order0011_browser_test_suite_56_56",
+      "order0011_browser_test_suite_parity",
       manifestOk && llmsOk,
-      `manifestOk=${manifestOk} llmsOk=${llmsOk} suite=${manifestSuite || "inline"}`,
+      `expected=${expectedSuite} manifestOk=${manifestOk} llmsOk=${llmsOk} suite=${manifestSuite || "inline"}`,
       "high"
     );
   } catch (err) {
-    record("order0011_browser_test_suite_56_56", false, String(err.message || err), "high");
+    record("order0011_browser_test_suite_parity", false, String(err.message || err), "high");
   }
 
   // 17. ORDER-0011: Zero active leaks of superseded ERC8004ReputationRegistry addresses
