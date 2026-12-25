@@ -158,8 +158,22 @@ contract ERC8004ReputationRegistry {
     error UnverifiedSettlementProof(bytes32 settlementProof);
     error DuplicateSettlementProof(bytes32 settlementProof);
 
-    constructor(address identityRegistry_) {
+    constructor(
+        address identityRegistry_,
+        address escrowDriver_,
+        address escrowDriverV2_,
+        address x402ProofDriver_
+    ) {
         identityRegistry = ERC8004IdentityRegistry(identityRegistry_);
+        if (escrowDriver_ != address(0) || escrowDriverV2_ != address(0)) {
+            escrowDriver = escrowDriver_;
+            escrowDriverV2 = escrowDriverV2_;
+            emit EscrowDriversUpdated(escrowDriver_, escrowDriverV2_);
+        }
+        if (x402ProofDriver_ != address(0)) {
+            x402ProofDriver = x402ProofDriver_;
+            emit X402ProofDriverUpdated(x402ProofDriver_);
+        }
     }
 
     address public x402ProofDriver;

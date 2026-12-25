@@ -77,7 +77,8 @@ test("ORDER-0006 #42: ERC8004ReputationRegistry accepts settled EscrowV2 & X402 
   const ethFeed = await vm.deploy("MockEthUsdFeed");
   const treasury = await vm.deploy("OSTreasuryRouter", [ADDR_OWNER.toString(), usdg.address, ethFeed.address, 10_000_000_000n]);
   const idReg = await vm.deploy("ERC8004IdentityRegistry", [ADDR_OWNER.toString()]);
-  const repReg = await vm.deploy("ERC8004ReputationRegistry", [idReg.address]);
+  const Z = "0x0000000000000000000000000000000000000000";
+  const repReg = await vm.deploy("ERC8004ReputationRegistry", [idReg.address, Z, Z, Z]);
   const escrowV2 = await vm.deploy("SubAgentEscrowDriverV2", [usdg.address, treasury.address, idReg.address, ADDR_OWNER.toString(), 10_000_000n]);
   const x402Driver = await vm.deploy("X402SettlementProofDriver", [usdg.address, treasury.address]);
 
