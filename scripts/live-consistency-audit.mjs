@@ -381,6 +381,29 @@ async function main() {
     record(`self_healing_protocol:${p}`, txt.includes("PrincipalOS Self-Healing & Evolution Protocol"), `present=${txt.includes("PrincipalOS Self-Healing & Evolution Protocol")}`, "medium");
   }
 
+  // 14. GET /capital/v1/feedback schema parity (ORDER-0009)
+  try {
+    const fb = JSON.parse(endpointTexts["/capital/v1/feedback"] || "{}");
+    const hasFeature =
+      Array.isArray(fb.supportedTypes) &&
+      fb.supportedTypes.includes("feature") &&
+      Array.isArray(fb.supportedLabels) &&
+      fb.supportedLabels.includes("feature-proposal");
+    record("feedback_schema_parity", hasFeature, `supportedTypes=${JSON.stringify(fb.supportedTypes)}`, "medium");
+  } catch (err) {
+    record("feedback_schema_parity", false, String(err.message || err), "medium");
+  }
+
+  // Structured pending cutover honesty check (ORDER-0010 flips to hard fail post-deploy)
+  const pendingCutovers = [];
+  if (localDeploy.readOnlyAudit?.reputationRegistryX402ProofStatus?.mismatchDetected) {
+    pendingCutovers.push({
+      id: "reputation_registry_identity_v310",
+      status: "PENDING_ORDER_0010_DEPLOY",
+      detail: "0x77ae...De595 & 0x7B2A...dd46 point to empty sidecar 0xa9de...1EA5 instead of active v3.1.0 0x29C2...D9A8",
+    });
+  }
+
   const passCount = checks.filter((c) => c.ok).length;
   const failCount = mismatches.length;
   console.log(
@@ -390,6 +413,7 @@ async function main() {
       passCount,
       failCount,
       mismatches,
+      pendingCutovers,
     })
   );
 
