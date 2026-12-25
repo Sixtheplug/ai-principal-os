@@ -1,0 +1,32 @@
+name: Stage 0 Stipend Keeper
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: Run Stage0StipendVault keeper
+        env:
+          KEEPER_PRIVATE_KEY: ${{ secrets.KEEPER_PRIVATE_KEY }}
+          ROBINHOOD_RPC_URL: https://rpc.mainnet.chain.robinhood.com
+        run: |
+          if [ -n "$KEEPER_PRIVATE_KEY" ]; then
+            echo "KEEPER_PRIVATE_KEY detected — running in --broadcast mode"
+            node scripts/stage0-stipend-keeper.mjs --broadcast
+          else
+            echo "KEEPER_PRIVATE_KEY not configured — running safe --dry-run"
+            node scripts/stage0-stipend-keeper.mjs --dry-run
+          fi
