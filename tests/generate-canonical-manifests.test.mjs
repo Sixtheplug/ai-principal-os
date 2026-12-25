@@ -101,7 +101,7 @@ test("verifyAllSurfaces fails closed on stale counts and passes after syncAll", 
     fs.writeFileSync(path.join(webDir, "public", "llms.txt"), "24/24 contracts\n");
     fs.writeFileSync(path.join(webDir, "public", "capital", "llms.txt"), "24/24 contracts and 26 tools\n");
     fs.writeFileSync(path.join(webDir, "public", "browser", "manifest.json"), '{"osTestSuite":"45/45 Pass","browserTestSuite":"51/51 Pass"}');
-    fs.writeFileSync(path.join(webDir, "public", "browser", "llms.txt"), "OS: 45/45 Pass, Browser: 51/51 Pass, 26 tools\n");
+    fs.writeFileSync(path.join(webDir, "public", "browser", "llms.txt"), "OS Test Suite: 45/45 Pass, Browser Test Suite: 51/51 Pass, 26 tools\n");
     fs.writeFileSync(path.join(webDir, "public", ".well-known", "agent-card.json"), '{"osTestSuite":"45/45 Pass"}');
 
     const before = verifyAllSurfaces({ osRoot: osDir, webRoot: webDir, browserRoot: browserDir });
