@@ -41,6 +41,7 @@ export const SUPERSEDED_REPUTATION_TO_ACTIVE = {
   "0x7b2ad15edbc775d5adf8de50536dfe161ce5dd46": defaultC.ERC8004ReputationRegistry.address,
   "0x77ae526c5122162358ab3e0f683699f5b30de595": defaultC.ERC8004ReputationRegistry.address,
   "0x1093270090fe80660ef64cf56742f1913a582ae4": defaultC.ERC8004ReputationRegistry.address,
+  "0xbf110427c938752c1c20ef1268a3a151deebd1f0": defaultC.ERC8004ReputationRegistry.address,
 };
 
 function countTestsInDir(dirPath) {

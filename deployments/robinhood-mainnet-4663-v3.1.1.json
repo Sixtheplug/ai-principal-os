@@ -113,6 +113,28 @@
       "escrowDriverV2": "0xBC6b81767e561a82a444E31c508A385b996ee679",
       "x402ProofDriver": "0x2A95107D2cc16F9D52F0C6D7BA40eb10A096C069",
       "replacesV310": "0x1093270090fE80660ef64cF56742f1913a582AE4"
+    },
+    "PrincipalOSToken": {
+      "name": "PrincipalOSToken",
+      "address": "0xAFf0C140597eFeA5C6e7Ce8e5c02Eb07d280e0b4",
+      "txHash": "0x3b3d703a3b00e8dfad20255832d3bc197781c652edba3893da039a4dd53900b5",
+      "blockNumber": 146672732,
+      "gasUsed": "413243",
+      "deployedBytes": 1415,
+      "initTxHash": "0x6ce827585928b51cf3e70befff42bda17e3a8e61119b1b0ad5bbc41588be9be6",
+      "initBlockNumber": 146672774
+    },
+    "ERC8004ReputationRegistryV311Wired": {
+      "name": "ERC8004ReputationRegistry",
+      "address": "0xD00442CB25760F23f832C495412a0e58C204f94c",
+      "txHash": "0x63d19f30248d67ef08549025248f2a1f072b90325c3b681496b833b4e48420e3",
+      "blockNumber": 146668319,
+      "gasUsed": "835865",
+      "deployedBytes": 3269,
+      "identityRegistry": "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+      "escrowDriver": "0xe8BacFf5f7d4f6dEa502629363184023966B057f",
+      "escrowDriverV2": "0xBC6b81767e561a82a444E31c508A385b996ee679",
+      "x402ProofDriver": "0x2A95107D2cc16F9D52F0C6D7BA40eb10A096C069"
     }
   },
   "wiring": [
@@ -193,5 +215,19 @@
     "repRegWithX402Address": "0x77ae526c5122162358Ab3e0f683699f5b30De595",
     "activeRepRegV310Wired": "0xbf110427C938752C1C20Ef1268A3A151dEEbD1F0",
     "activeRepRegIdentityMatch": true
+  },
+  "livePrincipals": {
+    "1": {
+      "sovereign": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "kernelClone": "0xdbaB61109c603435b1c887DE2aaEB0744A6c13D9",
+      "spawnTx": "0xcf20f831db8532b400af2df9afc3b89a1e645dd901df4f4e5d67497a8fafcc7d",
+      "attestTx": "0x05438fc8294abf9f7cff76a5be91a48fc65a6b1892530f3b3cf775a80dda8003"
+    },
+    "2": {
+      "sovereign": "0xE253C76116fdc48DC49c7D84aA9B9dD3dE5B06ba",
+      "kernelClone": "0x0D7332f39DAE3745BC19867E31d7ae024d697581",
+      "spawnTx": "0x203b312daf6f89d733c00bca867209ec9309e749e0afad4034eb76e4ba7df5c9",
+      "attestTx": "0x82480083de06d03882aa352faec64a9b2bee3132066ef9881f5b46b7f96e0c66"
+    }
   }
 }

@@ -3,14 +3,14 @@
   "chainId": 4663,
   "caip2": "eip155:4663",
   "rpcUrl": "https://rpc.mainnet.chain.robinhood.com",
-  "version": "3.1.1-hybrid",
-  "generatedAtUtc": "2026-12-25T15:25:51.472Z",
+  "version": "3.1.1",
+  "generatedAtUtc": "2026-12-25T22:51:39.853Z",
   "baseManifests": {
     "coreV310": "deployments/robinhood-mainnet-4663-v3.1.0.json",
     "patchedV311": "deployments/robinhood-mainnet-4663-v3.1.1.json"
   },
   "approvedMrtdV2": "0xb9770b748f44a9c8c8132043d46fefd0d1c7baa5b0485b010ac99518cdbc23ee",
-  "status": "LIVE_HYBRID_ON_ROBINHOOD_4663",
+  "status": "LIVE_V311_ON_ROBINHOOD_4663",
   "externalAnchors": {
     "entryPointV08": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
     "safe4337ModuleV03": "0x75cf11467937ce3F2f357CE24ffc3DBF8fD5c226",
@@ -31,7 +31,13 @@
     "SubAgentEscrowDriverV2",
     "ERC8004ReputationRegistry",
     "TEEAttestationValidator",
-    "X402SettlementProofDriver"
+    "X402SettlementProofDriver",
+    "ERC8004IdentityRegistry",
+    "PrincipalAccountFactory",
+    "PrincipalEvolutionGovernor",
+    "PrincipalOSBondingCurve",
+    "PrincipalOSToken",
+    "PrincipalRiskKernel"
   ],
   "contracts": {
     "NotarizedRegistry": {
@@ -57,25 +63,29 @@
     "ERC8004IdentityRegistry": {
       "name": "ERC8004IdentityRegistry",
       "phase": "v3.1-core",
-      "address": "0x29C2D5d592288ac73284e191A1396606AD1dD9A8",
-      "txHash": "0xb4bb9d72e3f24d7350058426322ffa33e2e53e12d106af1f5c5f00a16bfc671f",
-      "blockNumber": 145768674,
-      "gasUsed": "778248",
+      "address": "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+      "txHash": "0xceca5a3c32813ed85bb385999d9de1571c2692fb7097bb543bc2c6ccc5f3f33c",
+      "blockNumber": 146422213,
+      "gasUsed": "771036",
       "deployedBytes": 3082,
-      "originVersion": "v3.1.0"
+      "originVersion": "v3.1.1",
+      "promotedFrom": "v3.1.1",
+      "replacesV310": "0x29C2D5d592288ac73284e191A1396606AD1dD9A8"
     },
     "ERC8004ReputationRegistry": {
       "name": "ERC8004ReputationRegistry",
-      "address": "0xbf110427C938752C1C20Ef1268A3A151dEEbD1F0",
-      "txHash": "0x75379978820b0bb2ffe733e0fffed9e38ecba230515be47041f7fbfe1b092bbd",
-      "blockNumber": 146459448,
-      "gasUsed": "875384",
+      "address": "0xD00442CB25760F23f832C495412a0e58C204f94c",
+      "txHash": "0x63d19f30248d67ef08549025248f2a1f072b90325c3b681496b833b4e48420e3",
+      "blockNumber": 146668319,
+      "gasUsed": "835865",
       "deployedBytes": 3269,
+      "originVersion": "v3.1.1",
       "promotedFrom": "v3.1.1-constructor-wired",
-      "identityRegistry": "0x29C2D5d592288ac73284e191A1396606AD1dD9A8",
+      "identityRegistry": "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
       "escrowDriver": "0xe8BacFf5f7d4f6dEa502629363184023966B057f",
       "escrowDriverV2": "0xBC6b81767e561a82a444E31c508A385b996ee679",
       "x402ProofDriver": "0x2A95107D2cc16F9D52F0C6D7BA40eb10A096C069",
+      "replacesV311Hybrid": "0xbf110427C938752C1C20Ef1268A3A151dEEbD1F0",
       "replacesV310": "0x1093270090fE80660ef64cF56742f1913a582AE4"
     },
     "ERC8004ValidationRegistry": {
@@ -101,22 +111,26 @@
     "PrincipalAccountFactory": {
       "name": "PrincipalAccountFactory",
       "phase": "v3.1-core",
-      "address": "0xE9E1955C822B847424af29771982f55715a93C6B",
-      "txHash": "0xcac36851ef9203f9424308b34c9e3ab86c5ef6234ecbbed496f51035c51676cb",
-      "blockNumber": 145768848,
-      "gasUsed": "677546",
-      "deployedBytes": 2840,
-      "originVersion": "v3.1.0"
+      "address": "0xc14Cf8d1d7daA9f7B4F7FfF02DbBd9F003B6EC31",
+      "txHash": "0x9d299e7cd45dc1e00df44792f8259abc6d62fdbd5a544e5aa7a67e82d91a367c",
+      "blockNumber": 146422253,
+      "gasUsed": "670295",
+      "deployedBytes": 2836,
+      "originVersion": "v3.1.1",
+      "promotedFrom": "v3.1.1",
+      "replacesV310": "0xE9E1955C822B847424af29771982f55715a93C6B"
     },
     "PrincipalEvolutionGovernor": {
       "name": "PrincipalEvolutionGovernor",
       "phase": "v3.1-core",
-      "address": "0xdff1b887181f516e4994464b3397DAf7F730D989",
-      "txHash": "0x9bee9b7a622d93becec780be12a5dd6ea22658ecc3b7aad74d1af4147dff24e9",
-      "blockNumber": 145768855,
-      "gasUsed": "2727606",
-      "deployedBytes": 11793,
-      "originVersion": "v3.1.0"
+      "address": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+      "txHash": "0x2254ad101776f465cef947a1fd77c0110f79dc4a985a44c81a6d7c4a14c9fede",
+      "blockNumber": 146422483,
+      "gasUsed": "2715143",
+      "deployedBytes": 11841,
+      "originVersion": "v3.1.1",
+      "promotedFrom": "v3.1.1",
+      "replacesV310": "0xdff1b887181f516e4994464b3397DAf7F730D989"
     },
     "DriverPackageStore": {
       "name": "DriverPackageStore",
@@ -141,32 +155,47 @@
     "PrincipalOSBondingCurve": {
       "name": "PrincipalOSBondingCurve",
       "phase": "v3.1-token",
-      "address": "0xedE5FCBc50f5667819ec0FfBa18925f1cF8c109f",
-      "txHash": "0x658be5a7c0a274ca357e01c649da848d6e6cbbe9efbd1588d169a51ce30ee45c",
-      "blockNumber": 145768991,
-      "gasUsed": "2034410",
-      "deployedBytes": 9049,
-      "originVersion": "v3.1.0"
+      "address": "0x2e01354C1A5f996F0a110f36E20Cde93D1b80586",
+      "txHash": "0x9b15705416287d5b67ce3562dd82d543e5f7fe0388143202f0914b96537acc2e",
+      "blockNumber": 146422718,
+      "gasUsed": "2026067",
+      "deployedBytes": 9091,
+      "originVersion": "v3.1.1",
+      "promotedFrom": "v3.1.1",
+      "token": "0xAFf0C140597eFeA5C6e7Ce8e5c02Eb07d280e0b4",
+      "replacesV310": "0xedE5FCBc50f5667819ec0FfBa18925f1cF8c109f"
     },
     "PrincipalOSToken": {
       "name": "PrincipalOSToken",
       "phase": "v3.1-token",
-      "address": "0x5923627786724b216080cD7946b1C7FEc7908E4f",
-      "txHash": "0xc48838ef678dabcfd620de9ac802cdfbe2186f524f0c24cb2fa5d458174f8b69",
-      "blockNumber": 145769034,
-      "gasUsed": "419145",
+      "address": "0xAFf0C140597eFeA5C6e7Ce8e5c02Eb07d280e0b4",
+      "txHash": "0x3b3d703a3b00e8dfad20255832d3bc197781c652edba3893da039a4dd53900b5",
+      "blockNumber": 146672732,
+      "gasUsed": "413243",
       "deployedBytes": 1415,
-      "originVersion": "v3.1.0"
+      "initTxHash": "0x6ce827585928b51cf3e70befff42bda17e3a8e61119b1b0ad5bbc41588be9be6",
+      "initBlockNumber": 146672774,
+      "originVersion": "v3.1.1",
+      "promotedFrom": "v3.1.1",
+      "bondingCurve": "0x2e01354C1A5f996F0a110f36E20Cde93D1b80586",
+      "lockedHolder": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+      "replacesV310": "0x5923627786724b216080cD7946b1C7FEc7908E4f"
     },
     "PrincipalRiskKernel": {
       "name": "PrincipalRiskKernel",
       "phase": "v3.1-kernel",
-      "address": "0xe82eCa02c18d836dDd59b65f6209FF1c01cAa6ad",
+      "address": "0xe498F3b5C8F1598017Dc154F6E212Cc2aB161e39",
       "txHash": "0x851b911576aae695b1db2726598bbb1e76e2923227332f044a6693b9d6dc2602",
-      "blockNumber": 145769077,
-      "gasUsed": "2704250",
-      "deployedBytes": 11206,
-      "originVersion": "v3.1.0"
+      "blockNumber": 146421164,
+      "gasUsed": "2699868",
+      "deployedBytes": 11183,
+      "originVersion": "v3.1.1",
+      "promotedFrom": "v3.1.1",
+      "replacesV310": "0xe82eCa02c18d836dDd59b65f6209FF1c01cAa6ad",
+      "liveClones": {
+        "1": "0xdbaB61109c603435b1c887DE2aaEB0744A6c13D9",
+        "2": "0x0D7332f39DAE3745BC19867E31d7ae024d697581"
+      }
     },
     "PrincipalBrowserPolicyModule": {
       "name": "PrincipalBrowserPolicyModule",
@@ -777,6 +806,26 @@
       "identityRegistry": "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
       "supersededBy": "0xbf110427C938752C1C20Ef1268A3A151dEEbD1F0",
       "reason": "Pointed to empty v3.1.1 sidecar ERC8004IdentityRegistry."
+    },
+    "ERC8004ReputationRegistry_0xbf11": {
+      "address": "0xbf110427C938752C1C20Ef1268A3A151dEEbD1F0",
+      "identityRegistry": "0x29C2D5d592288ac73284e191A1396606AD1dD9A8",
+      "supersededBy": "0xD00442CB25760F23f832C495412a0e58C204f94c",
+      "reason": "Pointed to v3.1.0 IdentityRegistry before ORDER-0019 cutover."
+    }
+  },
+  "liveV311Principals": {
+    "1": {
+      "sovereign": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "kernelClone": "0xdbaB61109c603435b1c887DE2aaEB0744A6c13D9",
+      "spawnTx": "0xcf20f831db8532b400af2df9afc3b89a1e645dd901df4f4e5d67497a8fafcc7d",
+      "attestTx": "0x05438fc8294abf9f7cff76a5be91a48fc65a6b1892530f3b3cf775a80dda8003"
+    },
+    "2": {
+      "sovereign": "0xE253C76116fdc48DC49c7D84aA9B9dD3dE5B06ba",
+      "kernelClone": "0x0D7332f39DAE3745BC19867E31d7ae024d697581",
+      "spawnTx": "0x203b312daf6f89d733c00bca867209ec9309e749e0afad4034eb76e4ba7df5c9",
+      "attestTx": "0x82480083de06d03882aa352faec64a9b2bee3132066ef9881f5b46b7f96e0c66"
     }
   }
 }
