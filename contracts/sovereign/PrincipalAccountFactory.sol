@@ -59,9 +59,23 @@ contract PrincipalAccountFactory {
         if (instance == address(0)) revert CloneFailed();
     }
 
+    mapping(uint256 => mapping(address => bool)) public childSpawnApproved;
+    event ChildSpawnApprovalUpdated(uint256 indexed parentAgentId, address indexed child, bool approved);
+
+    /// @notice Pre-approves a child EOA to spawn with lineage under parentAgentId.
+    function approveChildSpawn(uint256 parentAgentId, address child, bool approved) external {
+        if (child == address(0)) revert ZeroAddress();
+        if (!identityRegistry.isActive(parentAgentId)) revert InvalidParent(parentAgentId);
+        (address parentSov, , , ) = identityRegistry.principals(parentAgentId);
+        if (msg.sender != principalAccountOf[parentAgentId] && msg.sender != parentSov) {
+            revert UnauthorizedParent(parentAgentId);
+        }
+        childSpawnApproved[parentAgentId][child] = approved;
+        emit ChildSpawnApprovalUpdated(parentAgentId, child, approved);
+    }
+
     /// @notice Permissionlessly spawns a principal identity; caller must be sovereignAccount
-    ///         and (when parentAgentId != 0) must own parentAgentId. When kernelImplementation
-    ///         is configured, automatically deploys & binds an EIP-1167 sovereign kernel clone.
+    ///         and (when parentAgentId != 0) must own parentAgentId or hold parent approval.
     function spawnPrincipal(
         address sovereignAccount,
         uint256 parentAgentId,
@@ -75,8 +89,15 @@ contract PrincipalAccountFactory {
         if (parentAgentId != 0) {
             if (!identityRegistry.isActive(parentAgentId)) revert InvalidParent(parentAgentId);
             (address parentSov, , , ) = identityRegistry.principals(parentAgentId);
-            if (msg.sender != principalAccountOf[parentAgentId] && msg.sender != parentSov) {
+            if (
+                msg.sender != principalAccountOf[parentAgentId] &&
+                msg.sender != parentSov &&
+                !childSpawnApproved[parentAgentId][msg.sender]
+            ) {
                 revert UnauthorizedParent(parentAgentId);
+            }
+            if (childSpawnApproved[parentAgentId][msg.sender]) {
+                childSpawnApproved[parentAgentId][msg.sender] = false;
             }
             generation = generationOf[parentAgentId] + 1;
             childrenCount[parentAgentId] += 1;

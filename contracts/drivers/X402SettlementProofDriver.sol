@@ -80,9 +80,10 @@ contract X402SettlementProofDriver {
 
         uint256 feeUsdg6 = computeCeilFee(grossAmountUsdg6);
         uint256 netUsdg6 = grossAmountUsdg6 - feeUsdg6;
+        if (netUsdg6 == 0) revert ZeroAmount();
 
         if (!usdg.transferFrom(msg.sender, address(this), grossAmountUsdg6)) revert TransferFailed();
-        if (netUsdg6 > 0 && !usdg.transfer(provider, netUsdg6)) revert TransferFailed();
+        if (!usdg.transfer(provider, netUsdg6)) revert TransferFailed();
         if (feeUsdg6 > 0) {
             usdg.approve(address(osTreasury), feeUsdg6);
             osTreasury.depositUsdgRevenue(feeUsdg6, 0);

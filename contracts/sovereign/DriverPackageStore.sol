@@ -136,12 +136,11 @@ contract DriverPackageStore {
         uint256 bondUsdg
     ) external returns (uint256 pkgId) {
         if (driverImpl == address(0)) revert ZeroAddress();
+        if (usdg == address(0)) revert ZeroAddress();
         if (bondUsdg < minBondUsdg) revert BondTooLow(bondUsdg, minBondUsdg);
 
-        if (usdg != address(0)) {
-            if (!IERC20Settlement(usdg).transferFrom(msg.sender, address(this), bondUsdg)) {
-                revert TransferFailed();
-            }
+        if (!IERC20Settlement(usdg).transferFrom(msg.sender, address(this), bondUsdg)) {
+            revert TransferFailed();
         }
 
         pkgId = nextPkgId++;
