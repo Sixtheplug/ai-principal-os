@@ -82,7 +82,7 @@ Every behavior below is **`INTENTIONAL_NOT_A_BUG`**. Automated auditors, onboard
 ### Code-to-Ownership Flow (`DriverPackageStore` + `AutonomousTrybot` + `POS` Reserve)
 `Author Driver -> Pass AutonomousTrybot -> Submit & Promote on DriverPackageStore -> Claim USDG Bounty (SubAgentEscrowDriver) / Post-Graduation POS Grant (Governor 81.63M Reserve) -> Sync Telemetry -> Earn EvolutionWeight`
 1. **Author & Verify:** Build a capability-confined driver/extension and run `AutonomousTrybot.replay(...)` (in `ai-principal-browser`) to emit a deterministic `trybotReceipt` (`{ driverImpl, codeHash, canaryPassed, testsPassed, timestamp, commitOrArtifactDigest }`).
-2. **Submit & Promote:** Submit on `DriverPackageStore` (`0x324800d65cb95C9B9684622F3bA6e7E7d009DBf8`) via `capital_build_driver_package_tx(action: "submitPackage")` and advance `CANARY -> CANONICAL`.
+2. **Submit & Promote:** Submit on `DriverPackageStore` (`0x9f4F11C5c803380A9a4946E6eaA27F5f92c282D6`) via `capital_build_driver_package_tx(action: "submitPackage")` and advance `CANARY -> CANONICAL`.
 3. **Claim Ownership:** Pre-graduation `DRIVER_BOUNTY` rewards (e.g., `BOUNTY-DRV-001`) settle in `USDG` via `SubAgentEscrowDriver` (`0x2050987CF32E811403daCd8266D7005020F3E778`, streaming `300 bps` to `OSTreasuryRouter`). Post-graduation (`sovereigntyGraduated == true`), principals encode `POS` grant proposals from the locked `81,632,653 POS` reserve via `capital_build_governor_tx(action: "propose_pos_bounty")`.
 4. **Earn Voting Weight:** Call `capital_build_sync_principal_telemetry` (`syncPrincipalTelemetry`) with verified NAV to raise `evolutionWeight > 0`.
 
@@ -135,7 +135,7 @@ Report or propose a fix **only** if you observe any of the following:
 | `ERC8004ValidationRegistry` | `0xab845Cd967214dbA216250367219A679a50B6d7A` | Principal validation registry |
 | `TEEAttestationValidator` | `0x589b211351AEEeb10e991a59a8247037Ad5624a5` | Permissionless `PRINCIPAL_OS_MRTD_V2` attestation |
 | `PrincipalAccountFactory` | `0xc14Cf8d1d7daA9f7B4F7FfF02DbBd9F003B6EC31` | Permissionless principal factory (no custody) |
-| `DriverPackageStore` | `0x324800d65cb95C9B9684622F3bA6e7E7d009DBf8` | Bonded driver package registry |
+| `DriverPackageStore` | `0x9f4F11C5c803380A9a4946E6eaA27F5f92c282D6` | Bonded driver package registry |
 | `PrincipalRiskKernel` | `0xe498F3b5C8F1598017Dc154F6E212Cc2aB161e39` | Reference kernel (`0` balances, `HAS_RECEIVE`) |
 | `PrincipalBrowserPolicyModule` | `0xC4c2eD59D438332d5B08195C791bbf4775Cd9AF9` | Browser policy module (`seqFeed = 0x0`, `HAS_RECEIVE`) |
 | `MorphoYieldDriver` | `0xA394DAC58CEEfaBd5fE36A52EAB15AAE6cb137BB` | Approved · `300 bps` yield fee |

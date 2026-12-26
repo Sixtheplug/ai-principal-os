@@ -37,7 +37,10 @@
     "PrincipalEvolutionGovernor",
     "PrincipalOSBondingCurve",
     "PrincipalOSToken",
-    "PrincipalRiskKernel"
+    "PrincipalRiskKernel",
+    "ERC8004ValidationRegistry",
+    "DriverPackageStore",
+    "Stage0StipendVault"
   ],
   "contracts": {
     "NotarizedRegistry": {
@@ -90,13 +93,13 @@
     },
     "ERC8004ValidationRegistry": {
       "name": "ERC8004ValidationRegistry",
-      "phase": "v3.1-core",
-      "address": "0x032276a8d8904Ed1a7B6c90C87558Cc362064f2c",
-      "txHash": "0x7afdff6542a4ee5c7e6d94eeaae76d4cbe0cb8f820d77957d08de6d6f6b1599e",
-      "blockNumber": 145768758,
-      "gasUsed": "558049",
+      "phase": "v3.1.1-completion",
+      "address": "0x609E2ddaE15415B2204Fa790f8120a36B012bA39",
+      "txHash": "0x910bcccf3b593fdf484effe33c6f5e13cde3ebcce739c4f1461b5878e61dadf5",
+      "blockNumber": 146728423,
+      "gasUsed": "552863",
       "deployedBytes": 2075,
-      "originVersion": "v3.1.0"
+      "originVersion": "v3.1.1"
     },
     "TEEAttestationValidator": {
       "name": "TEEAttestationValidator",
@@ -134,13 +137,13 @@
     },
     "DriverPackageStore": {
       "name": "DriverPackageStore",
-      "phase": "v3.1-core",
-      "address": "0x324800d65cb95C9B9684622F3bA6e7E7d009DBf8",
-      "txHash": "0x7e4e0f86b7e83c22328e5d27f881ae09b443ddeffce67b7eb5e0534cbf358bc2",
-      "blockNumber": 145768902,
-      "gasUsed": "1496646",
+      "phase": "v3.1.1-completion",
+      "address": "0x9f4F11C5c803380A9a4946E6eaA27F5f92c282D6",
+      "txHash": "0xe788bf00a3d167a80a9ff387693581e5e6e1db5cea189d8a7b8a0d58e4bc34a5",
+      "blockNumber": 146728452,
+      "gasUsed": "1483603",
       "deployedBytes": 6136,
-      "originVersion": "v3.1.0"
+      "originVersion": "v3.1.1"
     },
     "PrincipalCreditBus": {
       "name": "PrincipalCreditBus",
@@ -267,16 +270,16 @@
     },
     "Stage0StipendVault": {
       "name": "Stage0StipendVault",
-      "phase": "v3.1-stipend",
-      "address": "0x5A59D9cA990532277719160F0451a1e080F8Bc50",
-      "txHash": "0xad34c95d54ae6bdaefc939cac55165dab01499df26a461988d16ef2b80171533",
-      "blockNumber": 145805860,
-      "gasUsed": "643870",
-      "deployedBytes": 2393,
-      "seedTxHash": "0xc5010c40393019e1024eb38486ac2a0d57bdfd22769555a164f3d5574c161cd4",
-      "seedBlock": 145805904,
-      "seedEth": "0.00025",
-      "originVersion": "v3.1.0"
+      "phase": "v3.1.1-completion",
+      "address": "0x2527cbE0ed8318DA3120225cE8FF0f8C3cFe0D30",
+      "txHash": "0xfddd59632719e53fa494f1e0e1845fa1e2522cabe345dff3a8a9fd7eca5db42f",
+      "blockNumber": 146728485,
+      "gasUsed": "775342",
+      "deployedBytes": 2989,
+      "seedTxHash": "0x4a26a5acc3c7a24b64774a92e979b060b0893b42b61f6615e00e33a9b6a8ddc4",
+      "seedBlock": 146728521,
+      "seedEth": "0.0002",
+      "originVersion": "v3.1.1"
     },
     "IntelTDXDCAPVerifier": {
       "name": "IntelTDXDCAPVerifier",
@@ -760,7 +763,10 @@
       "name": "MorphoYieldDriver",
       "version": "3.0.0",
       "address": "0xA394DAC58CEEfaBd5fE36A52EAB15AAE6cb137BB"
-    }
+    },
+    "0x032276a8d8904Ed1a7B6c90C87558Cc362064f2c",
+    "0x324800d65cb95C9B9684622F3bA6e7E7d009DBf8",
+    "0x5A59D9cA990532277719160F0451a1e080F8Bc50"
   ],
   "supersededV311": {
     "ERC8004ReputationRegistry_0x77ae": {

@@ -542,19 +542,8 @@ async function main() {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
   }
 
-  // Structured pending cutover honesty check (#108/#109 pending ORDER-0024 governance approval)
-  const pendingCutovers = [
-    {
-      id: "issue_108_v311_governance_handover",
-      status: "PENDING_ORDER_0024_OVERSIGHT",
-      detail: "Awaiting governance handover & graduateToFullSovereignty() alignment across 6 core v3.1.1 contracts",
-    },
-    {
-      id: "issue_109_stage0_stipend_vault_escrow_v2",
-      status: "PENDING_ORDER_0024_OVERSIGHT",
-      detail: "Awaiting Stage0StipendVault cutover to v3.1.1 SubAgentEscrowDriverV2 (0xBC6b...e679)",
-    },
-  ];
+  // Structured pending cutover honesty check (0 pending after #108 & #109 live v3.1.1 completion)
+  const pendingCutovers = [];
   if (localDeploy.readOnlyAudit?.reputationRegistryX402ProofStatus?.mismatchDetected) {
     pendingCutovers.push({
       id: "reputation_registry_identity_v310",

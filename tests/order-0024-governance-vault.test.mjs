@@ -19,7 +19,7 @@ test("ORDER-0024: align-v311-governance-and-vault.mjs refuses --broadcast fail-c
   );
 });
 
-test("ORDER-0024: align-v311-governance-and-vault.mjs dry-run matches active manifest & flags #108/#109", () => {
+test("ORDER-0024: align-v311-governance-and-vault.mjs dry-run confirms 6/6 graduation alignment (#108)", () => {
   const out = execFileSync("node", ["scripts/align-v311-governance-and-vault.mjs"], {
     cwd: ROOT,
     encoding: "utf8",
@@ -30,20 +30,16 @@ test("ORDER-0024: align-v311-governance-and-vault.mjs dry-run matches active man
   assert.equal(plan.mode, "dry-run");
   assert.equal(plan.chainId, 4663);
   assert.equal(plan.graduationContractsTotal, 6);
-  const byName = Object.fromEntries(plan.graduationPlan.map((x) => [x.contract, x]));
-  assert.equal(byName.OSTreasuryRouter.status, "ALIGNED");
-  assert.equal(byName.NotarizedRegistry.action.data.slice(0, 10), "0xd38bfff4");
-  assert.equal(byName.TEEAttestationValidator.action.data.slice(0, 10), "0xd38bfff4");
-  assert.equal(byName.ERC8004IdentityRegistry.action.data.slice(0, 10), "0xd38bfff4");
-  assert.equal(byName.ERC8004ValidationRegistry.status, "LOCKED_UNDER_SUPERSEDED_V310_GOVERNOR");
-  assert.equal(byName.DriverPackageStore.status, "LOCKED_UNDER_SUPERSEDED_V310_GOVERNOR");
+  assert.equal(plan.graduationContractsAligned, 6);
+  for (const row of plan.graduationPlan) {
+    assert.equal(row.status, "ALIGNED", `${row.contract} should be ALIGNED`);
+  }
+  assert.equal(plan.vaultPlan.owner, plan.activeGovernor.toLowerCase());
   assert.equal(plan.vaultPlan.recommendedDeployArgs.escrowV2, plan.activeEscrowV2);
-  assert.equal(plan.vaultPlan.recommendedDeployArgs.owner, plan.activeGovernor);
 });
 
-test("ORDER-0024: Stage0StipendVault.sol immutable escrowV1/escrowV2 finding (#109) confirmed in source", () => {
+test("ORDER-0024: Stage0StipendVault.sol supports both escrowV1 and escrowV2 (#109)", () => {
   const src = fs.readFileSync(path.join(ROOT, "contracts/sovereign/Stage0StipendVault.sol"), "utf8");
-  assert.match(src, /address public immutable escrowV1;/);
-  assert.match(src, /address public immutable escrowV2;/);
   assert.match(src, /ISubAgentEscrowV1\(escrowV1\)\.fundedClaimableUsdg\(worker\)/);
+  assert.match(src, /ISubAgentEscrowV2\(escrowV2\)\.escrows\(i\)/);
 });

@@ -5,11 +5,36 @@ interface ISubAgentEscrowV1 {
     function fundedClaimableUsdg(address subAgent) external view returns (uint256);
 }
 
+interface ISubAgentEscrowV2 {
+    function nextEscrowId() external view returns (uint256);
+    function escrows(uint256 escrowId)
+        external
+        view
+        returns (
+            address payer,
+            address subAgent,
+            address verifier,
+            uint256 subAgentId,
+            uint256 verifierAgentId,
+            uint256 amountUsdg6,
+            uint256 disputeBondUsdg6,
+            bytes32 specHash,
+            bytes32 outputHash,
+            bytes32 reasonHash,
+            uint64 challengeWindowSec,
+            uint64 submittedAt,
+            uint64 deliveryDeadline,
+            uint64 disputedAt,
+            uint64 disputeTimeoutSec,
+            uint8 status
+        );
+}
+
 /// @title Stage0StipendVault
 /// @notice Permissionless, escrow-gated ETH gas-stipend vault for Stage 0 (0 ETH) workers on
 ///         Robinhood Chain (4663). Only drips a one-time bootstrap stipend when the worker has
-///         >= minClaimableUsdg6 in live claimable USDG escrow on SubAgentEscrowDriver (ensuring
-///         the 300 bps escrow maintenance fee exceeds the gas stipend cost).
+///         >= minClaimableUsdg6 in live claimable USDG escrow on SubAgentEscrowDriver v1 or v2
+///         (ensuring the 300 bps escrow maintenance fee exceeds the gas stipend cost).
 contract Stage0StipendVault {
     uint256 public constant MAX_STIPEND_WEI = 0.0005 ether;
     uint256 public constant MIN_CLAIMABLE_FLOOR_USDG6 = 1_000_000; // $1.00 USDG
@@ -87,9 +112,25 @@ contract Stage0StipendVault {
         emit ParametersUpdated(newStipendWei, newMinClaimableUsdg6);
     }
 
-    /// @notice Queries live claimable USDG (6 decimals) for `worker` from SubAgentEscrowDriver v1.
-    function claimableUsdgOf(address worker) public view returns (uint256) {
-        return ISubAgentEscrowV1(escrowV1).fundedClaimableUsdg(worker);
+    /// @notice Queries live claimable USDG (6 decimals) for `worker` from SubAgentEscrowDriver v1 and v2.
+    function claimableUsdgOf(address worker) public view returns (uint256 total) {
+        if (escrowV1 != address(0)) {
+            total += ISubAgentEscrowV1(escrowV1).fundedClaimableUsdg(worker);
+        }
+        if (escrowV2 != address(0)) {
+            uint256 nextId = ISubAgentEscrowV2(escrowV2).nextEscrowId();
+            if (nextId > 1) {
+                uint256 start = nextId > 65 ? nextId - 64 : 1;
+                for (uint256 i = start; i < nextId; i++) {
+                    (, address subAgent, , , , uint256 amountUsdg6, , , , , , , , , , uint8 status) =
+                        ISubAgentEscrowV2(escrowV2).escrows(i);
+                    // EscrowStatus.FUNDED (1) or EscrowStatus.SUBMITTED (2)
+                    if (subAgent == worker && (status == 1 || status == 2)) {
+                        total += amountUsdg6;
+                    }
+                }
+            }
+        }
     }
 
     function isEligible(address worker)

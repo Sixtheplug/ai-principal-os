@@ -45,6 +45,9 @@ export const REVOKED_TO_V31 = {
   "0x95121415da93a36d619ee0d9b88032176d8711bb": defaultC.TEEAttestationValidator.address,
   "0xcc0a7b146f42691eca0cabe3bcfa71aa6bc9ec4d": defaultC.SubAgentEscrowDriverV2.address,
   "0x47c9ee793c4bce51eeb006cd0507bb2248282486": defaultC.ExternalLiquidityBridgeDriver.address,
+  "0x032276a8d8904ed1a7b6c90c87558cc362064f2c": defaultC.ERC8004ValidationRegistry.address,
+  "0x324800d65cb95c9b9684622f3ba6e7e7d009dbf8": defaultC.DriverPackageStore.address,
+  "0x5a59d9ca990532277719160f0451a1e080f8bc50": defaultC.Stage0StipendVault.address,
 };
 
 // Superseded ERC8004ReputationRegistry addresses -> active constructor-wired replacement
