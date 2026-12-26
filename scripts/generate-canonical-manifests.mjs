@@ -52,6 +52,9 @@ export const REVOKED_TO_V31 = {
   "0x95a4023055d605ff095c5ae763b08e89c8592a5f": defaultC.StateAnchor.address,
   "0x3dca380c19dec315a785e0701c95e99a61acc400": defaultC.ServiceDirectory.address,
   "0x647cd5eeaa3201f801b61e6368ce776fcc73bbce": defaultC.PrincipalCreditBus.address,
+  // Superseded v3.1.1 -> v3.1.2 (ORDER-0043)
+  "0x9f4f11c5c803380a9a4946e6eaa27f5f92c282d6": defaultC.DriverPackageStore.address,
+  "0x2a95107d2cc16f9d52f0c6d7ba40eb10a096c069": defaultC.X402SettlementProofDriver.address,
 };
 
 // Superseded ERC8004ReputationRegistry addresses -> active constructor-wired replacement
@@ -60,6 +63,7 @@ export const SUPERSEDED_REPUTATION_TO_ACTIVE = {
   "0x77ae526c5122162358ab3e0f683699f5b30de595": defaultC.ERC8004ReputationRegistry.address,
   "0x1093270090fe80660ef64cf56742f1913a582ae4": defaultC.ERC8004ReputationRegistry.address,
   "0xbf110427c938752c1c20ef1268a3a151deebd1f0": defaultC.ERC8004ReputationRegistry.address,
+  "0xd00442cb25760f23f832c495412a0e58c204f94c": defaultC.ERC8004ReputationRegistry.address,
 };
 
 // Fail fast if any key in revoked/superseded maps is truncated or invalid (#116)

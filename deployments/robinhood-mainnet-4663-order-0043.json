@@ -1,0 +1,101 @@
+{
+  "order": "ORDER-0043",
+  "chainId": 4663,
+  "executedAtUtc": "2026-12-26T23:20:16.233Z",
+  "trackA_policyModule": {
+    "address": "0xC4c2eD59D438332d5B08195C791bbf4775Cd9AF9",
+    "wired": 12,
+    "skipped": 0,
+    "txs": [
+      {
+        "token": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+        "feed": "0x61B7e5650328764B076A108EFF5fa7282a1B9aD2",
+        "txHash": "0x26dc899246679911489dbdc7eb25056705ab0c8b1e10f481bcee0fd66bc9611c",
+        "gasUsed": "46032"
+      },
+      {
+        "token": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+        "feed": "0x379EC4f7C378F34a1B47E4F3cbeBCbAC3E8E9F15",
+        "txHash": "0x7ea5f619547a42f9c7d121690d5142f76761c57d3c3418545f6681b9dd76811f",
+        "gasUsed": "46044"
+      },
+      {
+        "token": "0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9",
+        "feed": "0x6B22A786bAa607d76728168703a39Ea9C99f2cD0",
+        "txHash": "0xcd1f5bf3a020cbbf323a1ae8b9cad0ce329aae71079bc9fb110a83fd9bbb6a2d",
+        "gasUsed": "46044"
+      },
+      {
+        "token": "0x322F0929c4625eD5bAd873c95208D54E1c003b2d",
+        "feed": "0x4A1166a659A55625345e9515b32adECea5547C38",
+        "txHash": "0x99daeda3606e3cd13a29f0962820b99add75cd3c53edd446e594af5d736e7b6b",
+        "gasUsed": "46032"
+      },
+      {
+        "token": "0xe93237C50D904957Cf27E7B1133b510C669c2e74",
+        "feed": "0x45C3C877C15E6BA2EBB19eA114Ea508d14C1Af2E",
+        "txHash": "0x9bdaade3ed9100dbd8fb0635a4de6387d5535e6cc1c5c1c6409a7718beda921c",
+        "gasUsed": "46044"
+      },
+      {
+        "token": "0x12f190a9F9d7D37a250758b26824B97CE941bF54",
+        "feed": "0xD5a1508ceD74c084eBf3cBe853e2C968fB2a651C",
+        "txHash": "0xdbe776ef2013d28c930a74fb7d0c7a2d9f440e37312ba8fc3122b2114d87fc45",
+        "gasUsed": "46044"
+      },
+      {
+        "token": "0xc0D6457C16Cc70d6790Dd43521C899C87ce02f35",
+        "feed": "0x7C38C00C30BEe9378381E7B6135d7283356D71b1",
+        "txHash": "0xc23e3267f8467a8d4608ed6a86f4b295cf26b70d98017bd0b5b14c3512993c79",
+        "gasUsed": "46044"
+      },
+      {
+        "token": "0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3",
+        "feed": "0xF6f373a037c30F0e5010d854385cA89185AE638b",
+        "txHash": "0xafe906c24619fce14b6b1d204153472b4438082b784fa6ec0bee76787678e5ce",
+        "gasUsed": "46044"
+      },
+      {
+        "token": "0x117cc2133c37B721F49dE2A7a74833232B3B4C0C",
+        "feed": "0x319724394D3A0e3669269846abE664Cd621f9f6A",
+        "txHash": "0xb1d7e876d1736269b1995e8f443b496da69c8d2cd39546658c59d1b6e42672e5",
+        "gasUsed": "46044"
+      },
+      {
+        "token": "0xD5f3879160bc7c32ebb4dC785F8a4F505888de68",
+        "feed": "0x80901d846d5D7B030F26B480776EE3b29374C2ae",
+        "txHash": "0x061cf7a9f7ea22db6a36717964af44dd9608d165365dd4286eb87faf8a5cfee1",
+        "gasUsed": "46044"
+      },
+      {
+        "token": "0xC9a981FEE1F9DEc688bb123ccDeCc63D0deBFC4e",
+        "feed": "0x470A51258068043bd43dC0a56245625C9fE86eB0",
+        "txHash": "0xcd56732f7812bedcc47c61c7155053e324bf4a24c75061fdd284fccd4ec9c34c",
+        "gasUsed": "46044"
+      },
+      {
+        "token": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+        "feed": "0x78F3556b67E17Df817D51Ef5a990cDaF09E8d3A9",
+        "txHash": "0x5f8e0b0ddfa877cead2e0c802b924d2bd9e0d75dbbe6bef06f04663f8985d9a1",
+        "gasUsed": "46044"
+      }
+    ]
+  },
+  "trackB_driverPackageStoreV312": {
+    "address": "0xBf6ac47AAF0Eb63883911e9d7A3cc14eDca125e8",
+    "transferOwnershipTx": "0x25c298e20f8ee15a14a71e396091ce81d85da166119b2fd6edebf0954704d0ce",
+    "setGraduationTargetsTx": "0xd5405dde8f3d5c7baaf71401f7f4611f1a84f3dbe56b6cb68d5226110d719668",
+    "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+    "govDriverPackageStore": "0xBf6ac47AAF0Eb63883911e9d7A3cc14eDca125e8"
+  },
+  "trackB_reputationRegistryV312": {
+    "address": "0xfC5dCD17be494A4C2d48c7C891efbC3b319a8E0a",
+    "txHash": "0x58f87b097b805abbf8ec897df4039ab0fd54665997d0d5d24060891810fdbeff",
+    "blockNumber": 147340521,
+    "gasUsed": "835613",
+    "identityRegistry": "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+    "escrowDriver": "0xe8BacFf5f7d4f6dEa502629363184023966B057f",
+    "escrowDriverV2": "0xBC6b81767e561a82a444E31c508A385b996ee679",
+    "x402ProofDriver": "0x09F43b33d0C6b582ea94AD91499ae1FeeaA990e7"
+  }
+}
