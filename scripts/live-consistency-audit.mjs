@@ -944,13 +944,10 @@ async function main() {
     const sixDocs = ["/llms.txt", "/capital/llms.txt", "/browser/llms.txt", "/capital/briefing.md", "/.well-known/agent-card.json", "/browser/manifest.json"];
     const missingDocs = sixDocs.filter((p) => !(endpointTexts[p] || "").includes("/capital/v1/discovery-proof.json"));
     record("order0040_six_docs_advertise_order0039", missingDocs.length === 0, missingDocs.length ? `missing=${missingDocs.join(",")}` : "6/6", "low");
-    // ORDER-0044: Check promoted v3.1.2 DriverPackageStore, ReputationRegistry & /.well-known/agent.json
+    // ORDER-0044: Check promoted v3.1.2 DriverPackageStore & /.well-known/agent.json
     const dpsAddr = activeC.DriverPackageStore?.address;
-    const repAddrV312 = activeC.ERC8004ReputationRegistry?.address;
-    const [dpsUsdg, dpsOwner, repX402, agentJsonRes] = await Promise.all([
-      readAddr(dpsAddr, "0x3c1e2f91"), // usdg() - fallback below
+    const [dpsOwner, agentJsonRes] = await Promise.all([
       readAddr(dpsAddr, "0x8da5cb5b"),
-      readAddr(repAddrV312, "0x72592174"), // x402ProofDriver() - fallback below
       fetch(`${PROD_BASE}/.well-known/agent.json`),
     ]);
     record("order0044_dps_v312_owner_gov", dpsOwner === expectedGov, `owner=${dpsOwner}`, "high");
