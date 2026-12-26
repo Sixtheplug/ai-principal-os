@@ -579,6 +579,18 @@ async function main() {
     ]) {
       record(`sync_revoked_includes:${oldWaveD.slice(0, 8)}`, revFlat.includes(oldWaveD), `present=${revFlat.includes(oldWaveD)}`, "high");
     }
+    // ORDER-0032 (#154): Hard-fail check confirming Principal #1 heartbeat is live on active v3.1.1 StateAnchor
+    const saAddr = activeC.StateAnchor?.address;
+    if (saAddr) {
+      const [aliveHex, totalHex] = await Promise.all([
+        rpcCall("eth_call", [{ to: saAddr, data: `0xd84b2361${(1n).toString(16).padStart(64, "0")}` }, "latest"]),
+        rpcCall("eth_call", [{ to: saAddr, data: "0x9ffb4635" }, "latest"]),
+      ]);
+      const alive1 = BigInt(aliveHex && aliveHex !== "0x" ? aliveHex : "0x0") !== 0n;
+      const totalAnchors = BigInt(totalHex && totalHex !== "0x" ? totalHex : "0x0");
+      record("v311_state_anchor_p1_alive", alive1, `alive=${alive1}`, "critical");
+      record("v311_state_anchor_total_ge_1", totalAnchors >= 1n, `totalAnchors=${totalAnchors}`, "critical");
+    }
     // ORDER-0031: Verify root /llms.txt declares 27 tools (#151, #153)
     const rootLlms27 = (endpointTexts["/llms.txt"] || "").includes("`27` tools") || (endpointTexts["/llms.txt"] || "").includes("27 tools");
     record("root_llms_27_tools", rootLlms27, `present=${rootLlms27}`, "high");
@@ -586,14 +598,8 @@ async function main() {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
   }
 
-  // Structured pending cutover honesty check (#154 queued for ORDER-0032 oversight)
-  const pendingCutovers = [
-    {
-      id: "issue_154_state_anchor_p1_heartbeat",
-      status: "PENDING_ORDER_0032_OVERSIGHT",
-      detail: "Active v3.1.1 StateAnchor (0x01fA...A60C) awaits Principal #1 baseline anchorState() tx (totalAnchors=0, isAlive(1)=false)",
-    },
-  ];
+  // Structured pending cutover honesty check (0 pending after ORDER-0032)
+  const pendingCutovers = [];
   if (localDeploy.readOnlyAudit?.reputationRegistryX402ProofStatus?.mismatchDetected) {
     pendingCutovers.push({
       id: "reputation_registry_identity_v310",
