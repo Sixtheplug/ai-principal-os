@@ -1,12 +1,19 @@
 import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { JsonRpcProvider, Wallet, Contract, formatEther, formatUnits } from "ethers";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ACTIVE_MANIFEST = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, "..", "deployments", "robinhood-mainnet-4663-active.json"), "utf8")
+);
 
 const RPC_URL = process.env.ROBINHOOD_RPC_URL || "https://rpc.mainnet.chain.robinhood.com";
 const EXPECTED_CHAIN_ID = 4663;
 const P1_ADDRESS = "0x5fFD27d236441190a93D7E8435bb21000b56b7be";
-const USDG = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
-const ESCROW_V1 = "0xe8BacFf5f7d4f6dEa502629363184023966B057f";
-const STIPEND_VAULT = "0x5A59D9cA990532277719160F0451a1e080F8Bc50";
+const USDG = ACTIVE_MANIFEST.externalAnchors?.USDG || "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
+const ESCROW_V1 = ACTIVE_MANIFEST.contracts.SubAgentEscrowDriverV2.address;
+const STIPEND_VAULT = ACTIVE_MANIFEST.contracts.Stage0StipendVault.address;
 const ARB_GAS_INFO = "0x000000000000000000000000000000000000006C";
 const DEFAULT_WORKER = "0x99517756da7a66b1d443fd421d1379a354f1f0d3";
 const DEFAULT_TARGET_USDG6 = 5_000_000n; // $5.00 USDG

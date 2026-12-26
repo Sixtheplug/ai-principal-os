@@ -1,10 +1,21 @@
+import fs from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Interface, Wallet, JsonRpcProvider, isAddress } from "ethers";
+import { collectHistoricalRevokedAddresses } from "./generate-canonical-manifests.mjs";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ACTIVE_MANIFEST_PATH = path.resolve(__dirname, "..", "deployments", "robinhood-mainnet-4663-active.json");
+const ACTIVE_MANIFEST = JSON.parse(fs.readFileSync(ACTIVE_MANIFEST_PATH, "utf8"));
+const REVOKED_SET = new Set(collectHistoricalRevokedAddresses(path.resolve(__dirname, "..")));
+const ZERO_ADDRESS_LOWER = `0x${"0".repeat(40)}`;
+const BURN_ADDRESS_LOWER = `0x${"0".repeat(36)}dead`;
 
 export const CHAIN_ID_4663 = 4663;
 export const DEFAULT_RPC_URL = "https://rpc.mainnet.chain.robinhood.com";
-export const USDG_4663 = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
-export const SUB_AGENT_ESCROW_DRIVER_4663 = "0x2050987CF32E811403daCd8266D7005020F3E778";
+export const USDG_4663 = ACTIVE_MANIFEST.externalAnchors?.USDG || "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
+export const SUB_AGENT_ESCROW_DRIVER_4663 = ACTIVE_MANIFEST.contracts.SubAgentEscrowDriverV2.address;
+export const STAGE0_STIPEND_VAULT_4663 = ACTIVE_MANIFEST.contracts.Stage0StipendVault.address;
 export const MAX_SPAWN_STIPEND_ETH_WEI = 50_000_000_000_000n; // 0.00005 ETH hard cap
 export const DEFAULT_SPAWN_STIPEND_ETH_WEI = 20_000_000_000_000n; // 0.00002 ETH
 
@@ -25,6 +36,13 @@ export function buildWorkSettlementPlan({
 } = {}) {
   if (!workerEoa || !isAddress(workerEoa)) {
     throw new Error(`INVALID_WORKER_EOA: expected 0x-prefixed 40-hex address (received ${String(workerEoa)})`);
+  }
+  if (!escrowDriver || !isAddress(escrowDriver)) {
+    throw new Error(`INVALID_OR_REVOKED_ESCROW_DRIVER: malformed address (${String(escrowDriver)})`);
+  }
+  const escrowLower = String(escrowDriver).toLowerCase();
+  if (escrowLower === ZERO_ADDRESS_LOWER || escrowLower === BURN_ADDRESS_LOWER || REVOKED_SET.has(escrowLower)) {
+    throw new Error(`INVALID_OR_REVOKED_ESCROW_DRIVER: disallowed/revoked escrow target (${String(escrowDriver)})`);
   }
   const reward = BigInt(rewardUsdg6);
   if (reward <= 0n) {

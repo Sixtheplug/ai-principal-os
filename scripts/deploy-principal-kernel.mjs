@@ -5,12 +5,15 @@ import { Contract, ContractFactory, Interface, JsonRpcProvider, Wallet, getAddre
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
+const ACTIVE_MANIFEST = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8")
+);
 
 export const V3_ANCHORS_4663 = {
   chainId: 4663,
   rpcUrl: "https://rpc.mainnet.chain.robinhood.com",
-  factory: "0xFFEC7c3361E0975785616AAa0833b7a3AfA0A1B5",
-  osTreasury: "0x7ADc3340B0e60718ff5EfcF94887623f63c33357",
+  factory: ACTIVE_MANIFEST.contracts.PrincipalAccountFactory.address,
+  osTreasury: ACTIVE_MANIFEST.contracts.OSTreasuryRouter.address,
   arbSys: "0x0000000000000000000000000000000000000064",
   arbGasInfo: "0x000000000000000000000000000000000000006C",
   sequencerUptimeFeed: "0x0000000000000000000000000000000000000000",

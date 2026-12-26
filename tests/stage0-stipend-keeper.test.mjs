@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Interface } from "ethers";
-import { parseArgs, encodeDripCalldata, DEFAULT_ESCROW_V1, DEFAULT_STIPEND_VAULT } from "../scripts/stage0-stipend-keeper.mjs";
+import { parseArgs, encodeDripCalldata, DEFAULT_ESCROW_V2, DEFAULT_STIPEND_VAULT } from "../scripts/stage0-stipend-keeper.mjs";
 
 test("stage0-stipend-keeper defaults to --dry-run and parses --workers/--lookback/--broadcast", () => {
   const def = parseArgs([]);
   assert.equal(def.dryRun, true);
   assert.equal(def.broadcast, false);
-  assert.equal(def.escrowAddr, DEFAULT_ESCROW_V1);
+  assert.equal(def.escrowAddr, DEFAULT_ESCROW_V2);
   assert.equal(def.vaultAddr, DEFAULT_STIPEND_VAULT);
   assert.equal(def.lookbackBlocks, 20_000);
 

@@ -1,12 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { JsonRpcProvider, Wallet, Contract, Interface, formatEther, formatUnits } from "ethers";
 import { ROOT_DIR } from "../src/config.mjs";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ACTIVE_MANIFEST = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, "..", "deployments", "robinhood-mainnet-4663-active.json"), "utf8")
+);
+
 export const DEFAULT_RPC_URL = "https://rpc.mainnet.chain.robinhood.com";
 export const EXPECTED_CHAIN_ID = 4663;
-export const DEFAULT_ESCROW_V1 = "0xe8BacFf5f7d4f6dEa502629363184023966B057f";
-export const DEFAULT_STIPEND_VAULT = "0x5A59D9cA990532277719160F0451a1e080F8Bc50";
+export const DEFAULT_ESCROW_V1 = ACTIVE_MANIFEST.contracts.SubAgentEscrowDriver.address;
+export const DEFAULT_ESCROW_V2 = ACTIVE_MANIFEST.contracts.SubAgentEscrowDriverV2.address;
+export const DEFAULT_STIPEND_VAULT = ACTIVE_MANIFEST.contracts.Stage0StipendVault.address;
 export const ARB_GAS_INFO = "0x000000000000000000000000000000000000006C";
 
 const ESCROW_ABI = [
@@ -25,7 +32,7 @@ export function parseArgs(argv = process.argv.slice(2)) {
     workers: [],
     lookbackBlocks: 20_000,
     rpcUrl: process.env.ROBINHOOD_RPC_URL || DEFAULT_RPC_URL,
-    escrowAddr: process.env.ESCROW_V1_ADDRESS || DEFAULT_ESCROW_V1,
+    escrowAddr: process.env.ESCROW_V2_ADDRESS || process.env.ESCROW_V1_ADDRESS || DEFAULT_ESCROW_V2,
     vaultAddr: process.env.STAGE0_STIPEND_VAULT_ADDRESS || DEFAULT_STIPEND_VAULT,
   };
   for (let i = 0; i < argv.length; i++) {
