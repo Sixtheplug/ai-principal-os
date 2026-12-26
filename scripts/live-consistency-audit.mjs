@@ -796,7 +796,7 @@ async function main() {
     const splitOk = telSvcs.length > 0 && telSvcs.every((s) =>
       String(s.payTo || "").toLowerCase() === "0x5ffd27d236441190a93d7e8435bb21000b56b7be" &&
       String(s.osTreasury || "").toLowerCase() === "0x18a0a42e554877602606c981f466e72919f1b072" &&
-      s.splits && s.splits.principalBps === 9700 && s.splits.osTreasuryBps === 300
+      s.splits && s.splits.principal?.bps === 9700 && s.splits.osTreasury?.bps === 300
     );
     record("browser_telemetry_97_3_split", splitOk, `count=${telSvcs.length}`, "high");
     // ORDER-0038 (#186, #189, #194): MCP open work matches /jobs V2-only balance and discover_peers marks inactive agentId 2 false
