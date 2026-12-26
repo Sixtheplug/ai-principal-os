@@ -25,3 +25,14 @@ test("stage0-stipend-keeper encodes byte-exact dripStipend(address) calldata (0x
   assert.equal(actual, expected);
   assert.ok(actual.startsWith("0xae233add"));
 });
+
+test("ORDER-0037: stage0-stipend-keeper runs standalone without reading gitignored artifacts/", async () => {
+  const fsMod = await import("node:fs");
+  const { ESCROW_V2_CREATED_TOPIC0, ESCROW_V2_SETTLED_TOPIC0 } = await import("../scripts/stage0-stipend-keeper.mjs");
+  const src = fsMod.readFileSync("scripts/stage0-stipend-keeper.mjs", "utf8");
+  assert.equal(src.includes("artifacts/SubAgentEscrowDriverV2.json"), false);
+  assert.equal(src.includes('"artifacts", "SubAgentEscrowDriverV2.json"'), false);
+  const v2Iface = new Interface(JSON.parse(fsMod.readFileSync("artifacts/SubAgentEscrowDriverV2.json", "utf8")).abi);
+  assert.equal(ESCROW_V2_CREATED_TOPIC0, v2Iface.getEvent("EscrowCreated").topicHash);
+  assert.equal(ESCROW_V2_SETTLED_TOPIC0, v2Iface.getEvent("EscrowSettled").topicHash);
+});

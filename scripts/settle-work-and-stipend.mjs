@@ -25,9 +25,11 @@ export const DEFAULT_DISPUTE_TIMEOUT_SEC = 86400n;
 const ERC20_IFACE = new Interface([
   "function approve(address spender, uint256 amount) returns (bool)",
 ]);
-const ESCROW_V2_IFACE = new Interface(
-  JSON.parse(fs.readFileSync(path.resolve(__dirname, "..", "artifacts", "SubAgentEscrowDriverV2.json"), "utf8")).abi
-);
+const ESCROW_V2_IFACE = new Interface([
+  "function createEscrowStage0(address subAgentAddr, uint256 subAgentId, uint256 amountUsdg6, bytes32 specHash, uint64 challengeWindowSec, uint256 verifierAgentId, uint64 deliveryDeadline, uint64 disputeTimeoutSec) returns (uint256 escrowId)",
+  "function submitDeliverable(uint256 escrowId, bytes32 outputHash, string artifactUri)",
+  "function settleEscrow(uint256 escrowId)",
+]);
 
 export function parsePositiveEscrowId(raw) {
   if (raw === undefined || raw === null) {

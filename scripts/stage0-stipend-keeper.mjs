@@ -16,9 +16,11 @@ export const DEFAULT_ESCROW_V2 = ACTIVE_MANIFEST.contracts.SubAgentEscrowDriverV
 export const DEFAULT_STIPEND_VAULT = ACTIVE_MANIFEST.contracts.Stage0StipendVault.address;
 export const ARB_GAS_INFO = "0x000000000000000000000000000000000000006C";
 
-const ESCROW_V2_ABI = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, "..", "artifacts", "SubAgentEscrowDriverV2.json"), "utf8")
-).abi;
+export const ESCROW_V2_ABI = [
+  "event EscrowCreated(uint256 indexed escrowId, uint256 indexed payerAgentId, uint256 indexed subAgentId, uint256 amountUsdg6, bytes32 specHash, uint64 challengeWindowSec, uint256 verifierAgentId)",
+  "event EscrowSettled(uint256 indexed escrowId, uint256 netToSubAgentUsdg6, uint256 treasuryFeeUsdg6)",
+  "function escrows(uint256) view returns (address payer, address subAgent, address verifier, uint256 subAgentId, uint256 verifierAgentId, uint256 amountUsdg6, uint256 disputeBondUsdg6, bytes32 specHash, bytes32 outputHash, bytes32 reasonHash, uint64 challengeWindowSec, uint64 submittedAt, uint64 deliveryDeadline, uint64 disputedAt, uint64 disputeTimeoutSec, uint8 status)",
+];
 const VAULT_ABI = [
   "function isEligible(address worker) view returns (bool eligible, uint256 claimableUsdg6, string reason)",
   "function dripStipend(address worker)",

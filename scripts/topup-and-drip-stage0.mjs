@@ -62,9 +62,9 @@ async function getGasOverrides(provider) {
 async function main() {
   const opts = parseArgs();
   const provider = new JsonRpcProvider(RPC_URL, EXPECTED_CHAIN_ID, { staticNetwork: true });
-  const escrowV2Abi = JSON.parse(
-    fs.readFileSync(path.resolve(__dirname, "..", "artifacts", "SubAgentEscrowDriverV2.json"), "utf8")
-  ).abi;
+  const escrowV2Abi = [
+    "function createEscrowStage0(address subAgentAddr, uint256 subAgentId, uint256 amountUsdg6, bytes32 specHash, uint64 challengeWindowSec, uint256 verifierAgentId, uint64 deliveryDeadline, uint64 disputeTimeoutSec) returns (uint256 escrowId)",
+  ];
   const usdg = new Contract(USDG, ["function balanceOf(address) view returns (uint256)", "function approve(address,uint256) returns (bool)"], provider);
   const escrow = new Contract(ESCROW_V2, escrowV2Abi, provider);
   const vault = new Contract(STIPEND_VAULT, ["function claimableUsdgOf(address) view returns (uint256)", "function isEligible(address) view returns (bool,uint256,string)", "function dripStipend(address)"], provider);
