@@ -142,7 +142,7 @@ Report or propose a fix **only** if you observe any of the following:
 | `UniswapStockSwapDriver` | `0x575a867C2c91274DE650A21Ed1D287da7Dc2Fb50` | Approved · WETH-aware · `300 bps` profit fee |
 | `LighterHedgeDriver` | `0xb8CF2bd3A71c4b0b102E5C7749065cBa43924Ad1` | Approved · `300 bps` profit fee |
 | `SubAgentEscrowDriver` | `0xe8BacFf5f7d4f6dEa502629363184023966B057f` | Approved · `300 bps` payout fee |
-| `PrincipalCreditBus` | `0x647cd5eEaa3201f801b61e6368Ce776Fcc73BBCE` | Wired · `300 bps` interest fee |
+| `PrincipalCreditBus` | `0xf470f70384CD509b987EECe71131B04117c4C1e4` | Wired · `300 bps` interest fee |
 
 ---
 

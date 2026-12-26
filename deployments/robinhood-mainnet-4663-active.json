@@ -40,7 +40,10 @@
     "PrincipalRiskKernel",
     "ERC8004ValidationRegistry",
     "DriverPackageStore",
-    "Stage0StipendVault"
+    "Stage0StipendVault",
+    "StateAnchor",
+    "ServiceDirectory",
+    "PrincipalCreditBus"
   ],
   "contracts": {
     "NotarizedRegistry": {
@@ -147,13 +150,13 @@
     },
     "PrincipalCreditBus": {
       "name": "PrincipalCreditBus",
-      "phase": "v3.1-core",
-      "address": "0x647cd5eEaa3201f801b61e6368Ce776Fcc73BBCE",
-      "txHash": "0xf7ca13b23c3d1e8691d5290c56338e61f8ae4bc65471def4b69129b201c279b7",
-      "blockNumber": 145768946,
-      "gasUsed": "2529521",
+      "phase": "wave-d-v3.1.1",
+      "address": "0xf470f70384CD509b987EECe71131B04117c4C1e4",
+      "txHash": "0x357b32d7314895584c8551f339385d4df9c054604dc93eaea66de1c979ef2464",
+      "blockNumber": 146946919,
+      "gasUsed": "2514501",
       "deployedBytes": 11084,
-      "originVersion": "v3.1.0"
+      "originVersion": "v3.1.1"
     },
     "PrincipalOSBondingCurve": {
       "name": "PrincipalOSBondingCurve",
@@ -297,23 +300,23 @@
     },
     "StateAnchor": {
       "name": "StateAnchor",
-      "phase": "wave-d-civilization",
-      "address": "0x95a4023055D605FF095C5Ae763b08E89c8592A5f",
-      "txHash": "0x65d774422ff0efe45b800d9249ad44781694e35f4c7f94c643841cf7ff940bf7",
-      "blockNumber": 146139195,
-      "gasUsed": "870072",
+      "phase": "wave-d-v3.1.1",
+      "address": "0x01fA3743124aDd44A8E4Ccd2b1c053454Dd2A60C",
+      "txHash": "0xbd67c6708b70e429b4067326e63d3c5a5d4b3ea7f0d1c1a0b25920ae12f1f1b1",
+      "blockNumber": 146946847,
+      "gasUsed": "871252",
       "deployedBytes": 3748,
-      "originVersion": "v3.1.0"
+      "originVersion": "v3.1.1"
     },
     "ServiceDirectory": {
       "name": "ServiceDirectory",
-      "phase": "wave-d-civilization",
-      "address": "0x3DcA380c19DEC315a785e0701C95e99A61acc400",
-      "txHash": "0x15620338d2847b23f704eedd39ccfb116c0d569d30b16d2250ea443d142c0b35",
-      "blockNumber": 146139231,
-      "gasUsed": "833579",
+      "phase": "wave-d-v3.1.1",
+      "address": "0x6C4FCd4C8f0cD0646567154A10296670fff65E22",
+      "txHash": "0x760ac56035cbd6669cb145ec0c192cd223f7565e9efa0ea3fc320db0c2451244",
+      "blockNumber": 146946882,
+      "gasUsed": "834703",
       "deployedBytes": 3583,
-      "originVersion": "v3.1.0"
+      "originVersion": "v3.1.1"
     },
     "X402SettlementProofDriver": {
       "name": "X402SettlementProofDriver",
@@ -766,7 +769,10 @@
     },
     "0x032276a8d8904Ed1a7B6c90C87558Cc362064f2c",
     "0x324800d65cb95C9B9684622F3bA6e7E7d009DBf8",
-    "0x5A59D9cA990532277719160F0451a1e080F8Bc50"
+    "0x5A59D9cA990532277719160F0451a1e080F8Bc50",
+    "0x95a4023055D605FF095C5Ae763b08E89c8592A5f",
+    "0x3DcA380c19DEC315a785e0701C95e99A61acc400",
+    "0x647cd5eEaa3201f801b61e6368Ce776Fcc73BBCE"
   ],
   "supersededV311": {
     "ERC8004ReputationRegistry_0x77ae": {

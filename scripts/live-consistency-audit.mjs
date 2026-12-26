@@ -552,23 +552,23 @@ async function main() {
       record("v311_stage0_vault_escrow_v2_match", vEscrowV2 === expectedEscrowV2, `live=${vEscrowV2} expected=${expectedEscrowV2}`, "critical");
       record("v311_stage0_vault_owner_match", vOwner === expectedGov, `live=${vOwner} expected=${expectedGov}`, "critical");
     }
+    // ORDER-0028: Verify #126 owner == activeGov and #136 Wave D identityRegistry() == activeIdReg
+    const idOwner = await readAddr(idAddr, "0x8da5cb5b");
+    const [saId, sdId, cbId] = await Promise.all([
+      readAddr(activeC.StateAnchor?.address, "0x134e18f4"),
+      readAddr(activeC.ServiceDirectory?.address, "0x134e18f4"),
+      readAddr(activeC.PrincipalCreditBus?.address, "0x134e18f4"),
+    ]);
+    record("v311_identity_registry_owner_gov", idOwner === expectedGov, `live=${idOwner} expected=${expectedGov}`, "critical");
+    record("v311_state_anchor_identity_match", saId === idAddr.toLowerCase(), `live=${saId} expected=${idAddr.toLowerCase()}`, "critical");
+    record("v311_service_directory_identity_match", sdId === idAddr.toLowerCase(), `live=${sdId} expected=${idAddr.toLowerCase()}`, "critical");
+    record("v311_credit_bus_identity_match", cbId === idAddr.toLowerCase(), `live=${cbId} expected=${idAddr.toLowerCase()}`, "critical");
   } catch (err) {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
   }
 
-  // Structured pending cutover honesty check (#126 & #136 queued for ORDER-0028 oversight)
-  const pendingCutovers = [
-    {
-      id: "issue_126_identity_registry_graduation_handover",
-      status: "PENDING_ORDER_0028_OVERSIGHT",
-      detail: "ERC8004IdentityRegistry owner is 0x5fFD...b7be (pendingGovernance=0xF5cF...016b); graduateToFullSovereignty() does not auto-accept identityRegistry",
-    },
-    {
-      id: "issue_136_wave_d_identity_registry_alignment",
-      status: "PENDING_ORDER_0028_OVERSIGHT",
-      detail: "StateAnchor, ServiceDirectory & PrincipalCreditBus immutable identityRegistry() still point to superseded 0x29C2...D9A8",
-    },
-  ];
+  // Structured pending cutover honesty check (0 pending after ORDER-0028)
+  const pendingCutovers = [];
   if (localDeploy.readOnlyAudit?.reputationRegistryX402ProofStatus?.mismatchDetected) {
     pendingCutovers.push({
       id: "reputation_registry_identity_v310",
