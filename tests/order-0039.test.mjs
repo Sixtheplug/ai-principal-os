@@ -9,9 +9,9 @@ const OS_ROOT = path.resolve(__dirname, "..");
 const WEB_ROOT = path.resolve(OS_ROOT, "..", "Autonomous-Principal-");
 
 test("ORDER-0039: input validation returns structured 400 errors on stage0/eligibility, survival & reputation (#196, #201, #203)", async () => {
-  const { validateWorkerAddress } = await import(path.join(WEB_ROOT, "api", "stage0-eligibility.mjs"));
-  const { validatePrincipalAddress } = await import(path.join(WEB_ROOT, "api", "survival.mjs"));
-  const { validateAgentId } = await import(path.join(WEB_ROOT, "api", "reputation.mjs"));
+  const { validateWorkerAddress } = await import(path.join(WEB_ROOT, "api", "_stage0-eligibility.mjs"));
+  const { validatePrincipalAddress } = await import(path.join(WEB_ROOT, "api", "_survival.mjs"));
+  const { validateAgentId } = await import(path.join(WEB_ROOT, "api", "_reputation.mjs"));
 
   const revoked = new Set(["0x61ad3fd6f593f9df987fda7e110e20d952475cf8"]);
   assert.equal(validateWorkerAddress("", revoked).error, "INVALID_ADDRESS");
