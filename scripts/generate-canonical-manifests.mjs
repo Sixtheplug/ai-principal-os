@@ -132,6 +132,7 @@ export function getAllSurfacePaths(osRoot, webRoot) {
     path.join(webRoot, "api", "capital-mcp.mjs"),
     path.join(osRoot, "AGENT_BRIEFING.md"),
     path.join(osRoot, "README.md"),
+    path.join(osRoot, "docs", "WAVE3_PIPS.md"),
   ];
   return candidates.filter((p) => fs.existsSync(p));
 }

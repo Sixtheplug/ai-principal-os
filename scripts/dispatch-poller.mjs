@@ -142,6 +142,25 @@ export function loadCanonicalAllowlist(manifestPath = DEFAULT_MANIFEST_PATH) {
       collectAddresses(manifest, allowlist);
     }
   }
+  const syncPath = path.resolve(ROOT_DIR, "..", "Autonomous-Principal-", "public", "capital", "v1", "sync.json");
+  if (fs.existsSync(syncPath)) {
+    const syncJson = JSON.parse(fs.readFileSync(syncPath, "utf8"));
+    collectAddresses(syncJson?.revokedOrDeprecatedAddressesDoNotUse, allowlist);
+  }
+  const capitalSyncPath = path.resolve(ROOT_DIR, "..", "Autonomous-Principal-", "api", "capital-sync.mjs");
+  if (fs.existsSync(capitalSyncPath)) {
+    const txt = fs.readFileSync(capitalSyncPath, "utf8");
+    const m = txt.match(/const REVOKED_OR_DEPRECATED_DO_NOT_USE\s*=\s*\{[\s\S]*?\n\};/);
+    if (m) collectAddresses(m[0], allowlist);
+  }
+  const contractsPath = path.resolve(ROOT_DIR, "..", "Autonomous-Principal-", "api", "_contracts.mjs");
+  if (fs.existsSync(contractsPath)) {
+    const txt = fs.readFileSync(contractsPath, "utf8");
+    const m = txt.match(/export const REVOKED_[\s\S]*?\n\};/);
+    if (m) collectAddresses(m[0], allowlist);
+    const m2 = txt.match(/export const SUPERSEDED_[\s\S]*?\n\};/);
+    if (m2) collectAddresses(m2[0], allowlist);
+  }
   return allowlist;
 }
 

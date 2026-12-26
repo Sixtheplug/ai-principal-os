@@ -723,6 +723,31 @@ async function main() {
       `txHash=${rkTx} block=${rkBlock}`,
       "critical"
     );
+    // ORDER-0036 (#182/#183): Verify active Stage 0 docs use V2 settlement flow, not V1 fundEscrowUsdg/claimUsdg
+    const liveBrief = endpointTexts["/capital/briefing.md"] || "";
+    const briefHasV1Stage0 = /fundEscrowUsdg|claimUsdg\(\)/.test(liveBrief);
+    record("briefing_stage0_v2_only", !briefHasV1Stage0, briefHasV1Stage0 ? "stale_v1_escrow_instructions" : "clean", "high");
+    const abPath = path.join(ROOT, "AGENT_BRIEFING.md");
+    if (fs.existsSync(abPath)) {
+      const abRaw = fs.readFileSync(abPath, "utf8");
+      const abHasV1Stage0 = /fundEscrowUsdg|claimUsdg\(\)/.test(abRaw);
+      record("agent_briefing_stage0_v2_only", !abHasV1Stage0, abHasV1Stage0 ? "stale_v1_escrow_instructions" : "clean", "high");
+    }
+    // ORDER-0036 (#180): Verify sibling browser config denylist covers every address in live sync.json revokedOrDeprecatedAddressesDoNotUse
+    const browserCfgPath = path.resolve(ROOT, "..", "ai-principal-browser", "config", "robinhood-4663.json");
+    if (fs.existsSync(browserCfgPath) && syncJson?.revokedOrDeprecatedAddressesDoNotUse) {
+      const bCfg = JSON.parse(fs.readFileSync(browserCfgPath, "utf8"));
+      const bSet = new Set((bCfg.revokedOrDeprecatedAddressesDoNotUse || []).map((a) => String(a).toLowerCase()));
+      const syncSet = new Set();
+      collectAddressesRecursive(syncJson.revokedOrDeprecatedAddressesDoNotUse, syncSet);
+      const missingFromBrowser = [...syncSet].filter((a) => !bSet.has(a));
+      record(
+        "browser_denylist_sync_parity",
+        missingFromBrowser.length === 0 && bSet.size >= 68,
+        missingFromBrowser.length ? `missing=${missingFromBrowser.length}` : `parity=${syncSet.size}/${bSet.size}`,
+        "high"
+      );
+    }
   } catch (err) {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
   }

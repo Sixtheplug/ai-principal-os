@@ -45,4 +45,46 @@ test("settle-work-and-stipend encodes approve, V2 createEscrowStage0, stipend ET
   assert.equal(plan.txs[2].value, "20000000000000");
   assert.equal(plan.workerNextCall.data.slice(0, 10), "0x46ffbd65"); // submitDeliverable (V2)
   assert.equal(plan.workerSettleCall.data.slice(0, 10), "0x21336410"); // settleEscrow (V2)
+  assert.equal(plan.escrowId, "1");
+});
+
+test("ORDER-0036 (#181): settle-work-and-stipend enforces 1-indexed escrowId >= 1 and supports --escrow-id CLI", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { Interface } = await import("ethers");
+  const fsMod = await import("node:fs");
+  const { parsePositiveEscrowId } = await import("../scripts/settle-work-and-stipend.mjs");
+  const iface = new Interface(JSON.parse(fsMod.readFileSync("artifacts/SubAgentEscrowDriverV2.json", "utf8")).abi);
+
+  // Fail closed on 0, negative, float, NaN, and non-numeric strings
+  for (const bad of [0, 0n, "0", -1, -5n, "-3", 1.5, "1.5", NaN, "abc", "", null, undefined]) {
+    assert.throws(() => parsePositiveEscrowId(bad), /INVALID_ESCROW_ID/, `Expected reject for ${String(bad)}`);
+    if (bad !== undefined) {
+      assert.throws(
+        () => buildWorkSettlementPlan({ workerEoa: WORKER, rewardUsdg6: "5000000", escrowId: bad }),
+        /INVALID_ESCROW_ID/
+      );
+    }
+  }
+
+  // Default CLI encodes escrowId = 1 (>= 1)
+  const defOut = JSON.parse(
+    execFileSync("node", ["scripts/settle-work-and-stipend.mjs", "--worker", WORKER, "--reward-usdg6", "5000000"], {
+      encoding: "utf8",
+    })
+  );
+  assert.equal(defOut.escrowId, "1");
+  assert.equal(iface.decodeFunctionData("submitDeliverable", defOut.workerNextCall.data)[0], 1n);
+  assert.equal(iface.decodeFunctionData("settleEscrow", defOut.workerSettleCall.data)[0], 1n);
+
+  // Explicit --escrow-id 7 encodes escrowId = 7 in both calls
+  const out7 = JSON.parse(
+    execFileSync(
+      "node",
+      ["scripts/settle-work-and-stipend.mjs", "--worker", WORKER, "--reward-usdg6", "5000000", "--escrow-id", "7"],
+      { encoding: "utf8" }
+    )
+  );
+  assert.equal(out7.escrowId, "7");
+  assert.equal(iface.decodeFunctionData("submitDeliverable", out7.workerNextCall.data)[0], 7n);
+  assert.equal(iface.decodeFunctionData("settleEscrow", out7.workerSettleCall.data)[0], 7n);
 });
