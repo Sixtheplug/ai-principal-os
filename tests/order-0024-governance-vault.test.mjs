@@ -19,7 +19,7 @@ test("ORDER-0024: align-v311-governance-and-vault.mjs refuses --broadcast fail-c
   );
 });
 
-test("ORDER-0024: align-v311-governance-and-vault.mjs dry-run confirms 6/6 graduation alignment (#108)", () => {
+test("ORDER-0024: align-v311-governance-and-vault.mjs dry-run reports honest owner vs pendingGovernance statuses (#108/#126)", () => {
   const out = execFileSync("node", ["scripts/align-v311-governance-and-vault.mjs"], {
     cwd: ROOT,
     encoding: "utf8",
@@ -30,10 +30,13 @@ test("ORDER-0024: align-v311-governance-and-vault.mjs dry-run confirms 6/6 gradu
   assert.equal(plan.mode, "dry-run");
   assert.equal(plan.chainId, 4663);
   assert.equal(plan.graduationContractsTotal, 6);
-  assert.equal(plan.graduationContractsAligned, 6);
-  for (const row of plan.graduationPlan) {
-    assert.equal(row.status, "ALIGNED", `${row.contract} should be ALIGNED`);
-  }
+  const byName = Object.fromEntries(plan.graduationPlan.map((x) => [x.contract, x]));
+  assert.equal(byName.ERC8004ValidationRegistry.status, "ALIGNED");
+  assert.equal(byName.DriverPackageStore.status, "ALIGNED");
+  assert.equal(byName.ERC8004IdentityRegistry.status, "PENDING_GRADUATION_ACCEPTANCE");
+  assert.equal(byName.NotarizedRegistry.status, "STAGED_PENDING_ACCEPTANCE");
+  assert.equal(byName.TEEAttestationValidator.status, "STAGED_PENDING_ACCEPTANCE");
+  assert.equal(byName.OSTreasuryRouter.status, "STAGED_PENDING_ACCEPTANCE");
   assert.equal(plan.vaultPlan.owner, plan.activeGovernor.toLowerCase());
   assert.equal(plan.vaultPlan.recommendedDeployArgs.escrowV2, plan.activeEscrowV2);
 });

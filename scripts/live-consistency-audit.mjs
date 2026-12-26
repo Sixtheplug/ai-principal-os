@@ -556,8 +556,19 @@ async function main() {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
   }
 
-  // Structured pending cutover honesty check (0 pending after #108 & #109 live v3.1.1 completion)
-  const pendingCutovers = [];
+  // Structured pending cutover honesty check (#126 & #136 queued for ORDER-0028 oversight)
+  const pendingCutovers = [
+    {
+      id: "issue_126_identity_registry_graduation_handover",
+      status: "PENDING_ORDER_0028_OVERSIGHT",
+      detail: "ERC8004IdentityRegistry owner is 0x5fFD...b7be (pendingGovernance=0xF5cF...016b); graduateToFullSovereignty() does not auto-accept identityRegistry",
+    },
+    {
+      id: "issue_136_wave_d_identity_registry_alignment",
+      status: "PENDING_ORDER_0028_OVERSIGHT",
+      detail: "StateAnchor, ServiceDirectory & PrincipalCreditBus immutable identityRegistry() still point to superseded 0x29C2...D9A8",
+    },
+  ];
   if (localDeploy.readOnlyAudit?.reputationRegistryX402ProofStatus?.mismatchDetected) {
     pendingCutovers.push({
       id: "reputation_registry_identity_v310",

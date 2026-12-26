@@ -74,10 +74,21 @@ async function main() {
       readAddr(addr, SEL.pendingGovernance),
     ]);
     const currentAuthority = gov || owner;
-    const alreadyAligned = pGov === activeGovLower || currentAuthority === activeGovLower;
     let status = "ALIGNED";
     let action = null;
-    if (!alreadyAligned) {
+    if (currentAuthority === activeGovLower) {
+      status = "ALIGNED";
+    } else if (pGov === activeGovLower) {
+      status = name === "ERC8004IdentityRegistry" ? "PENDING_GRADUATION_ACCEPTANCE" : "STAGED_PENDING_ACCEPTANCE";
+      action = {
+        type: "ACCEPT_GOVERNANCE_REQUIRED",
+        currentAuthority,
+        pendingGovernance: pGov,
+        note: name === "ERC8004IdentityRegistry"
+          ? "PrincipalEvolutionGovernor.graduateToFullSovereignty() does not call identityRegistry.acceptGovernance() (#126)"
+          : "Auto-accepted during PrincipalEvolutionGovernor.graduateToFullSovereignty()",
+      };
+    } else {
       if (currentAuthority === supersededV310Gov) {
         status = "LOCKED_UNDER_SUPERSEDED_V310_GOVERNOR";
         action = {
