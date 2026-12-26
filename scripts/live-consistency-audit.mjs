@@ -748,6 +748,94 @@ async function main() {
         "high"
       );
     }
+    // ORDER-0038: Sovereign & boot provenance + 25/25 live bytecode parity (#191, #192, #199)
+    const expectedBridgeTx = "0x948d943a79232e66f77cabd5d471c31e76e15c08f3a9eb40b20ebb11fd57f566";
+    const [sovRes, bootRes, regRes, telRes, jobsRes] = await Promise.all([
+      fetch(`${PROD_BASE}/capital/v1/sovereign`),
+      fetch(`${PROD_BASE}/capital/v1/boot`),
+      fetch(`${PROD_BASE}/capital/v1/principals/1/registration.json`),
+      fetch(`${PROD_BASE}/api/browser-telemetry`),
+      fetch(`${PROD_BASE}/capital/v1/jobs`),
+    ]);
+    const [sovJson, bootJson, regJson, telJson, jobsJson] = await Promise.all([
+      sovRes.json().catch(() => null),
+      bootRes.json().catch(() => null),
+      regRes.json().catch(() => null),
+      telRes.json().catch(() => null),
+      jobsRes.json().catch(() => null),
+    ]);
+    for (const [label, doc] of [["sovereign", sovJson], ["boot", bootJson]]) {
+      const list = Array.isArray(doc?.deployedContracts) ? doc.deployedContracts : [];
+      const rk = list.find((c) => c.name === "PrincipalRiskKernel");
+      const br = list.find((c) => c.name === "ExternalLiquidityBridgeDriver");
+      record(`${label}_kernel_txhash`, String(rk?.txHash || "").toLowerCase() === expectedRkTx, `txHash=${rk?.txHash || "missing"}`, "critical");
+      record(`${label}_bridge_txhash`, String(br?.txHash || "").toLowerCase() === expectedBridgeTx, `txHash=${br?.txHash || "missing"}`, "critical");
+    }
+    const sovList = Array.isArray(sovJson?.deployedContracts) ? sovJson.deployedContracts : [];
+    const codeDrifts = [];
+    for (const item of sovList) {
+      if (!item?.address || !item?.bytes) continue;
+      const code = await rpcCall("eth_getCode", [item.address, "latest"]);
+      const liveBytes = code && code !== "0x" ? (code.length - 2) / 2 : 0;
+      if (liveBytes !== Number(item.bytes)) codeDrifts.push(`${item.name}:${item.bytes}!=${liveBytes}`);
+    }
+    record("sovereign_25_bytecode_parity", sovList.length === 25 && codeDrifts.length === 0, codeDrifts.length ? codeDrifts.join(",") : `${sovList.length}/25`, "high");
+    // ORDER-0038 (#193): sync.json revokedOrDeprecatedAddressesDoNotUse includes supersededV310, supersededV311, supersededWaveDV310
+    const revObj = syncJson?.revokedOrDeprecatedAddressesDoNotUse || {};
+    record(
+      "sync_revoked_has_v310_v311_waved",
+      Boolean(revObj.supersededV310 && revObj.supersededV311 && revObj.supersededWaveDV310),
+      `keys=${Object.keys(revObj).join(",")}`,
+      "high"
+    );
+    // ORDER-0038 (#190): registration.json declares 25 contracts, never 18
+    const regDesc = String(regJson?.description || "");
+    record("registration_1_declares_25", regDesc.includes("25 live deployed") && !regDesc.includes("18 live deployed"), `desc=${regDesc.slice(0, 80)}`, "medium");
+    // ORDER-0038 (#198): /api/browser-telemetry services publish canonical 97/3 split with payTo + OSTreasuryRouter
+    const telSvcs = Array.isArray(telJson?.liveNetwork?.services) ? telJson.liveNetwork.services : [];
+    const splitOk = telSvcs.length > 0 && telSvcs.every((s) =>
+      String(s.payTo || "").toLowerCase() === "0x5ffd27d236441190a93d7e8435bb21000b56b7be" &&
+      String(s.osTreasury || "").toLowerCase() === "0x18a0a42e554877602606c981f466e72919f1b072" &&
+      s.splits && s.splits.principalBps === 9700 && s.splits.osTreasuryBps === 300
+    );
+    record("browser_telemetry_97_3_split", splitOk, `count=${telSvcs.length}`, "high");
+    // ORDER-0038 (#186, #189, #194): MCP open work matches /jobs V2-only balance and discover_peers marks inactive agentId 2 false
+    const mcpCall = async (toolName, args = {}) => {
+      const r = await fetch(`${PROD_BASE}/capital/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 38, method: "tools/call", params: { name: toolName, arguments: args } }),
+      });
+      const j = await r.json();
+      const txt = j?.result?.content?.[0]?.text;
+      return txt ? JSON.parse(txt) : null;
+    };
+    const [mcpWork, mcpPeers] = await Promise.all([
+      mcpCall("capital_list_open_work_and_x402", {}),
+      mcpCall("civilization_discover_peers", { limit: 3 }),
+    ]);
+    const jobsV2 = String(jobsJson?.liveEscrowState?.escrowContractUsdg6Balance ?? jobsJson?.escrowContractUsdg6Balance ?? "");
+    const mcpV2 = String(mcpWork?.liveEscrowState?.escrowContractUsdg6Balance ?? "");
+    const pathText = JSON.stringify(mcpWork?.zeroCapitalWorkFirstPath || []);
+    record(
+      "mcp_open_work_v2_reconciled",
+      mcpV2 !== "" && mcpV2 === String(mcpWork?.liveEscrowState?.escrowV2Usdg6 ?? "") && (!jobsV2 || mcpV2 === jobsV2),
+      `mcpV2=${mcpV2} jobsV2=${jobsV2}`,
+      "high"
+    );
+    record(
+      "mcp_open_work_path_v2_only",
+      pathText.includes("createEscrowStage0") && !/fundEscrowUsdg|claimUsdg/.test(pathText),
+      "checked_zeroCapitalWorkFirstPath",
+      "high"
+    );
+    const peer2 = (mcpPeers?.peers || []).find((p) => Number(p.agentId) === 2);
+    record(
+      "mcp_discover_peer2_inactive_service",
+      !peer2 || peer2.hasServiceRecord === false,
+      peer2 ? `hasServiceRecord=${peer2.hasServiceRecord}` : "peer2_not_listed",
+      "high"
+    );
   } catch (err) {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
   }
