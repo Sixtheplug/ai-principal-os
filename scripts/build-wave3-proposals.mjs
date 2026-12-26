@@ -8,7 +8,7 @@ const ROOT = path.resolve(__dirname, "..");
 
 const CHAIN_ID = 4663;
 const DEPLOY_V31 = JSON.parse(
-  fs.readFileSync(path.join(ROOT, "deployments/robinhood-mainnet-4663-v3.1.0.json"), "utf8")
+  fs.readFileSync(path.join(ROOT, "deployments/robinhood-mainnet-4663-active.json"), "utf8")
 );
 const GOVERNOR_ADDR = DEPLOY_V31.contracts.PrincipalEvolutionGovernor.address;
 const DRIVER_PACKAGE_STORE_ADDR = DEPLOY_V31.contracts.DriverPackageStore.address;

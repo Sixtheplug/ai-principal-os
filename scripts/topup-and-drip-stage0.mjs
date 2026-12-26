@@ -11,8 +11,8 @@ const ACTIVE_MANIFEST = JSON.parse(
 const RPC_URL = process.env.ROBINHOOD_RPC_URL || "https://rpc.mainnet.chain.robinhood.com";
 const EXPECTED_CHAIN_ID = 4663;
 const P1_ADDRESS = "0x5fFD27d236441190a93D7E8435bb21000b56b7be";
-const USDG = ACTIVE_MANIFEST.externalAnchors?.USDG || "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
-const ESCROW_V1 = ACTIVE_MANIFEST.contracts.SubAgentEscrowDriverV2.address;
+const USDG = ACTIVE_MANIFEST.externalAnchors?.usdg || "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
+const ESCROW_V2 = ACTIVE_MANIFEST.contracts.SubAgentEscrowDriverV2.address;
 const STIPEND_VAULT = ACTIVE_MANIFEST.contracts.Stage0StipendVault.address;
 const ARB_GAS_INFO = "0x000000000000000000000000000000000000006C";
 const DEFAULT_WORKER = "0x99517756da7a66b1d443fd421d1379a354f1f0d3";
@@ -62,13 +62,16 @@ async function getGasOverrides(provider) {
 async function main() {
   const opts = parseArgs();
   const provider = new JsonRpcProvider(RPC_URL, EXPECTED_CHAIN_ID, { staticNetwork: true });
+  const escrowV2Abi = JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, "..", "artifacts", "SubAgentEscrowDriverV2.json"), "utf8")
+  ).abi;
   const usdg = new Contract(USDG, ["function balanceOf(address) view returns (uint256)", "function approve(address,uint256) returns (bool)"], provider);
-  const escrow = new Contract(ESCROW_V1, ["function fundedClaimableUsdg(address) view returns (uint256)", "function fundEscrowUsdg(address,uint256)"], provider);
-  const vault = new Contract(STIPEND_VAULT, ["function isEligible(address) view returns (bool,uint256,string)", "function dripStipend(address)"], provider);
+  const escrow = new Contract(ESCROW_V2, escrowV2Abi, provider);
+  const vault = new Contract(STIPEND_VAULT, ["function claimableUsdgOf(address) view returns (uint256)", "function isEligible(address) view returns (bool,uint256,string)", "function dripStipend(address)"], provider);
 
   const [p1Usdg6, workerEscrowUsdg6, vaultEthWei] = await Promise.all([
     usdg.balanceOf(opts.signerAddr),
-    escrow.fundedClaimableUsdg(opts.worker),
+    vault.claimableUsdgOf(opts.worker),
     provider.getBalance(STIPEND_VAULT),
   ]);
   const shortfallUsdg6 = workerEscrowUsdg6 >= opts.targetUsdg6 ? 0n : opts.targetUsdg6 - workerEscrowUsdg6;
@@ -76,6 +79,8 @@ async function main() {
   if (shortfallUsdg6 > 0n && p1Usdg6 < shortfallUsdg6) {
     console.log(JSON.stringify({
       status: "AWAITING_USDG_TOPUP",
+      escrowV2Address: ESCROW_V2,
+      stipendVaultAddress: STIPEND_VAULT,
       signerAddress: opts.signerAddr,
       workerAddress: opts.worker,
       currentEscrowUsdg6: workerEscrowUsdg6.toString(),
@@ -95,7 +100,7 @@ async function main() {
   }
 
   if (opts.dryRun) {
-    console.log(JSON.stringify({ status: "DRY_RUN_READY", signerAddress: opts.signerAddr, workerAddress: opts.worker, shortfallUsdg6: shortfallUsdg6.toString() }, null, 2));
+    console.log(JSON.stringify({ status: "DRY_RUN_READY", escrowV2Address: ESCROW_V2, stipendVaultAddress: STIPEND_VAULT, signerAddress: opts.signerAddr, workerAddress: opts.worker, shortfallUsdg6: shortfallUsdg6.toString() }, null, 2));
     return;
   }
 
@@ -121,8 +126,18 @@ async function main() {
 
   let approveTx = null, fundTx = null, dripTx = null;
   if (shortfallUsdg6 > 0n) {
-    approveTx = (await send("approve", USDG, usdg.interface.encodeFunctionData("approve", [ESCROW_V1, shortfallUsdg6]))).hash;
-    fundTx = (await send("fundEscrowUsdg", ESCROW_V1, escrow.interface.encodeFunctionData("fundEscrowUsdg", [opts.worker, shortfallUsdg6]))).hash;
+    const deadline = BigInt(Math.floor(Date.now() / 1000) + 86400);
+    approveTx = (await send("approve", USDG, usdg.interface.encodeFunctionData("approve", [ESCROW_V2, shortfallUsdg6]))).hash;
+    fundTx = (await send("createEscrowStage0", ESCROW_V2, escrow.interface.encodeFunctionData("createEscrowStage0", [
+      opts.worker,
+      0n,
+      shortfallUsdg6,
+      "0x" + "0".repeat(64),
+      3600n,
+      0n,
+      deadline,
+      86400n,
+    ]))).hash;
   }
   const [eligible, claimableUsdg6, reason] = await vault.isEligible(opts.worker);
   if (eligible) {

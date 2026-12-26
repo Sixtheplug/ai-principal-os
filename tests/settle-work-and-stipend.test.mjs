@@ -29,7 +29,7 @@ test("settle-work-and-stipend enforces <= 0.00005 ETH hard cap and rejects bad i
   );
 });
 
-test("settle-work-and-stipend encodes approve, fundEscrowUsdg, stipend ETH, and worker claimUsdg", () => {
+test("settle-work-and-stipend encodes approve, V2 createEscrowStage0, stipend ETH, submitDeliverable & settleEscrow", () => {
   const plan = buildWorkSettlementPlan({
     workerEoa: WORKER,
     rewardUsdg6: "5000000",
@@ -40,8 +40,9 @@ test("settle-work-and-stipend encodes approve, fundEscrowUsdg, stipend ETH, and 
   assert.equal(plan.txs[0].to, USDG_4663);
   assert.equal(plan.txs[0].data.slice(0, 10), "0x095ea7b3"); // approve
   assert.equal(plan.txs[1].to, SUB_AGENT_ESCROW_DRIVER_4663);
-  assert.equal(plan.txs[1].data.slice(0, 10), "0x4361b9a0"); // fundEscrowUsdg
+  assert.equal(plan.txs[1].data.slice(0, 10), "0x89e14078"); // createEscrowStage0 (V2)
   assert.equal(plan.txs[2].to, WORKER);
   assert.equal(plan.txs[2].value, "20000000000000");
-  assert.equal(plan.workerNextCall.data, "0xc52d9a3b"); // claimUsdg
+  assert.equal(plan.workerNextCall.data.slice(0, 10), "0x46ffbd65"); // submitDeliverable (V2)
+  assert.equal(plan.workerSettleCall.data.slice(0, 10), "0x21336410"); // settleEscrow (V2)
 });

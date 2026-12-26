@@ -712,6 +712,17 @@ async function main() {
     // ORDER-0031: Verify root /llms.txt declares 27 tools (#151, #153)
     const rootLlms27 = (endpointTexts["/llms.txt"] || "").includes("`27` tools") || (endpointTexts["/llms.txt"] || "").includes("27 tools");
     record("root_llms_27_tools", rootLlms27, `present=${rootLlms27}`, "high");
+    // ORDER-0035 (#177): Verify PrincipalRiskKernel provenance matches verified block 146421164 creation receipt
+    const rkTx = String(activeC.PrincipalRiskKernel?.txHash || "").toLowerCase();
+    const rkBlock = Number(activeC.PrincipalRiskKernel?.blockNumber || 0);
+    const expectedRkTx = "0x841ad0ee89c45e2439b1499701845335f4c390664c401278606298aab439ac8c";
+    const staleRkTx = "0x851b911576aae695b1db2726598bbb1e76e2923227332f044a6693b9d6dc2602";
+    record(
+      "kernel_provenance_receipt_match",
+      rkTx === expectedRkTx && rkTx !== staleRkTx && rkBlock === 146421164,
+      `txHash=${rkTx} block=${rkBlock}`,
+      "critical"
+    );
   } catch (err) {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
   }

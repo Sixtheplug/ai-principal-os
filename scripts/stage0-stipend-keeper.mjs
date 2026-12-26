@@ -16,14 +16,17 @@ export const DEFAULT_ESCROW_V2 = ACTIVE_MANIFEST.contracts.SubAgentEscrowDriverV
 export const DEFAULT_STIPEND_VAULT = ACTIVE_MANIFEST.contracts.Stage0StipendVault.address;
 export const ARB_GAS_INFO = "0x000000000000000000000000000000000000006C";
 
-const ESCROW_ABI = [
-  "event EscrowUsdgFunded(address indexed payer, address indexed subAgent, uint256 usdgAmount)",
-];
+const ESCROW_V2_ABI = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, "..", "artifacts", "SubAgentEscrowDriverV2.json"), "utf8")
+).abi;
 const VAULT_ABI = [
   "function isEligible(address worker) view returns (bool eligible, uint256 claimableUsdg6, string reason)",
   "function dripStipend(address worker)",
   "function stipendWei() view returns (uint256)",
 ];
+
+export const ESCROW_V2_CREATED_TOPIC0 = new Interface(ESCROW_V2_ABI).getEvent("EscrowCreated").topicHash;
+export const ESCROW_V2_SETTLED_TOPIC0 = new Interface(ESCROW_V2_ABI).getEvent("EscrowSettled").topicHash;
 
 export function parseArgs(argv = process.argv.slice(2)) {
   const opts = {
@@ -65,7 +68,7 @@ async function getGasOverrides(provider) {
 
 export async function runKeeper(opts = parseArgs()) {
   const provider = new JsonRpcProvider(opts.rpcUrl, EXPECTED_CHAIN_ID, { staticNetwork: true });
-  const escrow = new Contract(opts.escrowAddr, ESCROW_ABI, provider);
+  const escrow = new Contract(opts.escrowAddr, ESCROW_V2_ABI, provider);
   const vault = new Contract(opts.vaultAddr, VAULT_ABI, provider);
 
   const candidates = new Set(opts.workers.map((w) => w.toLowerCase()));
@@ -77,10 +80,21 @@ export async function runKeeper(opts = parseArgs()) {
     latestBlock = await provider.getBlockNumber();
     fromBlock = Math.max(0, latestBlock - opts.lookbackBlocks);
     try {
-      const logs = await escrow.queryFilter(escrow.filters.EscrowUsdgFunded(), fromBlock, latestBlock);
-      scannedLogs = logs.length;
-      for (const l of logs) {
-        if (l.args?.subAgent) candidates.add(String(l.args.subAgent).toLowerCase());
+      const [createdLogs, settledLogs] = await Promise.all([
+        escrow.queryFilter(escrow.filters.EscrowCreated(), fromBlock, latestBlock),
+        escrow.queryFilter(escrow.filters.EscrowSettled(), fromBlock, latestBlock),
+      ]);
+      const escrowIds = new Set();
+      scannedLogs = createdLogs.length + settledLogs.length;
+      for (const l of [...createdLogs, ...settledLogs]) {
+        if (l.args?.escrowId !== undefined) escrowIds.add(l.args.escrowId);
+      }
+      for (const id of escrowIds) {
+        const rec = await escrow.escrows(id);
+        const workerAddr = String(rec?.subAgent || "").toLowerCase();
+        if (/^0x[0-9a-f]{40}$/.test(workerAddr) && !/^0x0{40}$/.test(workerAddr)) {
+          candidates.add(workerAddr);
+        }
       }
     } catch (e) {
       console.error(`LOG_SCAN_WARNING: ${e?.message || e}`);

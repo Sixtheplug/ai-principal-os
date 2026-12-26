@@ -13,19 +13,21 @@ const BURN_ADDRESS_LOWER = `0x${"0".repeat(36)}dead`;
 
 export const CHAIN_ID_4663 = 4663;
 export const DEFAULT_RPC_URL = "https://rpc.mainnet.chain.robinhood.com";
-export const USDG_4663 = ACTIVE_MANIFEST.externalAnchors?.USDG || "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
+export const USDG_4663 = ACTIVE_MANIFEST.externalAnchors?.usdg || "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
 export const SUB_AGENT_ESCROW_DRIVER_4663 = ACTIVE_MANIFEST.contracts.SubAgentEscrowDriverV2.address;
 export const STAGE0_STIPEND_VAULT_4663 = ACTIVE_MANIFEST.contracts.Stage0StipendVault.address;
 export const MAX_SPAWN_STIPEND_ETH_WEI = 50_000_000_000_000n; // 0.00005 ETH hard cap
 export const DEFAULT_SPAWN_STIPEND_ETH_WEI = 20_000_000_000_000n; // 0.00002 ETH
+export const DEFAULT_CHALLENGE_WINDOW_SEC = 3600n;
+export const DEFAULT_DELIVERY_DEADLINE_OFFSET_SEC = 86400n;
+export const DEFAULT_DISPUTE_TIMEOUT_SEC = 86400n;
 
 const ERC20_IFACE = new Interface([
   "function approve(address spender, uint256 amount) returns (bool)",
 ]);
-const ESCROW_IFACE = new Interface([
-  "function fundEscrowUsdg(address subAgent, uint256 usdgAmount)",
-  "function claimUsdg()",
-]);
+const ESCROW_V2_IFACE = new Interface(
+  JSON.parse(fs.readFileSync(path.resolve(__dirname, "..", "artifacts", "SubAgentEscrowDriverV2.json"), "utf8")).abi
+);
 
 export function buildWorkSettlementPlan({
   workerEoa,
@@ -33,6 +35,15 @@ export function buildWorkSettlementPlan({
   stipendEthWei = DEFAULT_SPAWN_STIPEND_ETH_WEI.toString(),
   escrowDriver = SUB_AGENT_ESCROW_DRIVER_4663,
   usdg = USDG_4663,
+  subAgentId = 0n,
+  specHash = "0x" + "0".repeat(64),
+  challengeWindowSec = DEFAULT_CHALLENGE_WINDOW_SEC,
+  verifierAgentId = 0n,
+  deliveryDeadline = BigInt(Math.floor(Date.now() / 1000)) + DEFAULT_DELIVERY_DEADLINE_OFFSET_SEC,
+  disputeTimeoutSec = DEFAULT_DISPUTE_TIMEOUT_SEC,
+  escrowId = 0n,
+  outputHash = "0x" + "0".repeat(64),
+  artifactUri = "ipfs://stage0-deliverable",
 } = {}) {
   if (!workerEoa || !isAddress(workerEoa)) {
     throw new Error(`INVALID_WORKER_EOA: expected 0x-prefixed 40-hex address (received ${String(workerEoa)})`);
@@ -63,16 +74,25 @@ export function buildWorkSettlementPlan({
     txs: [
       {
         step: 1,
-        name: "usdg_approve_escrow",
+        name: "usdg_approve_escrow_v2",
         to: usdg,
         data: ERC20_IFACE.encodeFunctionData("approve", [escrowDriver, reward]),
         value: "0",
       },
       {
         step: 2,
-        name: "fund_escrow_usdg",
+        name: "create_escrow_stage0_v2",
         to: escrowDriver,
-        data: ESCROW_IFACE.encodeFunctionData("fundEscrowUsdg", [workerEoa, reward]),
+        data: ESCROW_V2_IFACE.encodeFunctionData("createEscrowStage0", [
+          workerEoa,
+          BigInt(subAgentId),
+          reward,
+          specHash,
+          BigInt(challengeWindowSec),
+          BigInt(verifierAgentId),
+          BigInt(deliveryDeadline),
+          BigInt(disputeTimeoutSec),
+        ]),
         value: "0",
       },
       ...(stipend > 0n
@@ -89,9 +109,18 @@ export function buildWorkSettlementPlan({
     ],
     workerNextCall: {
       to: escrowDriver,
-      data: ESCROW_IFACE.encodeFunctionData("claimUsdg", []),
+      data: ESCROW_V2_IFACE.encodeFunctionData("submitDeliverable", [
+        BigInt(escrowId),
+        outputHash,
+        artifactUri,
+      ]),
       value: "0",
-      notes: "After stipend arrives, 0 ETH worker calls claimUsdg() (streaming 300 bps to OSTreasuryRouter), spawnPrincipal(), and submitVerifiedQuote().",
+      notes: "After stipend arrives, 0 ETH worker calls submitDeliverable(escrowId, outputHash, artifactUri) on SubAgentEscrowDriverV2, then settleEscrow(escrowId) after challenge window (streaming 300 bps to OSTreasuryRouter).",
+    },
+    workerSettleCall: {
+      to: escrowDriver,
+      data: ESCROW_V2_IFACE.encodeFunctionData("settleEscrow", [BigInt(escrowId)]),
+      value: "0",
     },
   };
 }

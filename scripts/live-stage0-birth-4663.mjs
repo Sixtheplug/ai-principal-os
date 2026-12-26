@@ -3,7 +3,7 @@ import path from "node:path";
 import { JsonRpcProvider, Wallet, Contract, Interface, keccak256, toUtf8Bytes, formatEther, formatUnits } from "ethers";
 import { ROOT_DIR } from "../src/config.mjs";
 
-const MANIFEST_PATH = path.join(ROOT_DIR, "deployments/robinhood-mainnet-4663-v3.1.0.json");
+const MANIFEST_PATH = path.join(ROOT_DIR, "deployments/robinhood-mainnet-4663-active.json");
 const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8"));
 
 const RPC_URL = process.env.ROBINHOOD_RPC_URL || manifest.rpcUrl;
