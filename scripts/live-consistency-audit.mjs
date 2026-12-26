@@ -570,12 +570,30 @@ async function main() {
     record("v311_state_anchor_identity_match", saId === idAddr.toLowerCase(), `live=${saId} expected=${idAddr.toLowerCase()}`, "critical");
     record("v311_service_directory_identity_match", sdId === idAddr.toLowerCase(), `live=${sdId} expected=${idAddr.toLowerCase()}`, "critical");
     record("v311_credit_bus_identity_match", cbId === idAddr.toLowerCase(), `live=${cbId} expected=${idAddr.toLowerCase()}`, "critical");
+    // ORDER-0031: Verify /capital/v1/sync.json revokedOrDeprecatedAddressesDoNotUse contains all 3 superseded Wave D addresses (#156)
+    const revFlat = JSON.stringify(syncJson?.revokedOrDeprecatedAddressesDoNotUse || {}).toLowerCase();
+    for (const oldWaveD of [
+      "0x95a4023055d605ff095c5ae763b08e89c8592a5f",
+      "0x3dca380c19dec315a785e0701c95e99a61acc400",
+      "0x647cd5eeaa3201f801b61e6368ce776fcc73bbce",
+    ]) {
+      record(`sync_revoked_includes:${oldWaveD.slice(0, 8)}`, revFlat.includes(oldWaveD), `present=${revFlat.includes(oldWaveD)}`, "high");
+    }
+    // ORDER-0031: Verify root /llms.txt declares 27 tools (#151, #153)
+    const rootLlms27 = (endpointTexts["/llms.txt"] || "").includes("`27` tools") || (endpointTexts["/llms.txt"] || "").includes("27 tools");
+    record("root_llms_27_tools", rootLlms27, `present=${rootLlms27}`, "high");
   } catch (err) {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
   }
 
-  // Structured pending cutover honesty check (0 pending after ORDER-0028)
-  const pendingCutovers = [];
+  // Structured pending cutover honesty check (#154 queued for ORDER-0032 oversight)
+  const pendingCutovers = [
+    {
+      id: "issue_154_state_anchor_p1_heartbeat",
+      status: "PENDING_ORDER_0032_OVERSIGHT",
+      detail: "Active v3.1.1 StateAnchor (0x01fA...A60C) awaits Principal #1 baseline anchorState() tx (totalAnchors=0, isAlive(1)=false)",
+    },
+  ];
   if (localDeploy.readOnlyAudit?.reputationRegistryX402ProofStatus?.mismatchDetected) {
     pendingCutovers.push({
       id: "reputation_registry_identity_v310",
