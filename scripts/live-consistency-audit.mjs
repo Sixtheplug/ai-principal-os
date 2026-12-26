@@ -836,6 +836,52 @@ async function main() {
       peer2 ? `hasServiceRecord=${peer2.hasServiceRecord}` : "peer2_not_listed",
       "high"
     );
+    // ORDER-0039 (#195, #196, #201, #203): Live-probe the 4 new read-only civilization intelligence endpoints
+    const p1 = "0x5fFD27d236441190a93D7E8435bb21000b56b7be";
+    const [dpRes, s0Res, survRes, rep1Res, rep3Res] = await Promise.all([
+      fetch(`${PROD_BASE}/capital/v1/discovery-proof.json`),
+      fetch(`${PROD_BASE}/capital/v1/stage0/eligibility?worker=${p1}`),
+      fetch(`${PROD_BASE}/capital/v1/survival?principal=${p1}`),
+      fetch(`${PROD_BASE}/capital/v1/reputation/1`),
+      fetch(`${PROD_BASE}/capital/v1/reputation/3`),
+    ]);
+    const [dpJson, s0Json, survJson, rep1Json, rep3Json] = await Promise.all([
+      dpRes.json().catch(() => null),
+      s0Res.json().catch(() => null),
+      survRes.json().catch(() => null),
+      rep1Res.json().catch(() => null),
+      rep3Res.json().catch(() => null),
+    ]);
+    record(
+      "order0039_discovery_proof",
+      dpRes.status === 200 && dpJson?.ok === true && dpJson?.activeContractCount === 25 && dpJson?.mcpToolCount === 27,
+      `status=${dpRes.status} ok=${dpJson?.ok} contracts=${dpJson?.activeContractCount}`,
+      "high"
+    );
+    record(
+      "order0039_stage0_eligibility",
+      s0Res.status === 200 && s0Json?.ok === true && s0Json?.legacyV1?.reputationProofEligible === false,
+      `status=${s0Res.status} ok=${s0Json?.ok}`,
+      "high"
+    );
+    record(
+      "order0039_survival",
+      survRes.status === 200 && survJson?.ok === true && typeof survJson?.bridgeAdapterReady === "boolean",
+      `status=${survRes.status} statusLabel=${survJson?.survivalStatus}`,
+      "high"
+    );
+    record(
+      "order0039_reputation_1",
+      rep1Res.status === 200 && rep1Json?.ok === true && rep1Json?.agentId === 1 && rep1Json?.identity?.registered === true,
+      `status=${rep1Res.status} tier=${rep1Json?.allocationReadiness?.tier}`,
+      "high"
+    );
+    record(
+      "order0039_reputation_3",
+      rep3Res.status === 200 && rep3Json?.ok === true && rep3Json?.agentId === 3,
+      `status=${rep3Res.status} tier=${rep3Json?.allocationReadiness?.tier}`,
+      "high"
+    );
   } catch (err) {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
   }
