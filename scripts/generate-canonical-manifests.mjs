@@ -13,7 +13,7 @@ function loadActiveDeploy(osRoot) {
 const defaultDeploy = loadActiveDeploy(DEFAULT_OS_ROOT);
 const defaultC = defaultDeploy.contracts;
 
-// Explicit deprecated v2.2.2 and revoked v3.0.0 address map -> canonical active replacement
+// Explicit deprecated v2.2.2, revoked v3.0.0, and superseded v3.1.0 address map -> canonical active replacement
 export const REVOKED_TO_V31 = {
   // v3.0.0 -> active
   "0x61ad3fd6f593f9df987fda7e110e20d952475cf8": defaultC.PrincipalEvolutionGovernor.address,
@@ -24,6 +24,8 @@ export const REVOKED_TO_V31 = {
   "0x14ec62b9386aebbcb4ec058770df49fc99aee46a": defaultC.TEEAttestationValidator.address,
   "0x225109ed78b575dfe5daf1bcc0f450391069ea84": defaultC.UniswapStockSwapDriver.address,
   "0x7e709eb68c3226cdda18d83b4853a11751f23032": defaultC.PrincipalRiskKernel.address,
+  "0xc3bcaf36a419d80173d311bd7b8eccda7beb0b6a": defaultC.ERC8004ReputationRegistry.address,
+  "0xa3e1dec7ccca2bd04c2a904d297770d8def8b93c": defaultC.PrincipalBrowserPolicyModule.address,
   // v2.2.2 -> active
   "0xdae8d306bcc2586a8735ab5577e972dc4afcbaa7": defaultC.PrincipalEvolutionGovernor.address,
   "0x8a694a6a87e017860c49739161f0ce21b0587b9f": defaultC.NotarizedRegistry.address,
@@ -33,7 +35,16 @@ export const REVOKED_TO_V31 = {
   "0xbc16d8a6670f2705c7ee3ec8fea2bc2e335aad79": defaultC.PrincipalAccountFactory.address,
   "0x8d64d7a35f042752c10ca9c9e3f65761d1e060d4": defaultC.DriverPackageStore.address,
   "0x3c75331fa78454dd72c2c2b1822b0422da67d7ca": defaultC.SubAgentEscrowDriver.address,
-  "0xa3e1dec7b93c": defaultC.PrincipalBrowserPolicyModule.address,
+  // Superseded v3.1.0 stateful core -> pure v3.1.1
+  "0xe82eca02c18d836ddd59b65f6209ff1c01caa6ad": defaultC.PrincipalRiskKernel.address,
+  "0xe9e1955c822b847424af29771982f55715a93c6b": defaultC.PrincipalAccountFactory.address,
+  "0xdff1b887181f516e4994464b3397daf7f730d989": defaultC.PrincipalEvolutionGovernor.address,
+  "0x29c2d5d592288ac73284e191a1396606ad1dd9a8": defaultC.ERC8004IdentityRegistry.address,
+  "0xede5fcbc50f5667819ec0ffba18925f1cf8c109f": defaultC.PrincipalOSBondingCurve.address,
+  "0x5923627786724b216080cd7946b1c7fec7908e4f": defaultC.PrincipalOSToken.address,
+  "0x95121415da93a36d619ee0d9b88032176d8711bb": defaultC.TEEAttestationValidator.address,
+  "0xcc0a7b146f42691eca0cabe3bcfa71aa6bc9ec4d": defaultC.SubAgentEscrowDriverV2.address,
+  "0x47c9ee793c4bce51eeb006cd0507bb2248282486": defaultC.ExternalLiquidityBridgeDriver.address,
 };
 
 // Superseded ERC8004ReputationRegistry addresses -> active constructor-wired replacement
@@ -43,6 +54,18 @@ export const SUPERSEDED_REPUTATION_TO_ACTIVE = {
   "0x1093270090fe80660ef64cf56742f1913a582ae4": defaultC.ERC8004ReputationRegistry.address,
   "0xbf110427c938752c1c20ef1268a3a151deebd1f0": defaultC.ERC8004ReputationRegistry.address,
 };
+
+// Fail fast if any key in revoked/superseded maps is truncated or invalid (#116)
+for (const [mapName, mapObj] of [
+  ["REVOKED_TO_V31", REVOKED_TO_V31],
+  ["SUPERSEDED_REPUTATION_TO_ACTIVE", SUPERSEDED_REPUTATION_TO_ACTIVE],
+]) {
+  for (const key of Object.keys(mapObj)) {
+    if (key.length !== 42 || !/^0x[0-9a-f]{40}$/.test(key)) {
+      throw new Error(`INVALID_REVOKED_MAP_KEY: ${mapName} contains non-42-char lowercase address key "${key}"`);
+    }
+  }
+}
 
 function countTestsInDir(dirPath) {
   if (!fs.existsSync(dirPath)) return 0;
@@ -87,6 +110,7 @@ export function getAllSurfacePaths(osRoot, webRoot) {
     path.join(webRoot, "public", "capital", "llms.txt"),
     path.join(webRoot, "public", "capital", "briefing.md"),
     path.join(webRoot, "public", "capital", "v1", "sync.json"),
+    path.join(webRoot, "public", "capital", "v1", "migration.json"),
     path.join(webRoot, "public", "capital", "v1", "openapi.json"),
     path.join(webRoot, "public", "openapi.json"),
     path.join(webRoot, "public", "capital", "v1", "abis.json"),

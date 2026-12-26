@@ -13,6 +13,12 @@ const REVOKED_ADDRESSES = [
   "0x7adc3340b0e60718ff5efcf94887623f63c33357", // v3.0.0 OSTreasuryRouter
   "0x32a0f6f5600b3b07ca7ba26bb82bb70b456281aa", // v3.0.0 ERC8004IdentityRegistry
   "0x61ad3fd6f593f9df987fda7e110e20d952475cf8", // v3.0.0 PrincipalEvolutionGovernor
+  "0xa3e1dec7ccca2bd04c2a904d297770d8def8b93c", // v3.0.0 PrincipalBrowserPolicyModule
+  "0x7e709eb68c3226cdda18d83b4853a11751f23032", // v3.0.0 PrincipalRiskKernel
+  "0xe82eca02c18d836ddd59b65f6209ff1c01caa6ad", // v3.1.0 PrincipalRiskKernel
+  "0x29c2d5d592288ac73284e191a1396606ad1dd9a8", // v3.1.0 ERC8004IdentityRegistry
+  "0xdff1b887181f516e4994464b3397daf7f730d989", // v3.1.0 PrincipalEvolutionGovernor
+  "0xe9e1955c822b847424af29771982f55715a93c6b", // v3.1.0 PrincipalAccountFactory
   "0x8a694a6a87e017860c49739161f0ce21b0587b9f", // v2 NotarizedRegistry
   "0x9cf19db51e568f07092e51a29fa2dac49c2c00ce", // v2 OSTreasuryRouter
   "0x611a4a1a65085265c0652a1bacdfdcc936f8339f", // v2 ERC8004IdentityRegistry
@@ -158,8 +164,11 @@ async function main() {
   for (const p of [
     "/",
     "/llms.txt",
+    "/capital/llms.txt",
     "/capital/briefing.md",
     "/capital/v1/abis.json",
+    "/capital/v1/migration.json",
+    "/openapi.json",
     "/browser/manifest.json",
     "/browser/llms.txt",
     "/.well-known/agent-card.json",
@@ -229,7 +238,11 @@ async function main() {
   for (const p of [
     "/",
     "/llms.txt",
+    "/capital/llms.txt",
     "/capital/briefing.md",
+    "/capital/v1/migration.json",
+    "/openapi.json",
+    "/.well-known/agent-card.json",
     "/.well-known/x402-compute.json",
     "/browser/manifest.json",
     "/browser/llms.txt",
@@ -529,8 +542,19 @@ async function main() {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
   }
 
-  // Structured pending cutover honesty check (empty after ORDER-0010)
-  const pendingCutovers = [];
+  // Structured pending cutover honesty check (#108/#109 pending ORDER-0024 governance approval)
+  const pendingCutovers = [
+    {
+      id: "issue_108_v311_governance_handover",
+      status: "PENDING_ORDER_0024_OVERSIGHT",
+      detail: "Awaiting governance handover & graduateToFullSovereignty() alignment across 6 core v3.1.1 contracts",
+    },
+    {
+      id: "issue_109_stage0_stipend_vault_escrow_v2",
+      status: "PENDING_ORDER_0024_OVERSIGHT",
+      detail: "Awaiting Stage0StipendVault cutover to v3.1.1 SubAgentEscrowDriverV2 (0xBC6b...e679)",
+    },
+  ];
   if (localDeploy.readOnlyAudit?.reputationRegistryX402ProofStatus?.mismatchDetected) {
     pendingCutovers.push({
       id: "reputation_registry_identity_v310",
