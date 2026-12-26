@@ -22,6 +22,9 @@ const REVOKED_ADDRESSES = [
   "0x8a694a6a87e017860c49739161f0ce21b0587b9f", // v2 NotarizedRegistry
   "0x9cf19db51e568f07092e51a29fa2dac49c2c00ce", // v2 OSTreasuryRouter
   "0x611a4a1a65085265c0652a1bacdfdcc936f8339f", // v2 ERC8004IdentityRegistry
+  "0x5a59d9ca990532277719160f0451a1e080f8bc50", // superseded Stage0StipendVault
+  "0x032276a8d8904ed1a7b6c90c87558cc362064f2c", // superseded ERC8004ValidationRegistry
+  "0x324800d65cb95c9b9684622f3ba6e7e7d009dbf8", // superseded DriverPackageStore
 ];
 
 async function rpcCall(method, params) {
@@ -537,6 +540,17 @@ async function main() {
     if (clone1Exp && clone2Exp) {
       record("v311_factory_clone_1", k1 === clone1Exp.toLowerCase(), `live=${k1} expected=${clone1Exp.toLowerCase()}`, "critical");
       record("v311_factory_clone_2", k2 === clone2Exp.toLowerCase(), `live=${k2} expected=${clone2Exp.toLowerCase()}`, "critical");
+    }
+    const vaultAddr = activeC.Stage0StipendVault?.address;
+    const expectedEscrowV2 = activeC.SubAgentEscrowDriverV2?.address?.toLowerCase();
+    const expectedGov = activeC.PrincipalEvolutionGovernor?.address?.toLowerCase();
+    if (vaultAddr && expectedEscrowV2 && expectedGov) {
+      const [vEscrowV2, vOwner] = await Promise.all([
+        readAddr(vaultAddr, "0x5c1f4862"), // escrowV2()
+        readAddr(vaultAddr, "0x8da5cb5b"), // owner()
+      ]);
+      record("v311_stage0_vault_escrow_v2_match", vEscrowV2 === expectedEscrowV2, `live=${vEscrowV2} expected=${expectedEscrowV2}`, "critical");
+      record("v311_stage0_vault_owner_match", vOwner === expectedGov, `live=${vOwner} expected=${expectedGov}`, "critical");
     }
   } catch (err) {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
