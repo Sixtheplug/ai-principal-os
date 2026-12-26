@@ -1,0 +1,25 @@
+{
+  "version": "3.1.2-sidecar",
+  "chainId": 4663,
+  "deployer": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+  "verifiedAtUtc": "2026-12-26T22:59:32.702Z",
+  "contracts": {
+    "DriverPackageStore": {
+      "address": "0xBf6ac47AAF0Eb63883911e9d7A3cc14eDca125e8",
+      "deployedBytes": 6129,
+      "usdg": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+      "osTreasury": "0x18A0a42E554877602606c981F466E72919F1B072",
+      "owner": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "pendingGovernance": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b"
+    },
+    "X402SettlementProofDriver": {
+      "address": "0x09F43b33d0C6b582ea94AD91499ae1FeeaA990e7",
+      "deployedBytes": 1994
+    },
+    "PrincipalAccountFactory": {
+      "address": "0xC81009ADC9BeB103EC653eD25Ee6d50664D5e125",
+      "deployedBytes": 3497,
+      "note": "setKernelImplementation requires PrincipalEvolutionGovernor (0xF5cF34DeE6555606d33133859Dd21508FCEE016b)"
+    }
+  }
+}
