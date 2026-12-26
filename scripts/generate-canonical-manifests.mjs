@@ -26,6 +26,7 @@ export const REVOKED_TO_V31 = {
   "0x7e709eb68c3226cdda18d83b4853a11751f23032": defaultC.PrincipalRiskKernel.address,
   "0xc3bcaf36a419d80173d311bd7b8eccda7beb0b6a": defaultC.ERC8004ReputationRegistry.address,
   "0xa3e1dec7ccca2bd04c2a904d297770d8def8b93c": defaultC.PrincipalBrowserPolicyModule.address,
+  "0xa394dac58ceefabd5fe36a52eab15aae6cb137bb": defaultC.MorphoYieldDriver.address,
   // v2.2.2 -> active
   "0xdae8d306bcc2586a8735ab5577e972dc4afcbaa7": defaultC.PrincipalEvolutionGovernor.address,
   "0x8a694a6a87e017860c49739161f0ce21b0587b9f": defaultC.NotarizedRegistry.address,
@@ -135,16 +136,68 @@ export function getAllSurfacePaths(osRoot, webRoot) {
   return candidates.filter((p) => fs.existsSync(p));
 }
 
-export function scanZeroRevoked(filePath) {
+function collectAddressesRecursive(val, out) {
+  if (typeof val === "string") {
+    const matches = val.match(/0x[0-9a-fA-F]{40}/g);
+    if (matches) {
+      for (const m of matches) out.add(m.toLowerCase());
+    }
+  } else if (Array.isArray(val)) {
+    for (const item of val) collectAddressesRecursive(item, out);
+  } else if (val && typeof val === "object") {
+    for (const v of Object.values(val)) collectAddressesRecursive(v, out);
+  }
+}
+
+export function collectHistoricalRevokedAddresses(osRoot = DEFAULT_OS_ROOT) {
+  const active = loadActiveDeploy(osRoot);
+  const activeSet = new Set(
+    Object.values(active?.contracts || {})
+      .map((m) => String(m?.address || m || "").toLowerCase())
+      .filter((a) => /^0x[0-9a-f]{40}$/.test(a))
+  );
+  const out = new Set([
+    ...Object.keys(REVOKED_TO_V31).filter((k) => k.length === 42),
+    ...Object.keys(SUPERSEDED_REPUTATION_TO_ACTIVE).filter((k) => k.length === 42),
+  ]);
+  const deployDir = path.join(osRoot, "deployments");
+  if (fs.existsSync(deployDir)) {
+    for (const f of fs.readdirSync(deployDir)) {
+      if (!f.endsWith(".json")) continue;
+      try {
+        const j = JSON.parse(fs.readFileSync(path.join(deployDir, f), "utf8"));
+        collectAddressesRecursive(j?.revokedOrDeprecatedAddressesDoNotUse, out);
+        collectAddressesRecursive(j?.supersededV300Contracts, out);
+        collectAddressesRecursive(j?.supersededV310, out);
+        collectAddressesRecursive(j?.supersededV311, out);
+        collectAddressesRecursive(j?.supersededWaveDV310, out);
+        if (f !== "robinhood-mainnet-4663-active.json" && j?.contracts && typeof j.contracts === "object") {
+          for (const m of Object.values(j.contracts)) {
+            const a = String(m?.address || m || "").toLowerCase();
+            if (/^0x[0-9a-f]{40}$/.test(a) && !activeSet.has(a)) out.add(a);
+          }
+        }
+      } catch {
+        // ignore unreadable historical file
+      }
+    }
+  }
+  for (const a of activeSet) out.delete(a);
+  out.delete("0x0000000000000000000000000000000000000000");
+  return [...out];
+}
+
+export function scanZeroRevoked(filePath, extraBanned = []) {
   if (!fs.existsSync(filePath)) return [];
   const raw = fs.readFileSync(filePath, "utf8");
   const lines = raw.split(/\r?\n/);
   const hits = [];
   let inHistorical = false;
-  const banned = [
+  const banned = [...new Set([
     ...Object.keys(REVOKED_TO_V31).filter((k) => k.length === 42),
     ...Object.keys(SUPERSEDED_REPUTATION_TO_ACTIVE).filter((k) => k.length === 42),
-  ];
+    ...extraBanned.map((k) => String(k).toLowerCase()).filter((k) => /^0x[0-9a-f]{40}$/.test(k)),
+  ])];
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -385,7 +438,8 @@ export function verifyAllSurfaces({
   browserRoot = process.env.BROWSER_ROOT || path.resolve(osRoot, "..", "ai-principal-browser"),
 } = {}) {
   const filesToScan = getAllSurfacePaths(osRoot, webRoot);
-  const addressViolations = filesToScan.flatMap(scanZeroRevoked);
+  const historicalRevoked = collectHistoricalRevokedAddresses(osRoot);
+  const addressViolations = filesToScan.flatMap((fp) => scanZeroRevoked(fp, historicalRevoked));
   const countCheck = verifyCounts(osRoot, webRoot, browserRoot);
   const ok = addressViolations.length === 0 && countCheck.countViolations.length === 0;
   return {

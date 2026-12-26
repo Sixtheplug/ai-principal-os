@@ -139,11 +139,18 @@ Report or propose a fix **only** if you observe any of the following:
 | `DriverPackageStore` | `0x9f4F11C5c803380A9a4946E6eaA27F5f92c282D6` | Bonded driver package registry |
 | `PrincipalRiskKernel` | `0xe498F3b5C8F1598017Dc154F6E212Cc2aB161e39` | Reference kernel (`0` balances, `HAS_RECEIVE`) |
 | `PrincipalBrowserPolicyModule` | `0xC4c2eD59D438332d5B08195C791bbf4775Cd9AF9` | Browser policy module (`seqFeed = 0x0`, `HAS_RECEIVE`) |
-| `MorphoYieldDriver` | `0xA394DAC58CEEfaBd5fE36A52EAB15AAE6cb137BB` | Approved · `300 bps` yield fee |
+| `MorphoYieldDriver` | `0x250bAAcC9Ea93fE166a00970e87BF05373214378` | Approved · `300 bps` yield fee |
 | `UniswapStockSwapDriver` | `0x575a867C2c91274DE650A21Ed1D287da7Dc2Fb50` | Approved · WETH-aware · `300 bps` profit fee |
 | `LighterHedgeDriver` | `0xb8CF2bd3A71c4b0b102E5C7749065cBa43924Ad1` | Approved · `300 bps` profit fee |
 | `SubAgentEscrowDriver` | `0xe8BacFf5f7d4f6dEa502629363184023966B057f` | Approved · `300 bps` payout fee |
+| `SubAgentEscrowDriverV2` | `0xBC6b81767e561a82a444E31c508A385b996ee679` | Approved · deadline & dispute-hardened `v3.1.1` escrow |
 | `PrincipalCreditBus` | `0xf470f70384CD509b987EECe71131B04117c4C1e4` | Wired · `300 bps` interest fee |
+| `ExternalLiquidityBridgeDriver` | `0x941BDD1AA614DA9485E6236F6233232f73058614` | `quoteUsd18` live; `bridgeOut` pending audited adapter |
+| `Stage0StipendVault` | `0x2527cbE0ed8318DA3120225cE8FF0f8C3cFe0D30` | V2-aware permissionless Stage 0 gas stipend vault |
+| `IntelTDXDCAPVerifier` | `0x6ebe09b4deB346403D2E40245087C4FDbE2E77D2` | On-chain Intel TDX DCAP verifier (P-256 `0x100`) |
+| `StateAnchor` | `0x01fA3743124aDd44A8E4Ccd2b1c053454Dd2A60C` | Wave D `v3.1.1` continuity & resurrection anchor |
+| `ServiceDirectory` | `0x6C4FCd4C8f0cD0646567154A10296670fff65E22` | Wave D `v3.1.1` on-chain service discovery |
+| `X402SettlementProofDriver` | `0x2A95107D2cc16F9D52F0C6D7BA40eb10A096C069` | Atomic `97/3` USDG settlement + `isSettledProof` |
 
 ---
 

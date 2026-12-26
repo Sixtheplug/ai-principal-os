@@ -28,11 +28,68 @@ const REVOKED_ADDRESSES = [
   "0x95a4023055d605ff095c5ae763b08e89c8592a5f", // superseded Wave D StateAnchor
   "0x3dca380c19dec315a785e0701c95e99a61acc400", // superseded Wave D ServiceDirectory
   "0x647cd5eeaa3201f801b61e6368ce776fcc73bbce", // superseded Wave D PrincipalCreditBus
+  "0xa394dac58ceefabd5fe36a52eab15aae6cb137bb", // revoked v3.0.0 MorphoYieldDriver (#162/#163)
   "0x1626a195", // abbreviated v2.2.2 PrincipalBrowserPolicyModule
   "0xdae8d306", // abbreviated v2.2.2 Governor
   "0xdae8…baa7", // abbreviated v2.2.2 Governor (ellipsis)
   "0xdae8...baa7", // abbreviated v2.2.2 Governor (dots)
 ];
+
+function collectAddressesRecursive(val, out) {
+  if (typeof val === "string") {
+    const matches = val.match(/0x[0-9a-fA-F]{40}/g);
+    if (matches) {
+      for (const m of matches) out.add(m.toLowerCase());
+    }
+  } else if (Array.isArray(val)) {
+    for (const item of val) collectAddressesRecursive(item, out);
+  } else if (val && typeof val === "object") {
+    for (const v of Object.values(val)) collectAddressesRecursive(v, out);
+  }
+}
+
+function buildDynamicRevokedSet(localDeploy, syncJson) {
+  const activeSet = new Set(
+    Object.values(localDeploy?.contracts || {})
+      .map((m) => String(m?.address || m || "").toLowerCase())
+      .filter((a) => /^0x[0-9a-f]{40}$/.test(a))
+  );
+  const out = new Set(REVOKED_ADDRESSES.map((a) => a.toLowerCase()));
+  // Always ingest live sync.json revokedOrDeprecatedAddressesDoNotUse (all nested categories)
+  collectAddressesRecursive(syncJson?.revokedOrDeprecatedAddressesDoNotUse, out);
+  // Ingest local active manifest historical metadata
+  collectAddressesRecursive(localDeploy?.revokedOrDeprecatedAddressesDoNotUse, out);
+  collectAddressesRecursive(localDeploy?.supersededV300Contracts, out);
+  collectAddressesRecursive(localDeploy?.supersededV310, out);
+  collectAddressesRecursive(localDeploy?.supersededV311, out);
+  collectAddressesRecursive(localDeploy?.supersededWaveDV310, out);
+  // Ingest all historical deployment manifests in deployments/
+  const deployDir = path.join(ROOT, "deployments");
+  if (fs.existsSync(deployDir)) {
+    for (const f of fs.readdirSync(deployDir)) {
+      if (!f.endsWith(".json") || f === "robinhood-mainnet-4663-active.json") continue;
+      try {
+        const j = JSON.parse(fs.readFileSync(path.join(deployDir, f), "utf8"));
+        collectAddressesRecursive(j?.revokedOrDeprecatedAddressesDoNotUse, out);
+        collectAddressesRecursive(j?.supersededV300Contracts, out);
+        collectAddressesRecursive(j?.supersededV310, out);
+        collectAddressesRecursive(j?.supersededV311, out);
+        collectAddressesRecursive(j?.supersededWaveDV310, out);
+        if (j?.contracts && typeof j.contracts === "object") {
+          for (const m of Object.values(j.contracts)) {
+            const a = String(m?.address || m || "").toLowerCase();
+            if (/^0x[0-9a-f]{40}$/.test(a) && !activeSet.has(a)) out.add(a);
+          }
+        }
+      } catch {
+        // ignore unreadable historical file
+      }
+    }
+  }
+  for (const a of activeSet) out.delete(a);
+  out.delete("0x0000000000000000000000000000000000000000");
+  return [...out];
+}
 
 async function rpcCall(method, params) {
   const res = await fetch(RPC_URL, {
@@ -244,7 +301,28 @@ async function main() {
     record("browser_llms_tool_count_parity", false, String(err.message || err), "high");
   }
 
-  // 5. Global Revoked-Address Leak Scan (critical)
+  // 5. Global Dynamic Revoked-Address Leak Scan (critical, #163)
+  const dynamicRevoked = buildDynamicRevokedSet(localDeploy, syncJson.__err ? null : syncJson);
+  const scanNonHistoricalLines = (raw) => {
+    const lines = String(raw || "").split(/\r?\n/);
+    let inHistorical = false;
+    const hits = [];
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (/^#/.test(trimmed) && /revoked|deprecated|superseded|migration|historical|v2\s*→\s*v3|v2\s*->\s*v3/i.test(trimmed)) {
+        inHistorical = true;
+      } else if (/^##\s/.test(trimmed) && !/revoked|deprecated|superseded|migration|historical/i.test(trimmed)) {
+        inHistorical = false;
+      }
+      if (inHistorical) continue;
+      const lower = line.toLowerCase();
+      for (const a of dynamicRevoked) {
+        if (lower.includes(a)) hits.push(a);
+      }
+    }
+    return [...new Set(hits)];
+  };
+
   for (const p of [
     "/",
     "/llms.txt",
@@ -257,10 +335,50 @@ async function main() {
     "/browser/manifest.json",
     "/browser/llms.txt",
   ]) {
-    const lower = (endpointTexts[p] || "").toLowerCase();
-    const leaked = REVOKED_ADDRESSES.filter((a) => lower.includes(a));
+    const text = endpointTexts[p] || "";
+    const leaked = p === "/capital/briefing.md"
+      ? scanNonHistoricalLines(text)
+      : (() => {
+          const lower = text.toLowerCase();
+          return REVOKED_ADDRESSES.filter((a) => lower.includes(a));
+        })();
     record(`no_revoked_leak:${p}`, leaked.length === 0, leaked.length ? `leaked=${leaked.join(",")}` : "clean", "critical");
   }
+
+  // 5b. Local repo AGENT_BRIEFING.md zero-revoked & 25/25 active parity (#162/#163)
+  const agentBriefingPath = path.join(ROOT, "AGENT_BRIEFING.md");
+  if (fs.existsSync(agentBriefingPath)) {
+    const abText = fs.readFileSync(agentBriefingPath, "utf8");
+    const abLeaked = scanNonHistoricalLines(abText);
+    record(
+      "repo_agent_briefing_zero_revoked",
+      abLeaked.length === 0,
+      abLeaked.length ? `leaked=${abLeaked.join(",")}` : `clean(scanned=${dynamicRevoked.length})`,
+      "critical"
+    );
+    const abLower = abText.toLowerCase();
+    const missingActive = Object.entries(localDeploy.contracts || {})
+      .filter(([, meta]) => !abLower.includes(String(meta?.address || meta).toLowerCase()))
+      .map(([k]) => k);
+    record(
+      "repo_agent_briefing_active_parity",
+      missingActive.length === 0,
+      missingActive.length ? `missing=${missingActive.join(",")}` : `${activeContractCount}/${activeContractCount}`,
+      "high"
+    );
+  }
+
+  // 5c. Live /capital/briefing.md stale v3.1.0 migration drift check (#161/#163)
+  const liveBriefing = endpointTexts["/capital/briefing.md"] || "";
+  const hasStaleMigration =
+    /v2\.2\.2\s*(?:→|->)\s*v3\.1\.0/i.test(liveBriefing) ||
+    /live\s+`?v3\.1\.0`?\s+principals/i.test(liveBriefing);
+  record(
+    "briefing_no_stale_v310_migration",
+    !hasStaleMigration,
+    hasStaleMigration ? "stale_v310_migration_found" : "clean",
+    "high"
+  );
 
   // 6. Contract Count Parity Check (medium)
   const rootLlms = endpointTexts["/llms.txt"] || "";
@@ -275,7 +393,7 @@ async function main() {
   try {
     const invList = Array.isArray(syncJson?.intentionalInvariants) ? syncJson.intentionalInvariants : [];
     const inv1415 = JSON.stringify(invList.filter((x) => x.id === "INV-14" || x.id === "INV-15")).toLowerCase();
-    const leakedInv = REVOKED_ADDRESSES.filter((a) => inv1415.includes(a));
+    const leakedInv = dynamicRevoked.filter((a) => inv1415.includes(a));
     record("sync_inv14_15_zero_revoked", leakedInv.length === 0, leakedInv.length ? `leaked=${leakedInv.join(",")}` : "clean", "critical");
   } catch (err) {
     record("sync_inv14_15_zero_revoked", false, String(err.message || err), "critical");
