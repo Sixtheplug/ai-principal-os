@@ -367,6 +367,13 @@ contract PrincipalEvolutionGovernor {
         if (osTreasury.pendingGovernance() == address(this)) {
             osTreasury.acceptGovernance();
         }
+        // Safe try/catch auto-accept for identityRegistry in future deployments (#126)
+        (bool idPendOk, bytes memory idPendData) =
+            address(identityRegistry).staticcall(abi.encodeWithSignature("pendingGovernance()"));
+        if (idPendOk && idPendData.length >= 32 && abi.decode(idPendData, (address)) == address(this)) {
+            (bool idAccOk,) = address(identityRegistry).call(abi.encodeWithSignature("acceptGovernance()"));
+            if (!idAccOk) revert IncompleteGovernanceHandover();
+        }
 
         if (
             gatekeeper.owner() != address(this) ||
