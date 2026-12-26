@@ -882,6 +882,17 @@ async function main() {
       `status=${rep3Res.status} tier=${rep3Json?.allocationReadiness?.tier}`,
       "high"
     );
+    // ORDER-0042 (#237): Assert /reputation/{1,2,3} all return registered=true and non-empty agentUri
+    const rep2Json = await fetch(`${PROD_BASE}/capital/v1/reputation/2`).then((r) => r.json()).catch(() => null);
+    for (const [id, doc] of [[1, rep1Json], [2, rep2Json], [3, rep3Json]]) {
+      const uriLen = String(doc?.identity?.agentUri || "").length;
+      record(
+        `order0042_reputation_${id}_agent_uri`,
+        doc?.identity?.registered === true && uriLen > 0,
+        `registered=${doc?.identity?.registered} agentUriLen=${uriLen}`,
+        "high"
+      );
+    }
     // ORDER-0040 (#207, #211, #217, #223, #225, #226, #227, #233, #234):
     const peer1 = (mcpPeers?.peers || []).find((p) => Number(p.agentId) === 1);
     const peer3 = (mcpPeers?.peers || []).find((p) => Number(p.agentId) === 3);

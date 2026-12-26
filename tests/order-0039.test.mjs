@@ -54,3 +54,25 @@ test("ORDER-0039: vercel.json & openapi.json expose all 4 new read-only endpoint
     assert.ok(oapi.paths[p], `Missing OpenAPI path ${p}`);
   }
 });
+
+test("ORDER-0042 (#237): decodeIdentityPrincipal decodes multi-word dynamic agentUri from word 1 offset", async (t) => {
+  const repPath = path.join(WEB_ROOT, "api", "_reputation.mjs");
+  if (!fs.existsSync(repPath)) return t.skip("standalone checkout without ../Autonomous-Principal-");
+  const { decodeIdentityPrincipal } = await import(repPath);
+  const sov = "5ffd27d236441190a93d7e8435bb21000b56b7be";
+  const uri = "https://www.autonomousprincipal.com/capital/v1/principals/think/registration.json";
+  const uriHex = Buffer.from(uri, "utf8").toString("hex");
+  const uriPad = uriHex.padEnd(Math.ceil(uriHex.length / 64) * 64, "0");
+  const encoded =
+    "0x" +
+    sov.padStart(64, "0") + // word 0: sovereignAccount
+    (128n).toString(16).padStart(64, "0") + // word 1: offset 0x80 (128 bytes)
+    (1766000000n).toString(16).padStart(64, "0") + // word 2: registeredAt
+    (1n).toString(16).padStart(64, "0") + // word 3: active = true
+    BigInt(uri.length).toString(16).padStart(64, "0") + // len
+    uriPad;
+  const decoded = decodeIdentityPrincipal(encoded);
+  assert.equal(decoded.active, true);
+  assert.equal(decoded.sovereignAccount, "0x" + sov);
+  assert.equal(decoded.agentUri, uri);
+});
