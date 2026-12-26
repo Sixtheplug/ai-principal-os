@@ -25,6 +25,13 @@ const REVOKED_ADDRESSES = [
   "0x5a59d9ca990532277719160f0451a1e080f8bc50", // superseded Stage0StipendVault
   "0x032276a8d8904ed1a7b6c90c87558cc362064f2c", // superseded ERC8004ValidationRegistry
   "0x324800d65cb95c9b9684622f3ba6e7e7d009dbf8", // superseded DriverPackageStore
+  "0x95a4023055d605ff095c5ae763b08e89c8592a5f", // superseded Wave D StateAnchor
+  "0x3dca380c19dec315a785e0701c95e99a61acc400", // superseded Wave D ServiceDirectory
+  "0x647cd5eeaa3201f801b61e6368ce776fcc73bbce", // superseded Wave D PrincipalCreditBus
+  "0x1626a195", // abbreviated v2.2.2 PrincipalBrowserPolicyModule
+  "0xdae8d306", // abbreviated v2.2.2 Governor
+  "0xdae8…baa7", // abbreviated v2.2.2 Governor (ellipsis)
+  "0xdae8...baa7", // abbreviated v2.2.2 Governor (dots)
 ];
 
 async function rpcCall(method, params) {
