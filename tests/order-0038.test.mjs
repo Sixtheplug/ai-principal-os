@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OS_ROOT = path.resolve(__dirname, "..");
-const WEB_ROOT = path.resolve(OS_ROOT, "..", "Autonomous-Principal-");
-const BROWSER_ROOT = path.resolve(OS_ROOT, "..", "ai-principal-browser");
+const WEB_ROOT = process.env.PRINCIPAL_WEB_ROOT || path.resolve(OS_ROOT, "..", "Autonomous-Principal-");
+const BROWSER_ROOT = process.env.PRINCIPAL_BROWSER_ROOT || path.resolve(OS_ROOT, "..", "ai-principal-browser");
 
 test("ORDER-0038: active.json & browser manifest include verified ExternalLiquidityBridgeDriver and PrincipalRiskKernel provenance (#191, #199)", () => {
   const active = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
@@ -28,8 +28,10 @@ test("ORDER-0038: active.json & browser manifest include verified ExternalLiquid
   }
 });
 
-test("ORDER-0038: _contracts.mjs exposes exact 25/25 byte lengths and provenance (#191, #192, #199)", async () => {
-  const { DEPLOYED_4663 } = await import(path.join(WEB_ROOT, "api", "_contracts.mjs"));
+test("ORDER-0038: _contracts.mjs exposes exact 25/25 byte lengths and provenance (#191, #192, #199)", async (t) => {
+  const contractsPath = path.join(WEB_ROOT, "api", "_contracts.mjs");
+  if (!fs.existsSync(contractsPath)) return t.skip("standalone checkout without ../Autonomous-Principal-");
+  const { DEPLOYED_4663 } = await import(contractsPath);
   const expectedBytes = {
     ERC8004ReputationRegistry: 3269,
     TEEAttestationValidator: 4697,
@@ -48,8 +50,10 @@ test("ORDER-0038: _contracts.mjs exposes exact 25/25 byte lengths and provenance
   assert.equal(DEPLOYED_4663.ExternalLiquidityBridgeDriver.blockNumber, 146427674);
 });
 
-test("ORDER-0038: capital-sync.mjs includes supersededV310, supersededV311, supersededWaveDV310 (#193)", async () => {
-  const { default: syncHandler } = await import(path.join(WEB_ROOT, "api", "capital-sync.mjs"));
+test("ORDER-0038: capital-sync.mjs includes supersededV310, supersededV311, supersededWaveDV310 (#193)", async (t) => {
+  const syncPath = path.join(WEB_ROOT, "api", "capital-sync.mjs");
+  if (!fs.existsSync(syncPath)) return t.skip("standalone checkout without ../Autonomous-Principal-");
+  const { default: syncHandler } = await import(syncPath);
   let out;
   await syncHandler({ method: "GET", query: {} }, { setHeader() {}, status() { return this; }, json(d) { out = d; return this; }, end() { return this; } });
   const rev = out.revokedOrDeprecatedAddressesDoNotUse || {};
@@ -58,8 +62,10 @@ test("ORDER-0038: capital-sync.mjs includes supersededV310, supersededV311, supe
   assert.ok(rev.supersededWaveDV310);
 });
 
-test("ORDER-0038: capital-mcp.mjs exposes V2 Stage 0 calldata actions, active-only ServiceDirectory decoding & V2 open work path (#186, #187, #189, #194)", () => {
-  const src = fs.readFileSync(path.join(WEB_ROOT, "api", "capital-mcp.mjs"), "utf8");
+test("ORDER-0038: capital-mcp.mjs exposes V2 Stage 0 calldata actions, active-only ServiceDirectory decoding & V2 open work path (#186, #187, #189, #194)", (t) => {
+  const mcpPath = path.join(WEB_ROOT, "api", "capital-mcp.mjs");
+  if (!fs.existsSync(mcpPath)) return t.skip("standalone checkout without ../Autonomous-Principal-");
+  const src = fs.readFileSync(mcpPath, "utf8");
   assert.ok(src.includes('"escrow_v2_create_stage0"'));
   assert.ok(src.includes('"escrow_v2_submit_deliverable"'));
   assert.ok(src.includes('"escrow_v2_settle"'));
@@ -69,8 +75,10 @@ test("ORDER-0038: capital-mcp.mjs exposes V2 Stage 0 calldata actions, active-on
   assert.ok(src.includes("createEscrowStage0 (0x89e14078)"));
 });
 
-test("ORDER-0038: openapi.json & browser-telemetry.mjs align with V2 Stage 0 & 97/3 split (#188, #198)", () => {
-  const openapi = fs.readFileSync(path.join(WEB_ROOT, "public", "capital", "v1", "openapi.json"), "utf8");
+test("ORDER-0038: openapi.json & browser-telemetry.mjs align with V2 Stage 0 & 97/3 split (#188, #198)", (t) => {
+  const openapiPath = path.join(WEB_ROOT, "public", "capital", "v1", "openapi.json");
+  if (!fs.existsSync(openapiPath)) return t.skip("standalone checkout without ../Autonomous-Principal-");
+  const openapi = fs.readFileSync(openapiPath, "utf8");
   assert.ok(openapi.includes("createEscrowStage0"));
   const tel = fs.readFileSync(path.join(WEB_ROOT, "api", "browser-telemetry.mjs"), "utf8");
   assert.ok(tel.includes("exact-split-97-3"));

@@ -6,10 +6,12 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OS_ROOT = path.resolve(__dirname, "..");
-const WEB_ROOT = path.resolve(OS_ROOT, "..", "Autonomous-Principal-");
+const WEB_ROOT = process.env.PRINCIPAL_WEB_ROOT || path.resolve(OS_ROOT, "..", "Autonomous-Principal-");
 
-test("ORDER-0039: input validation returns structured 400 errors on stage0/eligibility, survival & reputation (#196, #201, #203)", async () => {
-  const { validateWorkerAddress } = await import(path.join(WEB_ROOT, "api", "_stage0-eligibility.mjs"));
+test("ORDER-0039: input validation returns structured 400 errors on stage0/eligibility, survival & reputation (#196, #201, #203)", async (t) => {
+  const s0Path = path.join(WEB_ROOT, "api", "_stage0-eligibility.mjs");
+  if (!fs.existsSync(s0Path)) return t.skip("standalone checkout without ../Autonomous-Principal-");
+  const { validateWorkerAddress } = await import(s0Path);
   const { validatePrincipalAddress } = await import(path.join(WEB_ROOT, "api", "_survival.mjs"));
   const { validateAgentId } = await import(path.join(WEB_ROOT, "api", "_reputation.mjs"));
 
@@ -29,8 +31,10 @@ test("ORDER-0039: input validation returns structured 400 errors on stage0/eligi
   assert.equal(validateAgentId("3").agentId, 3);
 });
 
-test("ORDER-0039: vercel.json & openapi.json expose all 4 new read-only endpoints (#195, #196, #201, #203)", () => {
-  const vj = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, "vercel.json"), "utf8"));
+test("ORDER-0039: vercel.json & openapi.json expose all 4 new read-only endpoints (#195, #196, #201, #203)", (t) => {
+  const vjPath = path.join(WEB_ROOT, "vercel.json");
+  if (!fs.existsSync(vjPath)) return t.skip("standalone checkout without ../Autonomous-Principal-");
+  const vj = JSON.parse(fs.readFileSync(vjPath, "utf8"));
   const sources = new Set(vj.rewrites.map((r) => r.source));
   for (const s of [
     "/capital/v1/discovery-proof.json",

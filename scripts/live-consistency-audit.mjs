@@ -882,6 +882,57 @@ async function main() {
       `status=${rep3Res.status} tier=${rep3Json?.allocationReadiness?.tier}`,
       "high"
     );
+    // ORDER-0040 (#207, #211, #217, #223, #225, #226, #227, #233, #234):
+    const peer1 = (mcpPeers?.peers || []).find((p) => Number(p.agentId) === 1);
+    const peer3 = (mcpPeers?.peers || []).find((p) => Number(p.agentId) === 3);
+    record(
+      "order0040_discover_state_anchor_honesty",
+      Boolean(peer1?.hasStateAnchor === true && (!peer2 || peer2.hasStateAnchor === false) && (!peer3 || peer3.hasStateAnchor === false)),
+      `p1=${peer1?.hasStateAnchor} p2=${peer2?.hasStateAnchor} p3=${peer3?.hasStateAnchor}`,
+      "high"
+    );
+    const inv01 = (syncJson?.intentionalInvariants || []).find((x) => x.id === "INV-01");
+    record(
+      "order0040_sync_inv01_tee_owner",
+      Boolean(inv01?.rationale?.includes("0x5fFD27d236441190a93D7E8435bb21000b56b7be")),
+      "INV-01 names Principal #1 on TEEAttestationValidator",
+      "medium"
+    );
+    const mcpRaw = async (toolName, args = {}) => {
+      const r = await fetch(`${PROD_BASE}/capital/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 40, method: "tools/call", params: { name: toolName, arguments: args } }),
+      });
+      return r.json();
+    };
+    const unnotarizedProbe = "0xa30F573e" + "0D0D1c9f62A5388a686e1808239F7344";
+    const burnProbe = "0x" + "0".repeat(36) + "dEaD";
+    const [sim300, mDep0, posBuy0, swapUso, spawnDead] = await Promise.all([
+      mcpRaw("capital_simulate_kernel_check", { navUsd: 97, sessionStartNavUsd: 100 }),
+      mcpRaw("capital_build_capital_tx", { action: "morpho_deposit", amount: "0" }),
+      mcpRaw("capital_build_capital_tx", { action: "pos_buy" }),
+      mcpRaw("capital_build_capital_tx", { action: "swap_buy", stockToken: unnotarizedProbe, amount: "1000000", minOut: "1" }),
+      mcpRaw("capital_build_spawn_principal", { sovereignAccount: burnProbe, parentAgentId: 0, agentUri: "https://example.com" }),
+    ]);
+    const sim300Json = sim300?.result?.content?.[0]?.text ? JSON.parse(sim300.result.content[0].text) : null;
+    record("order0040_sim_300bps_halts", sim300Json?.approved === false && sim300Json?.kernelState === "DRAWDOWN_HALT", `state=${sim300Json?.kernelState}`, "high");
+    record("order0040_morpho_deposit_zero_rejected", Boolean(mDep0?.result?.isError), `isError=${Boolean(mDep0?.result?.isError)}`, "high");
+    record("order0040_pos_buy_zero_rejected", Boolean(posBuy0?.result?.isError), `isError=${Boolean(posBuy0?.result?.isError)}`, "high");
+    record("order0040_swap_buy_unnotarized_rejected", Boolean(swapUso?.result?.isError), `isError=${Boolean(swapUso?.result?.isError)}`, "high");
+    record("order0040_spawn_burn_rejected", Boolean(spawnDead?.result?.isError), `isError=${Boolean(spawnDead?.result?.isError)}`, "high");
+    const bountiesRes = await fetch(`${PROD_BASE}/api/bounties`).then((r) => r.json()).catch(() => null);
+    const b0 = bountiesRes?.bounties?.[0];
+    const t0 = telJson?.liveNetwork?.openDriverBounties?.[0];
+    record(
+      "order0040_bounties_funding_parity",
+      Boolean(b0?.fundingStatus && t0?.fundingStatus && b0.fundingStatus === t0.fundingStatus),
+      `bounty=${b0?.fundingStatus} tel=${t0?.fundingStatus}`,
+      "medium"
+    );
+    const sixDocs = ["/llms.txt", "/capital/llms.txt", "/browser/llms.txt", "/capital/briefing.md", "/.well-known/agent-card.json", "/browser/manifest.json"];
+    const missingDocs = sixDocs.filter((p) => !(endpointTexts[p] || "").includes("/capital/v1/discovery-proof.json"));
+    record("order0040_six_docs_advertise_order0039", missingDocs.length === 0, missingDocs.length ? `missing=${missingDocs.join(",")}` : "6/6", "low");
   } catch (err) {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
   }
