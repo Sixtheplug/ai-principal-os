@@ -5,15 +5,15 @@
   "chainId": 4663,
   "deployer": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
   "deployedAtUtc": "2026-12-27T17:28:56.634Z",
-  "supersededDcapVerifier": "0x6ebe09b4deB346403D2E40245087C4FDbE2E77D2",
+  "supersededDcapVerifier": "0x891876aae06d7a377Edc1902982FE097DF775424",
   "supersededOwner": "0xdff1b887181f516e4994464b3397DAf7F730D989",
   "contracts": {
     "IntelTDXDCAPVerifier": {
       "contract": "IntelTDXDCAPVerifier",
-      "address": "0x891876aae06d7a377Edc1902982FE097DF775424",
-      "txHash": "0xf3fc661430ffe9f9af30cc48a90efe57e594b2b5a6584dfcfb55128972410c93",
-      "blockNumber": 147802242,
-      "gasUsed": "740971",
+      "address": "0xaAAafe5479e136098cf4B9971Ff9386ED050D930",
+      "txHash": "0x496a6e50a407bf0cc9eb129ece6b0af23929ed54614967a19f64d2e4ea6dfe1d",
+      "blockNumber": 147810927,
+      "gasUsed": "741215",
       "status": 1,
       "deployedBytes": 2929,
       "constructorArgs": [
@@ -25,18 +25,20 @@
   "wiring": {
     "target": "0x589b211351AEEeb10e991a59a8247037Ad5624a5",
     "function": "setDcapVerifier(address)",
-    "arg": "0x891876aae06d7a377Edc1902982FE097DF775424",
-    "txHash": "0xf3f1b50f1e6b89ebbb12203fcbe8fb75fffee2559a40d321ab0a93decd3e582c",
-    "blockNumber": 147802275,
-    "gasUsed": "30324",
+    "arg": "0xaAAafe5479e136098cf4B9971Ff9386ED050D930",
+    "txHash": "0xb1e40eb95bd3bad91e9127777ae3ef57e1e9f38245ee9ab51f403620825b9142",
+    "blockNumber": 147810963,
+    "gasUsed": "30341",
     "status": 1
   },
   "verification": {
     "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
     "pendingOwner": "0x0000000000000000000000000000000000000000",
     "p256Verifier": "0x0000000000000000000000000000000000000100",
-    "teeDcapVerifier": "0x891876aae06d7a377Edc1902982FE097DF775424"
+    "teeDcapVerifier": "0xaAAafe5479e136098cf4B9971Ff9386ED050D930"
   },
-  "ethSpent": "0.0000154502782",
-  "remainingBalanceEth": "0.000300217894151562"
+  "ethSpent": "0.000015437292448",
+  "remainingBalanceEth": "0.000284780601703562",
+  "note": "Option 1 approved (0 gas): promoted live TEEAttestationValidator.dcapVerifier() 0xaAAafe5479e136098cf4B9971Ff9386ED050D930; moved original ORDER-0058 0x891876aae06d7a377Edc1902982FE097DF775424 to denylist (101/101).",
+  "previousOrder0058DcapVerifier": "0x6ebe09b4deB346403D2E40245087C4FDbE2E77D2"
 }

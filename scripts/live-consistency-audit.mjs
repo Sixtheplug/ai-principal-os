@@ -983,7 +983,7 @@ async function main() {
         syncJson?.v32SidecarPendingHardening?.order0052Hardened?.AgentReferralRouter === "0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb" &&
         syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status === "ALIGNED" &&
         String(syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_owner || "").toLowerCase() === "0xf5cf34dee6555606d33133859dd21508fcee016b" &&
-        String(syncJson?.stage0AttestationStatus?.dcapVerifier || "").toLowerCase() === "0x891876aae06d7a377edc1902982fe097df775424" &&
+        String(syncJson?.stage0AttestationStatus?.dcapVerifier || "").toLowerCase() === "0xaaaafe5479e136098cf4b9971ff9386ed050d930" &&
         scIssues.length === 0 &&
         uniqueLiveRevoked === 100 &&
         rev45 === 6 &&
@@ -1046,8 +1046,8 @@ async function main() {
     );
     record(
       "order0060_sync_note_100_denylist_parity",
-      noteStr.includes("100/100 denylist parity") && !noteStr.includes("99/99 denylist parity"),
-      `noteHas100=${noteStr.includes("100/100 denylist parity")} noteHas99=${noteStr.includes("99/99 denylist parity")}`,
+      noteStr.includes("101/101 denylist parity") && !noteStr.includes("99/99 denylist parity"),
+      `noteHas101=${noteStr.includes("101/101 denylist parity")} noteHas99=${noteStr.includes("99/99 denylist parity")}`,
       "medium"
     );
     const abisRes = await fetch(`${PROD_BASE}/capital/v1/abis.json`);

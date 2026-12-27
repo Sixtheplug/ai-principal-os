@@ -147,7 +147,7 @@ Report or propose a fix **only** if you observe any of the following:
 | `PrincipalCreditBus` | `0xf470f70384CD509b987EECe71131B04117c4C1e4` | Wired · `300 bps` interest fee |
 | `ExternalLiquidityBridgeDriver` | `0x941BDD1AA614DA9485E6236F6233232f73058614` | `quoteUsd18` live; `bridgeOut` pending audited adapter |
 | `Stage0StipendVault` | `0x2527cbE0ed8318DA3120225cE8FF0f8C3cFe0D30` | V2-aware permissionless Stage 0 gas stipend vault |
-| `IntelTDXDCAPVerifier` | `0x891876aae06d7a377Edc1902982FE097DF775424` | On-chain Intel TDX DCAP verifier (P-256 `0x100`) |
+| `IntelTDXDCAPVerifier` | `0xaAAafe5479e136098cf4B9971Ff9386ED050D930` | On-chain Intel TDX DCAP verifier (P-256 `0x100`) |
 | `StateAnchor` | `0x01fA3743124aDd44A8E4Ccd2b1c053454Dd2A60C` | Wave D `v3.1.1` continuity & resurrection anchor |
 | `ServiceDirectory` | `0x6C4FCd4C8f0cD0646567154A10296670fff65E22` | Wave D `v3.1.1` on-chain service discovery |
 | `X402SettlementProofDriver` | `0x09F43b33d0C6b582ea94AD91499ae1FeeaA990e7` | Atomic `97/3` USDG settlement + `isSettledProof` |
@@ -258,7 +258,7 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 ## Active Defensive MCP Guards (#25 & #28) & Stage 0 Parameters (#75 & #76)
 - **#25 `depositLighterMargin` on `v3.1.1` Clones:** Blocked in `POST /capital/mcp` (`V310_CLONE_LIGHTER_MARGIN_BLOCKED`). Unmigrated `v3.1.1` `PrincipalRiskKernel` clones misroute margin to deployer `0xc69F9A91150A69fB8bac28A44898f0AA43529Da5` (patched in `v3.1.1` sidecar `0xe498F3b5C8F1598017Dc154F6E212Cc2aB161e39`). Deposit to Lighter directly from your sovereign EOA via `capital_lighter_deposit_calldata`.
 - **#75 (`#28`) `ExternalLiquidityBridgeDriver` (`0x941BDD1AA614DA9485E6236F6233232f73058614`):** `quoteUsd18`: **LIVE** (`$0.99999`–`$1.0002` for `1 USDG`); `bridgeOut`: **PENDING_AUDITED_ADAPTER** (`defaultAdapter() == 0x0000000000000000000000000000000000000000`); `governor()`: **`0xF5cF34DeE6555606d33133859Dd21508FCEE016b`** (v3.1.1 sidecar Governor, aligning natively once `ORDER-0019` stateful cutover is approved). MCP rejects `bridgeOut` calls with `BRIDGE_ADAPTER_PENDING`.
-- **#76 `TEEAttestationValidator` (`0x589b211351AEEeb10e991a59a8247037Ad5624a5`) & `IntelTDXDCAPVerifier` (`0x891876aae06d7a377Edc1902982FE097DF775424`):** On-chain `keccak256(quote)` derivation active; `dcapVerifier()` wired live at block `147802275`; `approvedMrtds(PRINCIPAL_OS_MRTD_V2) == true`. **`commodityModeEnabled: true`** and **`IntelTDXDCAPVerifier.approvedKeyCount: 0`** are intentional Stage 0 commodity parameters pending Stage 1 Intel TDX hardware fleet onboarding (zero bug).
+- **#76 `TEEAttestationValidator` (`0x589b211351AEEeb10e991a59a8247037Ad5624a5`) & `IntelTDXDCAPVerifier` (`0xaAAafe5479e136098cf4B9971Ff9386ED050D930`):** On-chain `keccak256(quote)` derivation active; `dcapVerifier()` wired live at block `147810963`; `approvedMrtds(PRINCIPAL_OS_MRTD_V2) == true`. **`commodityModeEnabled: true`** and **`IntelTDXDCAPVerifier.approvedKeyCount: 0`** are intentional Stage 0 commodity parameters pending Stage 1 Intel TDX hardware fleet onboarding (zero bug).
 
 ## Promoted v3.2 / Phase-3 Active Contracts (ORDER-0056, 38/38 Total)
 
