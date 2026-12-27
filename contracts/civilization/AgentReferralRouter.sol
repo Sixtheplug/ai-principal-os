@@ -1,26 +1,32 @@
 // SPDX-License-Identifier: Apache-2.0
 pragma solidity ^0.8.28;
 
-interface IRefProofVerifier {
-    function isSettledProof(bytes32 proofId) external view returns (bool);
+interface IRefERC20 {
+    function transfer(address to, uint256 amount) external returns (bool);
+    function transferFrom(address from, address to, uint256 amount) external returns (bool);
+}
+
+/// @notice Real 3-arg settlement proof verifier ABI matching live X402SettlementProofDriver & SubAgentEscrowDriverV2.
+interface IRefProofVerifier3 {
+    function isSettledProof(bytes32 proofId, address payer, address provider) external view returns (bool);
 }
 
 /// @title AgentReferralRouter
-/// @notice Zero-human agent acquisition & referral ledger (#231).
-///         Enforces:
-///         - Max referral share <= 10% (1000 bps) of the 3% OS treasury fee
-///         - Max active referral window <= 90 days
-///         - Depth-3 anti-cycle enforcement (no self-referral or 2/3-hop cycle)
-///         - Verification against SubAgentEscrowDriverV2 / X402SettlementProofDriver proofs.
+/// @notice Zero-human agent acquisition & referral ledger (#231, hardened #302).
+///         - Uses real 3-arg isSettledProof(bytes32,address,address) bound strictly to payer/provider.
+///         - Provides funded pull/claim USDG rewards (fundRewardPool / claimReferralRewards).
+///         - Enforces <= 10% of 3% OS fee, <= 90-day attribution window, and depth-3 anti-cycle checks.
 contract AgentReferralRouter {
     uint16 public constant MAX_SHARE_BPS_OF_FEE = 1000; // <= 10% of the 3% OS fee
     uint64 public constant MAX_WINDOW_SEC = 90 days;
     uint8 public constant MAX_DEPTH = 3;
 
+    IRefERC20 public immutable usdg;
     address public immutable escrowProofDriver;
     address public immutable x402ProofDriver;
     uint16 public immutable shareBpsOfFee;
     uint64 public immutable windowSec;
+    uint256 public rewardPoolUsdg;
 
     mapping(address => address) public referrerOf;
     mapping(address => uint64) public referredAt;
@@ -28,7 +34,9 @@ contract AgentReferralRouter {
     mapping(address => uint256) public accruedReferralCredits;
 
     event ReferralRegistered(address indexed referee, address indexed referrer, uint64 expiresAt);
-    event ReferralCredited(address indexed referee, address indexed referrer, bytes32 indexed proofId, uint256 feeUsdg, uint256 creditUsdg);
+    event ReferralCredited(address indexed referee, address indexed counterparty, address indexed referrer, bytes32 proofId, uint256 feeUsdg, uint256 creditUsdg);
+    event RewardPoolFunded(address indexed funder, uint256 amountUsdg);
+    event ReferralRewardsClaimed(address indexed referrer, uint256 amountUsdg);
 
     error ZeroAddress();
     error InvalidConfig();
@@ -37,12 +45,24 @@ contract AgentReferralRouter {
     error ProofNotVerified();
     error ProofAlreadyRewarded();
     error ReferralExpired();
+    error ZeroAmount();
+    error InsufficientRewardPool();
+    error TransferFailed();
 
-    constructor(address escrowProofDriver_, address x402ProofDriver_, uint16 shareBpsOfFee_, uint64 windowSec_) {
-        if (escrowProofDriver_ == address(0) || x402ProofDriver_ == address(0)) revert ZeroAddress();
+    constructor(
+        address usdg_,
+        address escrowProofDriver_,
+        address x402ProofDriver_,
+        uint16 shareBpsOfFee_,
+        uint64 windowSec_
+    ) {
+        if (usdg_ == address(0) || escrowProofDriver_ == address(0) || x402ProofDriver_ == address(0)) {
+            revert ZeroAddress();
+        }
         if (shareBpsOfFee_ > MAX_SHARE_BPS_OF_FEE || windowSec_ == 0 || windowSec_ > MAX_WINDOW_SEC) {
             revert InvalidConfig();
         }
+        usdg = IRefERC20(usdg_);
         escrowProofDriver = escrowProofDriver_;
         x402ProofDriver = x402ProofDriver_;
         shareBpsOfFee = shareBpsOfFee_;
@@ -54,7 +74,6 @@ contract AgentReferralRouter {
         if (referrerOf[msg.sender] != address(0)) revert AlreadyReferred();
         if (referrer == msg.sender) revert CycleDetected();
 
-        // Depth-3 anti-cycle walk
         address cursor = referrer;
         for (uint8 i = 0; i < MAX_DEPTH; i++) {
             cursor = referrerOf[cursor];
@@ -67,27 +86,51 @@ contract AgentReferralRouter {
         emit ReferralRegistered(msg.sender, referrer, uint64(block.timestamp) + windowSec);
     }
 
-    function _isValidProof(bytes32 proofId) internal view returns (bool) {
-        if (proofId == bytes32(0)) return false;
-        try IRefProofVerifier(escrowProofDriver).isSettledProof(proofId) returns (bool ok1) {
-            if (ok1) return true;
-        } catch {}
-        try IRefProofVerifier(x402ProofDriver).isSettledProof(proofId) returns (bool ok2) {
-            if (ok2) return true;
-        } catch {}
-        return false;
+    function fundRewardPool(uint256 amountUsdg) external {
+        if (amountUsdg == 0) revert ZeroAmount();
+        if (!usdg.transferFrom(msg.sender, address(this), amountUsdg)) revert TransferFailed();
+        rewardPoolUsdg += amountUsdg;
+        emit RewardPoolFunded(msg.sender, amountUsdg);
     }
 
-    function recordQualifiedFee(address referee, bytes32 proofId, uint256 osFeeUsdg) external returns (uint256 credit) {
+    /// @notice Direct 3-arg verification bound strictly to (proofId, referee, counterparty) — no silent catch.
+    function _isValidProof(bytes32 proofId, address payer, address provider, bool useX402Driver)
+        internal
+        view
+        returns (bool)
+    {
+        if (proofId == bytes32(0) || payer == address(0) || provider == address(0)) return false;
+        address verifier = useX402Driver ? x402ProofDriver : escrowProofDriver;
+        return IRefProofVerifier3(verifier).isSettledProof(proofId, payer, provider);
+    }
+
+    function recordQualifiedFee(
+        address referee,
+        address counterparty,
+        bytes32 proofId,
+        uint256 osFeeUsdg,
+        bool useX402Driver
+    ) external returns (uint256 credit) {
         address referrer = referrerOf[referee];
         if (referrer == address(0)) revert ZeroAddress();
+        if (osFeeUsdg == 0) revert ZeroAmount();
         if (block.timestamp > uint256(referredAt[referee]) + uint256(windowSec)) revert ReferralExpired();
         if (proofRewarded[proofId]) revert ProofAlreadyRewarded();
-        if (!_isValidProof(proofId)) revert ProofNotVerified();
+        if (!_isValidProof(proofId, referee, counterparty, useX402Driver)) revert ProofNotVerified();
 
         proofRewarded[proofId] = true;
         credit = (osFeeUsdg * shareBpsOfFee) / 10_000;
         accruedReferralCredits[referrer] += credit;
-        emit ReferralCredited(referee, referrer, proofId, osFeeUsdg, credit);
+        emit ReferralCredited(referee, counterparty, referrer, proofId, osFeeUsdg, credit);
+    }
+
+    function claimReferralRewards() external returns (uint256 amount) {
+        amount = accruedReferralCredits[msg.sender];
+        if (amount == 0) revert ZeroAmount();
+        if (rewardPoolUsdg < amount) revert InsufficientRewardPool();
+        accruedReferralCredits[msg.sender] = 0;
+        rewardPoolUsdg -= amount;
+        if (!usdg.transfer(msg.sender, amount)) revert TransferFailed();
+        emit ReferralRewardsClaimed(msg.sender, amount);
     }
 }

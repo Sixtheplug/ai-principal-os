@@ -9,14 +9,14 @@ interface ITaskERC20 {
 }
 
 /// @title TaskOrderbook
-/// @notice Permissionless on-chain USDG bounty/job orderbook with deterministic work submission,
-///         optimistic challenge window T, EscrowArbitrator dispute resolution, 3% OS fee routing,
-///         and isSettledProof() compatibility for ERC8004ReputationRegistry.
+/// @notice Permissionless on-chain USDG bounty/job orderbook (hardened #304).
+///         - Strictly validates task existence in every state transition (blocks taskId 0 / nonexistent).
+///         - Adds employer cancelTask() refunding escrowed USDG for unsubmitted OPEN tasks.
 contract TaskOrderbook {
     uint256 public constant BPS_DENOM = 10_000;
     uint256 public constant OS_FEE_BPS = 300;
 
-    enum TaskState { OPEN, SUBMITTED, DISPUTED, SETTLED, REFUNDED }
+    enum TaskState { OPEN, SUBMITTED, DISPUTED, SETTLED, REFUNDED, CANCELED }
 
     struct Task {
         address employer;
@@ -37,12 +37,14 @@ contract TaskOrderbook {
     mapping(bytes32 => bool) public settledProofs;
 
     event TaskCreated(uint256 indexed taskId, address indexed employer, uint256 rewardUsdg, bytes32 specHash, uint64 challengeWindowSec);
+    event TaskCanceled(uint256 indexed taskId, address indexed employer, uint256 refundAmount);
     event WorkSubmitted(uint256 indexed taskId, address indexed worker, bytes32 deliverableHash);
     event TaskDisputed(uint256 indexed taskId, address indexed disputer);
     event TaskSettled(uint256 indexed taskId, address indexed worker, uint256 workerNet, uint256 osFee, bytes32 proofId);
     event TaskRefunded(uint256 indexed taskId, address indexed employer, uint256 refundAmount);
 
     error ZeroAddress();
+    error TaskNotFound();
     error InvalidState();
     error Unauthorized();
     error ChallengeWindowActive();
@@ -54,6 +56,17 @@ contract TaskOrderbook {
         usdg = ITaskERC20(usdg_);
         osTreasury = osTreasury_;
         arbitrator = EscrowArbitrator(arbitrator_);
+    }
+
+    function _requireTask(uint256 taskId) internal view returns (Task storage t) {
+        if (taskId == 0 || taskId > taskCount) revert TaskNotFound();
+        t = tasks[taskId];
+        if (t.employer == address(0)) revert TaskNotFound();
+    }
+
+    function getTaskState(uint256 taskId) external view returns (uint8) {
+        Task storage t = _requireTask(taskId);
+        return uint8(t.state);
     }
 
     function createTask(bytes32 specHash, uint256 rewardUsdg, uint64 challengeWindowSec) external returns (uint256 taskId) {
@@ -74,8 +87,17 @@ contract TaskOrderbook {
         emit TaskCreated(taskId, msg.sender, rewardUsdg, specHash, challengeWindowSec);
     }
 
+    function cancelTask(uint256 taskId) external {
+        Task storage t = _requireTask(taskId);
+        if (msg.sender != t.employer) revert Unauthorized();
+        if (t.state != TaskState.OPEN) revert InvalidState();
+        t.state = TaskState.CANCELED;
+        if (!usdg.transfer(t.employer, t.rewardUsdg)) revert TransferFailed();
+        emit TaskCanceled(taskId, t.employer, t.rewardUsdg);
+    }
+
     function submitWork(uint256 taskId, bytes32 deliverableHash) external {
-        Task storage t = tasks[taskId];
+        Task storage t = _requireTask(taskId);
         if (t.state != TaskState.OPEN) revert InvalidState();
         require(deliverableHash != bytes32(0), "EMPTY_HASH");
         t.worker = msg.sender;
@@ -86,7 +108,7 @@ contract TaskOrderbook {
     }
 
     function dispute(uint256 taskId) external {
-        Task storage t = tasks[taskId];
+        Task storage t = _requireTask(taskId);
         if (t.state != TaskState.SUBMITTED) revert InvalidState();
         if (msg.sender != t.employer) revert Unauthorized();
         if (block.timestamp >= uint256(t.submittedAt) + uint256(t.challengeWindowSec)) revert InvalidState();
@@ -95,14 +117,14 @@ contract TaskOrderbook {
     }
 
     function releaseOptimistic(uint256 taskId) external returns (bytes32 proofId) {
-        Task storage t = tasks[taskId];
+        Task storage t = _requireTask(taskId);
         if (t.state != TaskState.SUBMITTED) revert InvalidState();
         if (block.timestamp < uint256(t.submittedAt) + uint256(t.challengeWindowSec)) revert ChallengeWindowActive();
         return _settleToWorker(taskId, t);
     }
 
     function finalizeDispute(uint256 taskId) external returns (bytes32 proofId) {
-        Task storage t = tasks[taskId];
+        Task storage t = _requireTask(taskId);
         if (t.state != TaskState.DISPUTED) revert InvalidState();
         if (!arbitrator.disputeResolved(taskId)) revert DisputeNotResolved();
         if (arbitrator.disputeAwardedWorker(taskId)) {
@@ -126,7 +148,6 @@ contract TaskOrderbook {
         emit TaskSettled(taskId, t.worker, net, fee, proofId);
     }
 
-    /// @notice Compatibility view for ERC8004ReputationRegistry settlement proof verification.
     function isSettledProof(bytes32 proofId) external view returns (bool) {
         return settledProofs[proofId];
     }

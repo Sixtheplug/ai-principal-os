@@ -233,12 +233,13 @@ contract PrincipalRiskKernel {
         strategyModule = _strategy;
         kernelState = KernelState.ACTIVE;
         primaryLiquidityOpen = true;
+        uint256 bootstrapFloor = _initialNavUsd18 > 1000 * WAD ? 1000 * WAD : 0;
         riskParams = RiskParams({
             maxDailyDrawdownBps: 300,
             maxSingleAssetBps: 2000,
             offSessionMaxNotionalBps: 500,
             offSessionMaxSlippageBps: 25,
-            insolvencyFloorUsd18: 1000 * WAD,
+            insolvencyFloorUsd18: bootstrapFloor,
             minGasRunwayWei: 1e14,
             opExDailyBudget: 100 * WAD,
             sequencerGracePeriodSec: 3600,
@@ -253,10 +254,13 @@ contract PrincipalRiskKernel {
 
     event RiskParamsUpdated(uint16 maxDailyDrawdownBps, uint16 maxSingleAssetBps, uint256 insolvencyFloorUsd18, uint256 opExDailyBudget, uint32 maxActionsPerL2Block);
 
-    /// @notice Allows the sovereign owner to update RiskParams within safe protocol bounds.
+    /// @notice Allows the sovereign owner to update RiskParams within safe protocol bounds (#305).
     function updateRiskParams(RiskParams calldata params) external onlySovereign {
-        require(params.maxDailyDrawdownBps <= 2000, "DRAWDOWN_CAP");
-        require(params.maxSingleAssetBps <= 5000, "SINGLE_ASSET_CAP");
+        require(params.maxDailyDrawdownBps > 0 && params.maxDailyDrawdownBps <= 2000, "DRAWDOWN_CAP");
+        require(params.maxSingleAssetBps > 0 && params.maxSingleAssetBps <= 5000, "SINGLE_ASSET_CAP");
+        require(params.offSessionMaxNotionalBps <= params.maxSingleAssetBps, "OFF_SESSION_NOTIONAL_CAP");
+        require(params.offSessionMaxSlippageBps <= 500, "OFF_SESSION_SLIPPAGE_CAP");
+        require(params.oracleHeartbeatSec >= 60 && params.oracleHeartbeatSec <= 86400, "HEARTBEAT_BOUNDS");
         require(params.maxActionsPerL2Block > 0 && params.maxActionsPerL2Block <= 100, "RATE_LIMIT_BOUNDS");
         riskParams = params;
         emit RiskParamsUpdated(
