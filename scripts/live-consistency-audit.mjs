@@ -963,15 +963,28 @@ async function main() {
     const rev45 = Array.isArray(revNested.supersededOrder0045Vulnerable) ? revNested.supersededOrder0045Vulnerable.length : 0;
     const rev47 = Array.isArray(revNested.supersededOrder0047Vulnerable) ? revNested.supersededOrder0047Vulnerable.length : 0;
     const scIssues = Array.isArray(syncJson?.v32SidecarPendingHardening?.issues) ? syncJson.v32SidecarPendingHardening.issues : [];
+    const collectAddrs = (v, out = new Set()) => {
+      if (typeof v === "string") {
+        for (const m of v.match(/0x[0-9a-fA-F]{40}/g) || []) out.add(m.toLowerCase());
+      } else if (Array.isArray(v)) {
+        v.forEach((x) => collectAddrs(x, out));
+      } else if (v && typeof v === "object") {
+        Object.values(v).forEach((x) => collectAddrs(x, out));
+      }
+      return out;
+    };
+    const uniqueLiveRevoked = collectAddrs(revNested).size;
     record(
-      "order0051_sync_sidecars_honest_status_and_nested_denylist",
-      syncJson?.v32SidecarPendingHardening?.status === "PENDING_ORDER_0052_ESCROW_V2_FIX" &&
-        syncJson?.v32SidecarPendingHardening?.agentReferralRouterStatus === "PENDING_ORDER_0052_ESCROW_V2_FIX" &&
-        syncJson?.v32SidecarPendingHardening?.order === "ORDER-0049" &&
-        scIssues.includes(330) &&
+      "order0053_sync_sidecars_hardened_and_99_denylist_parity",
+      syncJson?.v32SidecarPendingHardening?.status === "HARDENED_READY" &&
+        syncJson?.v32SidecarPendingHardening?.agentReferralRouterStatus === "HARDENED_READY" &&
+        syncJson?.v32SidecarPendingHardening?.order === "ORDER-0052" &&
+        syncJson?.v32SidecarPendingHardening?.order0052Hardened?.AgentReferralRouter === "0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb" &&
+        scIssues.length === 0 &&
+        uniqueLiveRevoked === 99 &&
         rev45 === 6 &&
         rev47 === 3,
-      `status=${syncJson?.v32SidecarPendingHardening?.status} order=${syncJson?.v32SidecarPendingHardening?.order} issues=${JSON.stringify(scIssues)} rev45=${rev45} rev47=${rev47}`,
+      `status=${syncJson?.v32SidecarPendingHardening?.status} order=${syncJson?.v32SidecarPendingHardening?.order} issues=${JSON.stringify(scIssues)} uniqueLiveRevoked=${uniqueLiveRevoked} rev45=${rev45} rev47=${rev47}`,
       "high"
     );
     const abisRes = await fetch(`${PROD_BASE}/capital/v1/abis.json`);
@@ -979,13 +992,14 @@ async function main() {
     const scAbis = abisJson?.sidecarAbis || {};
     const hasAllSidecarAbis =
       abisRes.status === 200 &&
+      scAbis.AgentReferralRouter?.address === "0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb" &&
       Array.isArray(scAbis.AgentReferralRouter?.abi) &&
       Array.isArray(scAbis.EscrowArbitrator?.abi) &&
       Array.isArray(scAbis.TaskOrderbook?.abi);
     record(
-      "order0051_abis_json_exposes_sidecar_abis",
+      "order0053_abis_json_exposes_order0052_sidecar_abis",
       hasAllSidecarAbis,
-      `status=${abisRes.status} sidecarKeys=${Object.keys(scAbis).join(",")}`,
+      `status=${abisRes.status} refAddr=${scAbis.AgentReferralRouter?.address} sidecarKeys=${Object.keys(scAbis).join(",")}`,
       "medium"
     );
   } catch (err) {

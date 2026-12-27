@@ -190,6 +190,7 @@ export function collectHistoricalRevokedAddresses(osRoot = DEFAULT_OS_ROOT) {
   for (const a of activeSet) out.delete(a);
   {
     const sidecars = new Set();
+    collectAddressesRecursive(active?.v32SidecarPendingHardening?.order0052Hardened, sidecars);
     collectAddressesRecursive(active?.v32SidecarPendingHardening?.order0049Hardened, sidecars);
     collectAddressesRecursive(active?.v32SidecarPendingHardening?.order0047Clean, sidecars);
     collectAddressesRecursive(active?.v32SidecarPendingHardening?.order0045CleanUnchanged, sidecars);

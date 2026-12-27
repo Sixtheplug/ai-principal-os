@@ -793,7 +793,247 @@
     "0x69Bf5B779D129FAc2D76c981124864Cd9BFa8A41",
     "0x86fC371c7437563EE71E59B5AA3b2e46D178042B",
     "0xF9DA4Ec070370c5d6c47F0677778A398fF0C2BE7",
-    "0xfb51014e11166e082B9BF391FD5028463F6bB793"
+    "0xfb51014e11166e082B9BF391FD5028463F6bB793",
+    {
+      "address": "0x079872b89b25944d4d0ba7f0c9fa60360acfc132",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x0c81ec07680a4c78d5433c786d28d841fc5998e7",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x1093270090fe80660ef64cf56742f1913a582ae4",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x1d77f75f935daf54af6ca7d618cc79f42b547699",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x1f42862a443bf47fb54df7004b1de447be83d5b0",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x226fa33eb5c4b4c73fb41c00dd672aa3d477dcda",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x232bb7e5c14fcc28f81b3a251000015b3072992e",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x29c2d5d592288ac73284e191a1396606ad1dd9a8",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x2a95107d2cc16f9d52f0c6d7ba40eb10a096c069",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x2aa582ef8220854161c705a24d40f6e68a955648",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x4200000000000000000000000000000000000006",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x4350b2c8bd36922241b3d5bb05cd6c232d9180dd",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x478d9941835145e68e3ee4313a2e9e554e5c3651",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x47c9ee793c4bce51eeb006cd0507bb2248282486",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x5923627786724b216080cd7946b1c7fec7908e4f",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x67228b52992be545b21a4d0eec20c6bbd5c57316",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x67519c4387a45c230ad4cb7adf50764596e6a2ae",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x6af7777663abf573a04004f724f483d227a6f3ab",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x6ba4a981591447a700020bd9fb3a9575d4f790ba",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x6cd7b6443d373b862b538e78bed5adbedaaa44dc",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x7185d76b06382ec0e98ec598e5ccd953c3711df4",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x77ae526c5122162358ab3e0f683699f5b30de595",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x7b2ad15edbc775d5adf8de50536dfe161ce5dd46",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x8cca23d19d478450b09f813dc70428b696675ee6",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x93b17f15e94fd6e4b406a8bd11592a69b3facc57",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x95121415da93a36d619ee0d9b88032176d8711bb",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0x9f4f11c5c803380a9a4946e6eaa27f5f92c282d6",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xa3452cbef6097d24045cc4ccbd0027fe6b634423",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xa7957c446f818f32ed76e11948bbebf5ebb4b8c4",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xacdf042bcdadaef342c2ef0f7f7088c0a59d622e",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xad15c10d5b4ff94257b0d9f3350f8b44e5701f31",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xb784368541d014929c5d4e4d6d129cae624ab884",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xb7c625945b390226b61d3870ae4c0beb94802015",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xbf110427c938752c1c20ef1268a3a151deebd1f0",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xc7e70ea995500e46a0a6c5b06046c6dbafb8a321",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xcc0a7b146f42691eca0cabe3bcfa71aa6bc9ec4d",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xcfad7e87bc53def198e0336a2be35f47b92e81ec",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xd00442cb25760f23f832c495412a0e58c204f94c",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xd3a5f788dba3ee6a43e52d4bc5387fb27c39acbc",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xd93590d616ad31cf949fc50d89df566679f6afd4",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xdff1b887181f516e4994464b3397daf7f730d989",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xe82eca02c18d836ddd59b65f6209ff1c01caa6ad",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xe9e1955c822b847424af29771982f55715a93c6b",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xea6c9e03623e19997a2ae35029d1d050a5170dab",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xede5fcbc50f5667819ec0ffba18925f1cf8c109f",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xf7e12227e8e1021001442fc01944051695c48c74",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    },
+    {
+      "address": "0xd27912DbB37c2f5F8BB7C644F9d9fc6A86fBc0D2",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0053"
+    }
   ],
   "supersededV311": {
     "ERC8004ReputationRegistry_0x77ae": {
@@ -845,23 +1085,12 @@
     }
   },
   "v32SidecarPendingHardening": {
-    "status": "PENDING_ORDER_0052_ESCROW_V2_FIX",
-    "order": "ORDER-0049",
-    "issues": [
-      330
-    ],
+    "status": "HARDENED_READY",
+    "order": "ORDER-0052",
+    "issues": [],
     "activeInV312Count": false,
-    "note": "EscrowArbitrator and TaskOrderbook (ORDER-0049) are hardened and live (owner=0x0, mutually bound). AgentReferralRouter (0xd279...c0D2) awaits ORDER-0052 fix for SubAgentEscrowDriverV2 EscrowStatus.SETTLED=4 (#330).",
+    "note": "All ORDER-0045/0047/0049/0052 sidecar hardening complete (zero open security issues). AgentReferralRouter (0x45Ac...4Abb) enforces ESCROW_STATUS_SETTLED=4 and computeCeilFee(). Active production set stays 25 contracts.",
     "order0049Hardened": {
-      "AgentReferralRouter": {
-        "contract": "AgentReferralRouter",
-        "address": "0xd27912DbB37c2f5F8BB7C644F9d9fc6A86fBc0D2",
-        "txHash": "0xbd4d290579b3f3141efa9c619540ab3d6f74ff6554c131d8476e94daded8f770",
-        "blockNumber": 147610318,
-        "gasUsed": "806557",
-        "status": 1,
-        "deployedBytes": 3462
-      },
       "EscrowArbitrator": {
         "contract": "EscrowArbitrator",
         "address": "0xCb2934AcE0ABd4e32C1ABeA39B06aC8D09aF839d",
@@ -975,7 +1204,25 @@
         "deployedBytes": 2686
       }
     },
-    "agentReferralRouterStatus": "PENDING_ORDER_0052_ESCROW_V2_FIX"
+    "agentReferralRouterStatus": "HARDENED_READY",
+    "order0052Hardened": {
+      "AgentReferralRouter": {
+        "contract": "AgentReferralRouter",
+        "address": "0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb",
+        "txHash": "0x7d2e054d935cffad0c68b942b045e15805fb1afa66ceadbb974de8cc68ed06a6",
+        "blockNumber": 147642256,
+        "gasUsed": "825260",
+        "status": 1,
+        "deployedBytes": 3533,
+        "constructorArgs": [
+          "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+          "0xBC6b81767e561a82a444E31c508A385b996ee679",
+          "0x09F43b33d0C6b582ea94AD91499ae1FeeaA990e7",
+          1000,
+          7776000
+        ]
+      }
+    }
   },
   "supersededOrder0045Vulnerable": {
     "PolicyModuleFactory": "0xA1259Cf8e2160A84712C3568bC88F12a22893D48",
@@ -989,5 +1236,8 @@
     "EscrowArbitrator": "0x86fC371c7437563EE71E59B5AA3b2e46D178042B",
     "TaskOrderbook": "0xF9DA4Ec070370c5d6c47F0677778A398fF0C2BE7",
     "AgentReferralRouter": "0xfb51014e11166e082B9BF391FD5028463F6bB793"
+  },
+  "supersededOrder0049Vulnerable": {
+    "AgentReferralRouter": "0xd27912DbB37c2f5F8BB7C644F9d9fc6A86fBc0D2"
   }
 }
