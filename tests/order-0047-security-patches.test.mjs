@@ -110,10 +110,10 @@ test("ORDER-0047 (#302-#307): all 6 patched contracts pass real-ABI security reg
 
   await env.call(ref, "registerReferral", [ADDR_P3.toString()], PK_P1, ADDR_P1);
   // Forged proof must revert
-  r = await env.call(ref, "recordQualifiedFee", [ADDR_P1.toString(), ADDR_P2.toString(), keccak256(toUtf8Bytes("fake")), 3_000_000n, true]);
+  r = await env.call(ref, "recordQualifiedFee", [ADDR_P1.toString(), ADDR_P2.toString(), keccak256(toUtf8Bytes("fake")), true]);
   assert.ok(r.execResult.exceptionError, "forged proof must revert");
-  // Real proof succeeds & credits P3; claimReferralRewards pays real USDG
-  r = await env.call(ref, "recordQualifiedFee", [ADDR_P1.toString(), ADDR_P2.toString(), proofId, 3_000_000n, true]);
+  // Real proof succeeds & credits P3 strictly from on-chain feeUsdg6 (3_000_000 -> 10% = 300_000); claimReferralRewards pays real USDG
+  r = await env.call(ref, "recordQualifiedFee", [ADDR_P1.toString(), ADDR_P2.toString(), proofId, true]);
   assert.equal(r.execResult.exceptionError, undefined, "real 3-arg proof must succeed");
   await env.call(usdg, "approve", [ref.address, 1_000_000n]);
   await env.call(ref, "fundRewardPool", [1_000_000n]);

@@ -47,6 +47,7 @@ contract EscrowArbitrator {
 
     error ZeroAddress();
     error Unauthorized();
+    error OrderbookAlreadyBound();
     error InsufficientStake();
     error StakeLockedByActiveVote();
     error TaskNotDisputed();
@@ -77,10 +78,13 @@ contract EscrowArbitrator {
         owner = msg.sender;
     }
 
+    /// @notice Strict one-time bind (#321): permanently locks taskOrderbook and renounces owner.
     function setTaskOrderbook(address orderbook_) external {
+        if (taskOrderbook != address(0)) revert OrderbookAlreadyBound();
         if (msg.sender != owner) revert Unauthorized();
         if (orderbook_ == address(0)) revert ZeroAddress();
         taskOrderbook = orderbook_;
+        owner = address(0);
         emit TaskOrderbookBound(orderbook_);
     }
 

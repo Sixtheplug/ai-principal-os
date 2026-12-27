@@ -6,20 +6,57 @@ interface IRefERC20 {
     function transferFrom(address from, address to, uint256 amount) external returns (bool);
 }
 
-/// @notice Real 3-arg settlement proof verifier ABI matching live X402SettlementProofDriver & SubAgentEscrowDriverV2.
-interface IRefProofVerifier3 {
+/// @notice Real on-chain X402SettlementProofDriver ABI (0x09F4...90e7) — derives fee strictly on-chain (#320).
+interface IRefX402Driver {
     function isSettledProof(bytes32 proofId, address payer, address provider) external view returns (bool);
+    function settlements(bytes32 proofId)
+        external
+        view
+        returns (
+            address payer,
+            address provider,
+            uint256 grossAmountUsdg6,
+            uint256 feeUsdg6,
+            uint64 settledAt
+        );
+}
+
+/// @notice Real on-chain SubAgentEscrowDriverV2 ABI (0xBC6b...e679) — derives fee strictly on-chain (#320).
+interface IRefEscrowV2Driver {
+    function isSettledProof(bytes32 proofId, address reviewer, address target) external view returns (bool);
+    function escrows(uint256 escrowId)
+        external
+        view
+        returns (
+            address payer,
+            address subAgent,
+            address verifier,
+            uint256 subAgentId,
+            uint256 verifierAgentId,
+            uint256 amountUsdg6,
+            uint256 disputeBondUsdg6,
+            bytes32 specHash,
+            bytes32 outputHash,
+            bytes32 reasonHash,
+            uint64 challengeWindowSec,
+            uint64 submittedAt,
+            uint64 deliveryDeadline,
+            uint64 disputedAt,
+            uint64 disputeTimeoutSec,
+            uint8 status
+        );
 }
 
 /// @title AgentReferralRouter
-/// @notice Zero-human agent acquisition & referral ledger (#231, hardened #302).
-///         - Uses real 3-arg isSettledProof(bytes32,address,address) bound strictly to payer/provider.
-///         - Provides funded pull/claim USDG rewards (fundRewardPool / claimReferralRewards).
-///         - Enforces <= 10% of 3% OS fee, <= 90-day attribution window, and depth-3 anti-cycle checks.
+/// @notice Zero-human agent acquisition & referral ledger (#231, #302, hardened #320).
+///         NEVER accepts caller-supplied osFeeUsdg — derives verified fee strictly from on-chain
+///         X402SettlementProofDriver.settlements(proofId).feeUsdg6 or SubAgentEscrowDriverV2.escrows(id).
 contract AgentReferralRouter {
     uint16 public constant MAX_SHARE_BPS_OF_FEE = 1000; // <= 10% of the 3% OS fee
     uint64 public constant MAX_WINDOW_SEC = 90 days;
     uint8 public constant MAX_DEPTH = 3;
+    uint256 private constant ESCROW_FEE_BPS = 300;
+    uint8 private constant ESCROW_STATUS_SETTLED = 3;
 
     IRefERC20 public immutable usdg;
     address public immutable escrowProofDriver;
@@ -34,7 +71,7 @@ contract AgentReferralRouter {
     mapping(address => uint256) public accruedReferralCredits;
 
     event ReferralRegistered(address indexed referee, address indexed referrer, uint64 expiresAt);
-    event ReferralCredited(address indexed referee, address indexed counterparty, address indexed referrer, bytes32 proofId, uint256 feeUsdg, uint256 creditUsdg);
+    event ReferralCredited(address indexed referee, address indexed counterparty, address indexed referrer, bytes32 proofId, uint256 verifiedFeeUsdg, uint256 creditUsdg);
     event RewardPoolFunded(address indexed funder, uint256 amountUsdg);
     event ReferralRewardsClaimed(address indexed referrer, uint256 amountUsdg);
 
@@ -93,35 +130,69 @@ contract AgentReferralRouter {
         emit RewardPoolFunded(msg.sender, amountUsdg);
     }
 
-    /// @notice Direct 3-arg verification bound strictly to (proofId, referee, counterparty) — no silent catch.
-    function _isValidProof(bytes32 proofId, address payer, address provider, bool useX402Driver)
+    function _deriveVerifiedFee(bytes32 proofId, address payer, address provider, bool useX402Driver)
         internal
         view
-        returns (bool)
+        returns (uint256 verifiedFee)
     {
-        if (proofId == bytes32(0) || payer == address(0) || provider == address(0)) return false;
-        address verifier = useX402Driver ? x402ProofDriver : escrowProofDriver;
-        return IRefProofVerifier3(verifier).isSettledProof(proofId, payer, provider);
+        if (proofId == bytes32(0) || payer == address(0) || provider == address(0)) revert ProofNotVerified();
+        if (useX402Driver) {
+            IRefX402Driver drv = IRefX402Driver(x402ProofDriver);
+            if (!drv.isSettledProof(proofId, payer, provider)) revert ProofNotVerified();
+            (address sPayer, address sProvider, uint256 gross, uint256 fee, uint64 settledAt) = drv.settlements(proofId);
+            if (settledAt == 0 || sPayer != payer || sProvider != provider || gross == 0 || fee == 0) {
+                revert ProofNotVerified();
+            }
+            return fee;
+        } else {
+            IRefEscrowV2Driver drv = IRefEscrowV2Driver(escrowProofDriver);
+            if (!drv.isSettledProof(proofId, payer, provider)) revert ProofNotVerified();
+            uint256 escrowId = uint256(proofId);
+            (
+                address ePayer,
+                address eSubAgent,
+                ,
+                ,
+                ,
+                uint256 amountUsdg6,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                uint8 status
+            ) = drv.escrows(escrowId);
+            if (status != ESCROW_STATUS_SETTLED || ePayer != payer || eSubAgent != provider || amountUsdg6 == 0) {
+                revert ProofNotVerified();
+            }
+            verifiedFee = (amountUsdg6 * ESCROW_FEE_BPS) / 10_000;
+            if (verifiedFee == 0) revert ProofNotVerified();
+        }
     }
 
+    /// @notice Derives osFeeUsdg strictly on-chain — zero caller-supplied fee argument (#320).
     function recordQualifiedFee(
         address referee,
         address counterparty,
         bytes32 proofId,
-        uint256 osFeeUsdg,
         bool useX402Driver
     ) external returns (uint256 credit) {
         address referrer = referrerOf[referee];
         if (referrer == address(0)) revert ZeroAddress();
-        if (osFeeUsdg == 0) revert ZeroAmount();
         if (block.timestamp > uint256(referredAt[referee]) + uint256(windowSec)) revert ReferralExpired();
         if (proofRewarded[proofId]) revert ProofAlreadyRewarded();
-        if (!_isValidProof(proofId, referee, counterparty, useX402Driver)) revert ProofNotVerified();
+
+        uint256 verifiedFeeUsdg = _deriveVerifiedFee(proofId, referee, counterparty, useX402Driver);
 
         proofRewarded[proofId] = true;
-        credit = (osFeeUsdg * shareBpsOfFee) / 10_000;
+        credit = (verifiedFeeUsdg * shareBpsOfFee) / 10_000;
+        if (credit == 0) revert ZeroAmount();
         accruedReferralCredits[referrer] += credit;
-        emit ReferralCredited(referee, counterparty, referrer, proofId, osFeeUsdg, credit);
+        emit ReferralCredited(referee, counterparty, referrer, proofId, verifiedFeeUsdg, credit);
     }
 
     function claimReferralRewards() external returns (uint256 amount) {

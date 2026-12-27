@@ -296,7 +296,7 @@ test("ORDER-0045 Track C: SwarmFactory, RevenueSplitter, AgoraFeed, TaskOrderboo
   assert.equal(r.execResult.exceptionError, undefined);
   r = await env.call(ref, "registerReferral", [ADDR_P2.toString()], PK_P1, ADDR_P1);
   assert.ok(r.execResult.exceptionError, "2-hop cycle must revert");
-  r = await env.call(ref, "recordQualifiedFee", [ADDR_P2.toString(), ADDR_P3.toString(), x402ProofId, 1_500_000n, true]);
+  r = await env.call(ref, "recordQualifiedFee", [ADDR_P2.toString(), ADDR_P3.toString(), x402ProofId, true]);
   assert.equal(r.execResult.exceptionError, undefined);
   const [credit] = await env.view(ref, "accruedReferralCredits", [ADDR_P1.toString()]);
   assert.equal(credit, 150_000n);
