@@ -1,0 +1,52 @@
+{
+  "order": "ORDER-0049",
+  "chainId": 4663,
+  "rpcUrl": "https://rpc.mainnet.chain.robinhood.com",
+  "deployer": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+  "deployedAt": "2026-12-27T10:08:48.433Z",
+  "contracts": {
+    "AgentReferralRouter": {
+      "contract": "AgentReferralRouter",
+      "address": "0xd27912DbB37c2f5F8BB7C644F9d9fc6A86fBc0D2",
+      "txHash": "0xbd4d290579b3f3141efa9c619540ab3d6f74ff6554c131d8476e94daded8f770",
+      "blockNumber": 147610318,
+      "gasUsed": "806557",
+      "status": 1,
+      "deployedBytes": 3462
+    },
+    "EscrowArbitrator": {
+      "contract": "EscrowArbitrator",
+      "address": "0xCb2934AcE0ABd4e32C1ABeA39B06aC8D09aF839d",
+      "txHash": "0x8db13b183415a630b2b943a3ca37b66cb86b610c45582ac2ffdd56da347debbc",
+      "blockNumber": 147610352,
+      "gasUsed": "922439",
+      "status": 1,
+      "deployedBytes": 3891
+    },
+    "TaskOrderbook": {
+      "contract": "TaskOrderbook",
+      "address": "0x6Fb1e6E54aB7742022eC0E412746a412ABC485e9",
+      "txHash": "0x85fa9616c431fd004ac392fea89277d03bc4791a91c50c74a3526a117741b5e6",
+      "blockNumber": 147610388,
+      "gasUsed": "859229",
+      "status": 1,
+      "deployedBytes": 3714
+    }
+  },
+  "wiring": {
+    "EscrowArbitrator_setTaskOrderbook": {
+      "txHash": "0xbb3e56419ed612279564cc860822df82fb4cdab0a300088cc0757636cdca299c",
+      "blockNumber": 147610420,
+      "gasUsed": "45235",
+      "status": 1
+    }
+  },
+  "verification": {
+    "arbOwner": "0x0000000000000000000000000000000000000000",
+    "arbBoundOb": "0x6Fb1e6E54aB7742022eC0E412746a412ABC485e9",
+    "obBoundArb": "0xCb2934AcE0ABd4e32C1ABeA39B06aC8D09aF839d"
+  },
+  "ethBefore": "0.0003849390",
+  "ethAfter": "0.0003321734",
+  "ethSpent": "0.0000527656"
+}
