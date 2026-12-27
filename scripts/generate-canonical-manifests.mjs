@@ -378,6 +378,72 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
     if (osTestCount > 0 && !txt.includes(osBadge)) {
       countViolations.push({ file: agentCardPath, field: "osTestSuite", expected: osBadge });
     }
+    try {
+      const card = JSON.parse(txt);
+      if (Array.isArray(card.mcpTools) && Array.isArray(card.skills)) {
+        const skillIds = new Set(card.skills.map((s) => s?.id));
+        const missing = card.mcpTools.filter((t) => !skillIds.has(t));
+        if (missing.length > 0 || card.skills.length !== card.mcpTools.length) {
+          countViolations.push({
+            file: agentCardPath,
+            field: "skillsParity",
+            expected: `${card.mcpTools.length}/${card.mcpTools.length} (missing: ${missing.join(",")})`,
+          });
+        }
+      }
+    } catch {
+      // handled elsewhere
+    }
+  }
+
+  const rootLlmsCheckPath = path.join(webRoot, "public", "llms.txt");
+  if (fs.existsSync(rootLlmsCheckPath)) {
+    const txt = fs.readFileSync(rootLlmsCheckPath, "utf8");
+    if (txt.includes("/capital/v1/sync.json") && !txt.includes("/capital/v1/sync.json` — Live canonical contract map")) {
+      countViolations.push({
+        file: rootLlmsCheckPath,
+        field: "llmsSyncLineDescription",
+        expected: "sync.json description intact on its own line",
+      });
+    }
+    if (txt.includes("Compiled ABIs for all 38 live contracts — Live canonical contract map")) {
+      countViolations.push({
+        file: rootLlmsCheckPath,
+        field: "llmsAbisLineUnspliced",
+        expected: "abis.json line must not splice sync.json description",
+      });
+    }
+  }
+
+  const capitalV1Path = path.join(webRoot, "api", "capital-v1.mjs");
+  if (fs.existsSync(capitalV1Path)) {
+    const txt = fs.readFileSync(capitalV1Path, "utf8");
+    if (txt.includes('name: "openapi"') && txt.includes('version: "3.1.0"')) {
+      countViolations.push({
+        file: capitalV1Path,
+        field: "registrationOpenApiVersion",
+        expected: 'version: "3.1.1"',
+      });
+    }
+  }
+
+  const order58Path = path.join(osRoot, "deployments", "robinhood-mainnet-4663-order-0058.json");
+  if (fs.existsSync(order58Path)) {
+    try {
+      const o58 = JSON.parse(fs.readFileSync(order58Path, "utf8"));
+      if (
+        String(o58.supersededDcapVerifier || "").toLowerCase() === "0x891876aae06d7a377edc1902982fe097df775424" &&
+        String(o58.supersededOwner || "").toLowerCase() !== "0xf5cf34dee6555606d33133859dd21508fcee016b"
+      ) {
+        countViolations.push({
+          file: order58Path,
+          field: "supersededOwner",
+          expected: "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+        });
+      }
+    } catch {
+      // ignore
+    }
   }
 
   return {

@@ -4,9 +4,11 @@
   "oversightIssue": "#368",
   "chainId": 4663,
   "deployer": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
-  "deployedAtUtc": "2026-12-27T17:28:56.634Z",
+  "deployedAtUtc": "2026-12-27T17:49:36.471Z",
+  "originalOrder0058DeployedAtUtc": "2026-12-27T17:28:56.634Z",
   "supersededDcapVerifier": "0x891876aae06d7a377Edc1902982FE097DF775424",
-  "supersededOwner": "0xdff1b887181f516e4994464b3397DAf7F730D989",
+  "supersededOwner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+  "previousOrder0058DcapVerifierOwner": "0xdff1b887181f516e4994464b3397DAf7F730D989",
   "contracts": {
     "IntelTDXDCAPVerifier": {
       "contract": "IntelTDXDCAPVerifier",

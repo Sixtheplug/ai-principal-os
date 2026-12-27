@@ -99,3 +99,32 @@ test("ORDER-0061: unconditional historical scripts refuse no-flag execution with
     assert.match(`${res.stdout}\n${res.stderr}`, /HISTORICAL_ORDER_ALREADY_EXECUTED/, `${script} (no flags)`);
   }
 });
+
+test("ORDER-0062 (#382): stage0-stipend-keeper blocks --broadcast in NODE_TEST_CONTEXT and generic CI", () => {
+  for (const extraEnv of [{ NODE_TEST_CONTEXT: "child-v8" }, { CI: "true" }, { CI: "true", GITHUB_WORKFLOW: "Other Workflow" }]) {
+    const res = spawnSync("node", ["scripts/stage0-stipend-keeper.mjs", "--broadcast"], {
+      cwd: ROOT,
+      env: cleanEnv(extraEnv),
+      encoding: "utf8",
+      timeout: 15_000,
+    });
+    assert.notEqual(res.status, 0, `stage0-stipend-keeper must block under ${JSON.stringify(extraEnv)}`);
+    assert.match(`${res.stdout}\n${res.stderr}`, /TEST_CONTEXT_BROADCAST_BLOCKED/);
+  }
+});
+
+test("ORDER-0062 (#382): global static scan proves every broadcasting/deploying script in scripts/*.mjs imports and calls _broadcast-guard.mjs", async () => {
+  const fs = await import("node:fs");
+  const scriptsDir = path.join(ROOT, "scripts");
+  const rx = /(--execute|--broadcast|sendTransaction|new Wallet\(|ContractFactory)/;
+  const unguarded = [];
+  for (const name of fs.readdirSync(scriptsDir).sort()) {
+    if (!name.endsWith(".mjs") || name === "_broadcast-guard.mjs") continue;
+    const src = fs.readFileSync(path.join(scriptsDir, name), "utf8");
+    if (!rx.test(src)) continue;
+    if (!src.includes("./_broadcast-guard.mjs") || !src.includes("enforceBroadcastGuard(")) {
+      unguarded.push(name);
+    }
+  }
+  assert.deepEqual(unguarded, [], `Unguarded scripts found: ${unguarded.join(", ")}`);
+});

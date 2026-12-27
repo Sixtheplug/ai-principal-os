@@ -3,6 +3,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { JsonRpcProvider, Wallet, Contract, Interface, formatEther, formatUnits } from "ethers";
 import { ROOT_DIR } from "../src/config.mjs";
+import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
+enforceBroadcastGuard(import.meta.url, {
+  historical: false,
+  allowScheduledCiWorkflow: "Stage 0 Stipend Keeper",
+});
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ACTIVE_MANIFEST = JSON.parse(

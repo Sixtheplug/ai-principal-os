@@ -1072,6 +1072,37 @@ async function main() {
       `status=${rootLlmsOapiRes.status} has311=${rootLlmsOapiTxt.includes("OpenAPI 3.1.1 specification")} has310=${rootLlmsOapiTxt.includes("OpenAPI 3.1.0 specification")}`,
       "medium"
     );
+    record(
+      "order0062_root_llms_sync_abis_unspliced",
+      rootLlmsOapiRes.status === 200 &&
+        rootLlmsOapiTxt.includes("/capital/v1/sync.json` — Live canonical contract map") &&
+        !rootLlmsOapiTxt.includes("Compiled ABIs for all 38 live contracts — Live canonical contract map"),
+      `syncDesc=${rootLlmsOapiTxt.includes("/capital/v1/sync.json` — Live canonical contract map")} spliced=${rootLlmsOapiTxt.includes("Compiled ABIs for all 38 live contracts — Live canonical contract map")}`,
+      "medium"
+    );
+    const [reg1, reg2, reg3] = await Promise.all([
+      fetch(`${PROD_BASE}/capital/v1/principals/1/registration.json`).then((r) => r.json()),
+      fetch(`${PROD_BASE}/capital/v1/principals/2/registration.json`).then((r) => r.json()),
+      fetch(`${PROD_BASE}/capital/v1/principals/3/registration.json`).then((r) => r.json()),
+    ]);
+    const regVersions = [reg1, reg2, reg3].map((r) => r?.services?.find((s) => s?.name === "openapi")?.version);
+    record(
+      "order0062_principals_registration_openapi_311",
+      regVersions.every((v) => v === "3.1.1"),
+      `versions=${JSON.stringify(regVersions)}`,
+      "medium"
+    );
+    const acSkillIds = new Set((acJ?.skills || []).map((s) => s?.id));
+    const missingSkills = (acJ?.mcpTools || []).filter((t) => !acSkillIds.has(t));
+    record(
+      "order0062_agent_card_skills_28_of_28",
+      acJ?.mcpToolCount === 28 &&
+        Array.isArray(acJ?.skills) &&
+        acJ.skills.length === 28 &&
+        missingSkills.length === 0,
+      `mcpToolCount=${acJ?.mcpToolCount} skills=${acJ?.skills?.length} missing=${missingSkills.join(",")}`,
+      "medium"
+    );
     const abisRes = await fetch(`${PROD_BASE}/capital/v1/abis.json`);
     const abisJson = abisRes.ok ? await abisRes.json() : null;
     const scAbis = abisJson?.sidecarAbis || {};
