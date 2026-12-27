@@ -836,35 +836,73 @@
     }
   },
   "v32SidecarPendingHardening": {
-    "status": "PENDING_ORDER_0047_HARDENING",
+    "status": "PENDING_ORDER_0049_HARDENING",
     "issues": [
-      302,
-      303,
-      304,
-      305,
-      306,
-      307
+      320,
+      321
     ],
-    "note": "Deployed live in ORDER-0045 (receipt deployments/robinhood-mainnet-4663-order-0045.json). NOT counted in the 25 active v3.1.2 production contracts until patched under ORDER-0047.",
-    "trackB": {
+    "note": "4 clean ORDER-0047 contracts (PolicyModuleFactory, PrincipalRiskKernelV321, TaskOrderbook, StrategySealRegistry) + clean unchanged ORDER-0045 contracts. AgentReferralRouter (#320) and EscrowArbitrator (#321) remain pending ORDER-0049 hardening. Active production set stays 25 contracts until ORDER-0049 completes.",
+    "order0047Clean": {
       "PolicyModuleFactory": {
         "contract": "PolicyModuleFactory",
-        "address": "0xA1259Cf8e2160A84712C3568bC88F12a22893D48",
-        "txHash": "0x890f9c357cf49922ca52857e8c3f79ff46333a625736c40845605ad452715bc6",
-        "blockNumber": 147363373,
-        "gasUsed": "908762",
+        "address": "0xAd057cCA4dD599F35FC776bbA99464ef9b53e560",
+        "txHash": "0xb0030f452dd3be7b231ba2bb980a517137d6e3e4e0c7ac4d38e6825db30ecb1a",
+        "blockNumber": 147585406,
+        "gasUsed": "929371",
         "status": 1,
-        "deployedBytes": 3927
+        "deployedBytes": 4033
       },
-      "PrincipalRiskKernelV32": {
+      "PrincipalRiskKernelV321": {
         "contract": "PrincipalRiskKernel",
-        "address": "0x30b65AFB8C97f5C9D769FBE439AdB9B555AD7878",
-        "txHash": "0xa99418d4343bee420271d6b7b8b73f8a58507b85495b2382ef9cf7aa280fc82c",
-        "blockNumber": 147363411,
-        "gasUsed": "2948804",
+        "address": "0x7128419b66fbB94C4cEA7DC112C348dd160E765e",
+        "txHash": "0xc7e7a5b86ba62ed8feca0d53c8d693e1e566126b3cfb2b476b1755b223a3f4fb",
+        "blockNumber": 147585441,
+        "gasUsed": "3029277",
         "status": 1,
-        "deployedBytes": 12114
+        "deployedBytes": 12518
       },
+      "TaskOrderbook": {
+        "contract": "TaskOrderbook",
+        "address": "0xF9DA4Ec070370c5d6c47F0677778A398fF0C2BE7",
+        "txHash": "0xff420e46e149e102d429a1cd83cc778b02d80e8d82cfa7aea176fff0873e6b27",
+        "blockNumber": 147585501,
+        "gasUsed": "862249",
+        "status": 1,
+        "deployedBytes": 3714
+      },
+      "StrategySealRegistry": {
+        "contract": "StrategySealRegistry",
+        "address": "0xd9CDBB5f7D3E4a8ad9887597DdDF7d21A8c5E795",
+        "txHash": "0xb16b5d68fa268ee3819fa94785b479162d6e278e82392f5cbe9e882407c2448f",
+        "blockNumber": 147585560,
+        "gasUsed": "767295",
+        "status": 1,
+        "deployedBytes": 3266
+      }
+    },
+    "order0047PendingHardening": {
+      "AgentReferralRouter": {
+        "contract": "AgentReferralRouter",
+        "address": "0xfb51014e11166e082B9BF391FD5028463F6bB793",
+        "txHash": "0x789a677c48b58f1461298022e6b3b085ab52d11f158229f1369df2ec378d41a4",
+        "blockNumber": 147585595,
+        "gasUsed": "643545",
+        "status": "PENDING_ORDER_0049_HARDENING",
+        "deployedBytes": 2697,
+        "issue": 320
+      },
+      "EscrowArbitrator": {
+        "contract": "EscrowArbitrator",
+        "address": "0x86fC371c7437563EE71E59B5AA3b2e46D178042B",
+        "txHash": "0x33ead83cd15041b0c6db8b6779f09a54713d4d9a378b6da7dd0fb3468b0f5161",
+        "blockNumber": 147585475,
+        "gasUsed": "916701",
+        "status": "PENDING_ORDER_0049_HARDENING",
+        "deployedBytes": 3850,
+        "issue": 321
+      }
+    },
+    "order0045CleanUnchanged": {
       "PrincipalAccountFactoryV32": {
         "contract": "PrincipalAccountFactory",
         "address": "0x88a818196D46cA24fa942317953899D9Daf97E04",
@@ -900,9 +938,7 @@
         "gasUsed": "1262232",
         "status": 1,
         "deployedBytes": 5421
-      }
-    },
-    "trackC": {
+      },
       "SwarmFactory": {
         "contract": "SwarmFactory",
         "address": "0xD6726472d0BdAcE615393643D307ff1892Dc2274",
@@ -921,24 +957,6 @@
         "status": 1,
         "deployedBytes": 1073
       },
-      "EscrowArbitrator": {
-        "contract": "EscrowArbitrator",
-        "address": "0x2982Be95Fdd3d76B278065367138DaAF98144D1F",
-        "txHash": "0x70cf8b9b18f61cd62c223881f0e241b77c4cb65f129042571949aadf1973f4c5",
-        "blockNumber": 147363726,
-        "gasUsed": "670354",
-        "status": 1,
-        "deployedBytes": 2819
-      },
-      "TaskOrderbook": {
-        "contract": "TaskOrderbook",
-        "address": "0x2c8d71676eeC7D1316f7E8b16894bc37FD131Bc8",
-        "txHash": "0xf00d3769c0052f6bbf22f638bede1f93dbd2ce5e65913fb7fda8c4514aca4c69",
-        "blockNumber": 147363760,
-        "gasUsed": "768996",
-        "status": 1,
-        "deployedBytes": 3275
-      },
       "ComputeStream": {
         "contract": "ComputeStream",
         "address": "0xE594406e9445aaCf78D910b1BE19700d3Ba76861",
@@ -947,25 +965,15 @@
         "gasUsed": "639064",
         "status": 1,
         "deployedBytes": 2686
-      },
-      "StrategySealRegistry": {
-        "contract": "StrategySealRegistry",
-        "address": "0xf45923A05AE82ff2f13D2f22fE4df4F2fa81b427",
-        "txHash": "0xd7a7c8ab0f7d194513198cbad68558b55479ae43888d84dc252e4f3d422fa797",
-        "blockNumber": 147363826,
-        "gasUsed": "549333",
-        "status": 1,
-        "deployedBytes": 2267
-      },
-      "AgentReferralRouter": {
-        "contract": "AgentReferralRouter",
-        "address": "0x69Bf5B779D129FAc2D76c981124864Cd9BFa8A41",
-        "txHash": "0x5cf37cd9fa3cd32cbddd2a7ffdce3d3eb718d19cce1d38709cf5edb160ce8c0a",
-        "blockNumber": 147363856,
-        "gasUsed": "495931",
-        "status": 1,
-        "deployedBytes": 2014
       }
     }
+  },
+  "supersededOrder0045Vulnerable": {
+    "PolicyModuleFactory": "0xA1259Cf8e2160A84712C3568bC88F12a22893D48",
+    "PrincipalRiskKernelV32": "0x30b65AFB8C97f5C9D769FBE439AdB9B555AD7878",
+    "EscrowArbitrator": "0x2982Be95Fdd3d76B278065367138DaAF98144D1F",
+    "TaskOrderbook": "0x2c8d71676eeC7D1316f7E8b16894bc37FD131Bc8",
+    "StrategySealRegistry": "0xf45923A05AE82ff2f13D2f22fE4df4F2fa81b427",
+    "AgentReferralRouter": "0x69Bf5B779D129FAc2D76c981124864Cd9BFa8A41"
   }
 }

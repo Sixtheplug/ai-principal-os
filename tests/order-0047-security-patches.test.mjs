@@ -11,9 +11,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { ROOT_DIR } from "../src/config.mjs";
+import { compileAll } from "../src/compile.mjs";
 
+const compiled = compileAll();
 function loadArt(name) {
-  return JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "artifacts", `${name}.json`), "utf8"));
+  return compiled[name] || JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "artifacts", `${name}.json`), "utf8"));
 }
 
 const PK_OWNER = hexToBytes("0x" + "11".repeat(32));

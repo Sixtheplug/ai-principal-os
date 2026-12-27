@@ -235,9 +235,10 @@ test("ORDER-0045 Track C: SwarmFactory, RevenueSplitter, AgoraFeed, TaskOrderboo
   r = await env.call(agora, "publish", [0n, keccak256(toUtf8Bytes("hi")), "ipfs://cid1", 0], PK_P1, ADDR_P1);
   assert.equal(r.execResult.exceptionError, undefined, "attested principal must publish cleanly");
 
-  // 3. TaskOrderbook + EscrowArbitrator (optimistic release + proof compatibility)
-  const arb = await env.deploy("EscrowArbitrator", [usdg.address, ADDR_TREASURY.toString(), 10_000_000n, 1000]);
+  // 3. TaskOrderbook + EscrowArbitrator (6-arg hardened constructor + optimistic release + proof compatibility)
+  const arb = await env.deploy("EscrowArbitrator", [usdg.address, ADDR_TREASURY.toString(), 10_000_000n, 1000, 2, 120]);
   const ob = await env.deploy("TaskOrderbook", [usdg.address, ADDR_TREASURY.toString(), arb.address]);
+  await env.call(arb, "setTaskOrderbook", [ob.address]);
   await env.call(usdg, "approve", [ob.address, 50_000_000n], PK_P1, ADDR_P1);
   r = await env.call(ob, "createTask", [keccak256(toUtf8Bytes("spec")), 50_000_000n, 120], PK_P1, ADDR_P1);
   assert.equal(r.execResult.exceptionError, undefined);
@@ -264,28 +265,38 @@ test("ORDER-0045 Track C: SwarmFactory, RevenueSplitter, AgoraFeed, TaskOrderboo
   r = await env.call(cs, "cancel", [1n], PK_P1, ADDR_P1);
   assert.equal(r.execResult.exceptionError, undefined);
 
-  // 5. StrategySealRegistry (#232): commit/reveal + Chainlink scoring (+10% = +1000 bps)
-  const ssr = await env.deploy("StrategySealRegistry", [gate.address]);
+  // 5. StrategySealRegistry (#232, 4-arg hardened constructor): commit/reveal + Chainlink scoring (+10% = +1000 bps)
+  await env.call(feed, "setFeed", [200_00000000n, false, env.getTs()]);
+  const ssr = await env.deploy("StrategySealRegistry", [gate.address, 60, 600, 3600]);
   const thesis = keccak256(toUtf8Bytes("long AAPL"));
   const salt = keccak256(toUtf8Bytes("salt1"));
   const [commitHash] = await env.view(ssr, "computeCommitment", [ADDR_P1.toString(), stock.address, true, thesis, salt]);
   r = await env.call(ssr, "commitStrategy", [stock.address, commitHash], PK_P1, ADDR_P1);
   assert.equal(r.execResult.exceptionError, undefined);
+  env.advance(61);
   await env.call(feed, "setFeed", [220_00000000n, false, env.getTs()]);
   r = await env.call(ssr, "revealStrategy", [1n, true, thesis, salt], PK_P1, ADDR_P1);
   assert.equal(r.execResult.exceptionError, undefined);
   const [scoreBps] = new AbiCoder().decode(["int256"], bytesToHex(r.execResult.returnValue));
   assert.equal(scoreBps, 1000n);
 
-  // 6. AgentReferralRouter (#231): anti-cycle & 10%-of-3% cap
-  const ref = await env.deploy("AgentReferralRouter", [ob.address, ob.address, 1000, 90 * 86400]);
+  // 6. AgentReferralRouter (#231, 5-arg hardened constructor + real 3-arg X402SettlementProofDriver): anti-cycle & 10%-of-3% cap
+  const ethFeed = await env.deploy("MockEthUsdFeed");
+  const osTreasury = await env.deploy("OSTreasuryRouter", [ADDR_OWNER.toString(), usdg.address, ethFeed.address, 10_000_000_000n]);
+  const x402 = await env.deploy("X402SettlementProofDriver", [usdg.address, osTreasury.address]);
+  await env.call(usdg, "approve", [x402.address, 50_000_000n], PK_P2, ADDR_P2);
+  const x402Res = await env.call(x402, "settleX402Payment", [ADDR_P3.toString(), 50_000_000n, keccak256(toUtf8Bytes("ref-job"))], PK_P2, ADDR_P2);
+  assert.equal(x402Res.execResult.exceptionError, undefined);
+  const [x402ProofId] = new AbiCoder().decode(["bytes32"], bytesToHex(x402Res.execResult.returnValue));
+
+  const ref = await env.deploy("AgentReferralRouter", [usdg.address, x402.address, x402.address, 1000, 90 * 86400]);
   r = await env.call(ref, "registerReferral", [ADDR_P1.toString()], PK_P1, ADDR_P1);
   assert.ok(r.execResult.exceptionError, "self-referral must revert");
   r = await env.call(ref, "registerReferral", [ADDR_P1.toString()], PK_P2, ADDR_P2);
   assert.equal(r.execResult.exceptionError, undefined);
   r = await env.call(ref, "registerReferral", [ADDR_P2.toString()], PK_P1, ADDR_P1);
   assert.ok(r.execResult.exceptionError, "2-hop cycle must revert");
-  r = await env.call(ref, "recordQualifiedFee", [ADDR_P2.toString(), proofId, 1_500_000n]);
+  r = await env.call(ref, "recordQualifiedFee", [ADDR_P2.toString(), ADDR_P3.toString(), x402ProofId, 1_500_000n, true]);
   assert.equal(r.execResult.exceptionError, undefined);
   const [credit] = await env.view(ref, "accruedReferralCredits", [ADDR_P1.toString()]);
   assert.equal(credit, 150_000n);

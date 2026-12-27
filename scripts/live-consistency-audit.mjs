@@ -961,7 +961,8 @@ async function main() {
     record("order0046_x402_creation_tx_not_stale", x402Tx.startsWith("0x") && x402Tx !== staleX402Tx, `tx=${x402Tx.slice(0, 12)}`, "high");
     record(
       "order0046_sync_exposes_pending_v32_sidecars",
-      syncJson?.v32SidecarPendingHardening?.status === "PENDING_ORDER_0047_HARDENING",
+      syncJson?.v32SidecarPendingHardening?.status === "PENDING_ORDER_0049_HARDENING" &&
+        Boolean(syncJson?.supersededOrder0045Vulnerable?.PolicyModuleFactory),
       `status=${syncJson?.v32SidecarPendingHardening?.status}`,
       "medium"
     );
