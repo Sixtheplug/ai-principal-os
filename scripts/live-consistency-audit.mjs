@@ -779,7 +779,7 @@ async function main() {
       const liveBytes = code && code !== "0x" ? (code.length - 2) / 2 : 0;
       if (liveBytes !== Number(item.bytes)) codeDrifts.push(`${item.name}:${item.bytes}!=${liveBytes}`);
     }
-    record("sovereign_25_bytecode_parity", sovList.length === 25 && codeDrifts.length === 0, codeDrifts.length ? codeDrifts.join(",") : `${sovList.length}/25`, "high");
+    record("sovereign_38_bytecode_parity", sovList.length === 38 && codeDrifts.length === 0, codeDrifts.length ? codeDrifts.join(",") : `${sovList.length}/38`, "high");
     // ORDER-0038 (#193): sync.json revokedOrDeprecatedAddressesDoNotUse includes supersededV310, supersededV311, supersededWaveDV310
     const revObj = syncJson?.revokedOrDeprecatedAddressesDoNotUse || {};
     record(
@@ -854,7 +854,7 @@ async function main() {
     ]);
     record(
       "order0039_discovery_proof",
-      dpRes.status === 200 && dpJson?.ok === true && dpJson?.activeContractCount === 25 && dpJson?.mcpToolCount === 27,
+      dpRes.status === 200 && dpJson?.ok === true && dpJson?.activeContractCount === 38 && dpJson?.mcpToolCount === 28,
       `status=${dpRes.status} ok=${dpJson?.ok} contracts=${dpJson?.activeContractCount}`,
       "high"
     );
@@ -1009,7 +1009,7 @@ async function main() {
     ];
     const hasAll13SidecarAbis =
       abisRes.status === 200 &&
-      abisJson?.contractCount === 25 &&
+      abisJson?.contractCount === 38 &&
       scAbis.AgentReferralRouter?.address === "0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb" &&
       expectedSidecars.every((k) => Array.isArray(scAbis[k]?.abi) && scAbis[k].abi.length > 0 && scAbis[k].status === "HARDENED_READY");
     record(
