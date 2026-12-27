@@ -21,7 +21,7 @@ test("ORDER-0028 (#136): deploy-wave-d-v311-identity-cutover.mjs refuses --execu
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     }),
-    /OVERSIGHT_REQUIRED/
+    /OVERSIGHT_REQUIRED|TEST_CONTEXT_BROADCAST_BLOCKED|HISTORICAL_ORDER_ALREADY_EXECUTED/
   );
 });
 

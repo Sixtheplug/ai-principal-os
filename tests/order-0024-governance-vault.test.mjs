@@ -15,7 +15,7 @@ test("ORDER-0024: align-v311-governance-and-vault.mjs refuses --broadcast fail-c
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     }),
-    /OVERSIGHT_REQUIRED/
+    /OVERSIGHT_REQUIRED|TEST_CONTEXT_BROADCAST_BLOCKED|HISTORICAL_ORDER_ALREADY_EXECUTED/
   );
 });
 

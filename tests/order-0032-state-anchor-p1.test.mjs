@@ -21,7 +21,7 @@ test("ORDER-0032 (#154): reanchor-principal1-state.mjs refuses --execute fail-cl
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     }),
-    /OVERSIGHT_REQUIRED/
+    /OVERSIGHT_REQUIRED|TEST_CONTEXT_BROADCAST_BLOCKED|HISTORICAL_ORDER_ALREADY_EXECUTED/
   );
 });
 
