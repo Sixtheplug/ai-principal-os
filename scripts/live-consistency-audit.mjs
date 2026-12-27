@@ -959,12 +959,17 @@ async function main() {
     const staleX402Tx = "0xcf0b9901c90f1d4b21480111e51261a623f5e6d8b3fe397ed700daa669790e3f";
     record("order0046_dps_creation_tx_not_stale", dpsTx.startsWith("0x") && dpsTx !== staleDpsTx, `tx=${dpsTx.slice(0, 12)}`, "high");
     record("order0046_x402_creation_tx_not_stale", x402Tx.startsWith("0x") && x402Tx !== staleX402Tx, `tx=${x402Tx.slice(0, 12)}`, "high");
+    const revNested = syncJson?.revokedOrDeprecatedAddressesDoNotUse || {};
+    const rev45 = Array.isArray(revNested.supersededOrder0045Vulnerable) ? revNested.supersededOrder0045Vulnerable.length : 0;
+    const rev47 = Array.isArray(revNested.supersededOrder0047Vulnerable) ? revNested.supersededOrder0047Vulnerable.length : 0;
     record(
-      "order0046_sync_exposes_pending_v32_sidecars",
-      syncJson?.v32SidecarPendingHardening?.status === "PENDING_ORDER_0049_HARDENING" &&
-        Boolean(syncJson?.supersededOrder0045Vulnerable?.PolicyModuleFactory),
-      `status=${syncJson?.v32SidecarPendingHardening?.status}`,
-      "medium"
+      "order0050_sync_sidecars_hardened_and_nested_denylist",
+      syncJson?.v32SidecarPendingHardening?.status === "HARDENED_READY" &&
+        syncJson?.v32SidecarPendingHardening?.order === "ORDER-0049" &&
+        rev45 === 6 &&
+        rev47 === 3,
+      `status=${syncJson?.v32SidecarPendingHardening?.status} order=${syncJson?.v32SidecarPendingHardening?.order} rev45=${rev45} rev47=${rev47}`,
+      "high"
     );
   } catch (err) {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
