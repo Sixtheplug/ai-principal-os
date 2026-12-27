@@ -845,11 +845,13 @@
     }
   },
   "v32SidecarPendingHardening": {
-    "status": "HARDENED_READY",
+    "status": "PENDING_ORDER_0052_ESCROW_V2_FIX",
     "order": "ORDER-0049",
-    "issues": [],
+    "issues": [
+      330
+    ],
     "activeInV312Count": false,
-    "note": "All ORDER-0045/0047/0049 sidecar hardening complete (zero open security issues). Ready for optional active-set promotion.",
+    "note": "EscrowArbitrator and TaskOrderbook (ORDER-0049) are hardened and live (owner=0x0, mutually bound). AgentReferralRouter (0xd279...c0D2) awaits ORDER-0052 fix for SubAgentEscrowDriverV2 EscrowStatus.SETTLED=4 (#330).",
     "order0049Hardened": {
       "AgentReferralRouter": {
         "contract": "AgentReferralRouter",
@@ -972,7 +974,8 @@
         "status": 1,
         "deployedBytes": 2686
       }
-    }
+    },
+    "agentReferralRouterStatus": "PENDING_ORDER_0052_ESCROW_V2_FIX"
   },
   "supersededOrder0045Vulnerable": {
     "PolicyModuleFactory": "0xA1259Cf8e2160A84712C3568bC88F12a22893D48",

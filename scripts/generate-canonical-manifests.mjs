@@ -188,6 +188,17 @@ export function collectHistoricalRevokedAddresses(osRoot = DEFAULT_OS_ROOT) {
     }
   }
   for (const a of activeSet) out.delete(a);
+  {
+    const sidecars = new Set();
+    collectAddressesRecursive(active?.v32SidecarPendingHardening?.order0049Hardened, sidecars);
+    collectAddressesRecursive(active?.v32SidecarPendingHardening?.order0047Clean, sidecars);
+    collectAddressesRecursive(active?.v32SidecarPendingHardening?.order0045CleanUnchanged, sidecars);
+    const explicitRevoked = new Set();
+    collectAddressesRecursive(active?.revokedOrDeprecatedAddressesDoNotUse, explicitRevoked);
+    for (const s of sidecars) {
+      if (!explicitRevoked.has(s)) out.delete(s);
+    }
+  }
   out.delete("0x0000000000000000000000000000000000000000");
   return [...out];
 }

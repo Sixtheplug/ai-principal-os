@@ -962,14 +962,31 @@ async function main() {
     const revNested = syncJson?.revokedOrDeprecatedAddressesDoNotUse || {};
     const rev45 = Array.isArray(revNested.supersededOrder0045Vulnerable) ? revNested.supersededOrder0045Vulnerable.length : 0;
     const rev47 = Array.isArray(revNested.supersededOrder0047Vulnerable) ? revNested.supersededOrder0047Vulnerable.length : 0;
+    const scIssues = Array.isArray(syncJson?.v32SidecarPendingHardening?.issues) ? syncJson.v32SidecarPendingHardening.issues : [];
     record(
-      "order0050_sync_sidecars_hardened_and_nested_denylist",
-      syncJson?.v32SidecarPendingHardening?.status === "HARDENED_READY" &&
+      "order0051_sync_sidecars_honest_status_and_nested_denylist",
+      syncJson?.v32SidecarPendingHardening?.status === "PENDING_ORDER_0052_ESCROW_V2_FIX" &&
+        syncJson?.v32SidecarPendingHardening?.agentReferralRouterStatus === "PENDING_ORDER_0052_ESCROW_V2_FIX" &&
         syncJson?.v32SidecarPendingHardening?.order === "ORDER-0049" &&
+        scIssues.includes(330) &&
         rev45 === 6 &&
         rev47 === 3,
-      `status=${syncJson?.v32SidecarPendingHardening?.status} order=${syncJson?.v32SidecarPendingHardening?.order} rev45=${rev45} rev47=${rev47}`,
+      `status=${syncJson?.v32SidecarPendingHardening?.status} order=${syncJson?.v32SidecarPendingHardening?.order} issues=${JSON.stringify(scIssues)} rev45=${rev45} rev47=${rev47}`,
       "high"
+    );
+    const abisRes = await fetch(`${PROD_BASE}/capital/v1/abis.json`);
+    const abisJson = abisRes.ok ? await abisRes.json() : null;
+    const scAbis = abisJson?.sidecarAbis || {};
+    const hasAllSidecarAbis =
+      abisRes.status === 200 &&
+      Array.isArray(scAbis.AgentReferralRouter?.abi) &&
+      Array.isArray(scAbis.EscrowArbitrator?.abi) &&
+      Array.isArray(scAbis.TaskOrderbook?.abi);
+    record(
+      "order0051_abis_json_exposes_sidecar_abis",
+      hasAllSidecarAbis,
+      `status=${abisRes.status} sidecarKeys=${Object.keys(scAbis).join(",")}`,
+      "medium"
     );
   } catch (err) {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
