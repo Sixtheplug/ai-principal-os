@@ -627,7 +627,7 @@ async function main() {
       browserManifestTxt.includes(`${activeContractCount}`) &&
       browserLlmsTxt.includes(`${activeContractCount}`);
     const toolsOk =
-      liveToolsCount === 27 &&
+      liveToolsCount === 28 &&
       browserLlmsTxt.includes(`${liveToolsCount} tools`);
     record(
       "order0011_contract_and_tool_count_agreement",
