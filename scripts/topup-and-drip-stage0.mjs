@@ -3,6 +3,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { JsonRpcProvider, Wallet, Contract, formatEther, formatUnits } from "ethers";
 
+import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
+enforceBroadcastGuard(import.meta.url, { historical: false });
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ACTIVE_MANIFEST = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, "..", "deployments", "robinhood-mainnet-4663-active.json"), "utf8")

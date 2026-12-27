@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import { Interface, Wallet, JsonRpcProvider, isAddress } from "ethers";
 import { collectHistoricalRevokedAddresses } from "./generate-canonical-manifests.mjs";
 
+import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
+enforceBroadcastGuard(import.meta.url, { historical: false });
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ACTIVE_MANIFEST_PATH = path.resolve(__dirname, "..", "deployments", "robinhood-mainnet-4663-active.json");
 const ACTIVE_MANIFEST = JSON.parse(fs.readFileSync(ACTIVE_MANIFEST_PATH, "utf8"));

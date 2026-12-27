@@ -14,6 +14,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Interface } from "ethers";
 
+import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
+enforceBroadcastGuard(import.meta.url, { historical: true });
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 

@@ -1047,9 +1047,29 @@ async function main() {
       "medium"
     );
     record(
-      "order0060_sync_note_100_denylist_parity",
-      noteStr.includes("101/101 denylist parity") && !noteStr.includes("99/99 denylist parity"),
-      `noteHas101=${noteStr.includes("101/101 denylist parity")} noteHas99=${noteStr.includes("99/99 denylist parity")}`,
+      "order0061_sync_note_101_denylist_parity",
+      noteStr.includes("101/101 denylist parity") && !noteStr.includes("99/99 denylist parity") && !noteStr.includes("100/100 denylist parity"),
+      `noteHas101=${noteStr.includes("101/101 denylist parity")} noteHas99=${noteStr.includes("99/99 denylist parity")} noteHas100=${noteStr.includes("100/100 denylist parity")}`,
+      "medium"
+    );
+    const dcapNote = String(syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_note || "");
+    record(
+      "order0061_dcap_note_active_0xaaaafe_block_147810963",
+      dcapNote.includes("0xaAAafe5479e136098cf4B9971Ff9386ED050D930") &&
+        dcapNote.includes("147810963") &&
+        !dcapNote.includes("0x8918...5424") &&
+        !dcapNote.includes("147802275"),
+      `hasActive=${dcapNote.includes("0xaAAafe5479e136098cf4B9971Ff9386ED050D930")} hasBlock=${dcapNote.includes("147810963")} hasOld=${dcapNote.includes("0x8918...5424") || dcapNote.includes("147802275")}`,
+      "medium"
+    );
+    const rootLlmsOapiRes = await fetch(`${PROD_BASE}/llms.txt`);
+    const rootLlmsOapiTxt = rootLlmsOapiRes.ok ? await rootLlmsOapiRes.text() : "";
+    record(
+      "order0061_root_llms_openapi_311",
+      rootLlmsOapiRes.status === 200 &&
+        rootLlmsOapiTxt.includes("OpenAPI 3.1.1 specification") &&
+        !rootLlmsOapiTxt.includes("OpenAPI 3.1.0 specification"),
+      `status=${rootLlmsOapiRes.status} has311=${rootLlmsOapiTxt.includes("OpenAPI 3.1.1 specification")} has310=${rootLlmsOapiTxt.includes("OpenAPI 3.1.0 specification")}`,
       "medium"
     );
     const abisRes = await fetch(`${PROD_BASE}/capital/v1/abis.json`);

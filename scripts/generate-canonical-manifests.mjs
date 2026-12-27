@@ -304,6 +304,12 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
     if (!txt.includes(`${activeCount}/${activeCount}`)) {
       countViolations.push({ file: rootLlmsPath, field: "activeContractCount", expected: `${activeCount}/${activeCount}` });
     }
+    if (
+      txt.includes("OpenAPI 3.1.0 specification") ||
+      (/OpenAPI 3\.\d+\.\d+ specification/.test(txt) && !txt.includes("OpenAPI 3.1.1 specification"))
+    ) {
+      countViolations.push({ file: rootLlmsPath, field: "openApiSpecVersion", expected: "OpenAPI 3.1.1 specification" });
+    }
   }
 
   const capitalLlmsPath = path.join(webRoot, "public", "capital", "llms.txt");
@@ -343,9 +349,26 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
     const expectedParity = `${denylistCount}/${denylistCount} denylist parity`;
     if (
       txt.includes("99/99 denylist parity") ||
+      txt.includes("100/100 denylist parity") ||
       (/\d+\/\d+ denylist parity/.test(txt) && !txt.includes(expectedParity))
     ) {
       countViolations.push({ file: capitalSyncApiPath, field: "denylistParityNote", expected: expectedParity });
+    }
+    if (txt.includes("IntelTDXDCAPVerifier_note:")) {
+      const noteMatch = txt.match(/IntelTDXDCAPVerifier_note:\s*"([^"]*)"/);
+      const noteVal = noteMatch ? noteMatch[1] : "";
+      if (
+        !noteVal.includes("0xaAAafe5479e136098cf4B9971Ff9386ED050D930") ||
+        !noteVal.includes("147810963") ||
+        noteVal.includes("0x8918...5424") ||
+        noteVal.includes("147802275")
+      ) {
+        countViolations.push({
+          file: capitalSyncApiPath,
+          field: "IntelTDXDCAPVerifier_note",
+          expected: "0xaAAafe5479e136098cf4B9971Ff9386ED050D930 / block 147810963",
+        });
+      }
     }
   }
 

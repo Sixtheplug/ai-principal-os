@@ -3,6 +3,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Contract, ContractFactory, Interface, JsonRpcProvider, Wallet, getAddress } from "ethers";
 
+import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
+enforceBroadcastGuard(import.meta.url, { historical: false });
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const ACTIVE_MANIFEST = JSON.parse(

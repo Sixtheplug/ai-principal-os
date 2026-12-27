@@ -3,6 +3,8 @@ import path from "node:path";
 import { JsonRpcProvider, Wallet, ContractFactory, Contract, parseEther, formatEther } from "ethers";
 import { ROOT_DIR } from "../src/config.mjs";
 
+import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
+enforceBroadcastGuard(import.meta.url, { alwaysLocked: true, historical: true });
 const RPC_URL = "https://rpc.mainnet.chain.robinhood.com";
 const EXPECTED_CHAIN_ID = 4663;
 const EXPECTED_DEPLOYER = "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5";

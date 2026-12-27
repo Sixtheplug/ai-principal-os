@@ -3,6 +3,8 @@ import path from "node:path";
 import { JsonRpcProvider, Wallet, Contract, Interface, keccak256, toUtf8Bytes, formatEther, formatUnits } from "ethers";
 import { ROOT_DIR } from "../src/config.mjs";
 
+import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
+enforceBroadcastGuard(import.meta.url, { alwaysLocked: true, historical: true });
 const MANIFEST_PATH = path.join(ROOT_DIR, "deployments/robinhood-mainnet-4663-active.json");
 const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8"));
 
