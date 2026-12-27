@@ -457,6 +457,30 @@ export function verifyAllSurfaces({
   const filesToScan = getAllSurfacePaths(osRoot, webRoot);
   const historicalRevoked = collectHistoricalRevokedAddresses(osRoot);
   const addressViolations = filesToScan.flatMap((fp) => scanZeroRevoked(fp, historicalRevoked));
+  const bannedSet = new Set(historicalRevoked.map((a) => String(a).toLowerCase()));
+  for (const manifestPath of [
+    path.join(osRoot, "deployments", "robinhood-mainnet-4663-active.json"),
+    path.join(browserRoot, "deployments", "robinhood-4663.json"),
+  ]) {
+    if (!fs.existsSync(manifestPath)) continue;
+    try {
+      const mj = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+      const roaAddrs = new Set();
+      collectAddressesRecursive(mj?.readOnlyAudit, roaAddrs);
+      for (const a of roaAddrs) {
+        if (bannedSet.has(a)) {
+          addressViolations.push({
+            file: manifestPath,
+            section: "readOnlyAudit",
+            address: a,
+            kind: "revoked_in_readOnlyAudit",
+          });
+        }
+      }
+    } catch {
+      // ignore unreadable manifest
+    }
+  }
   const countCheck = verifyCounts(osRoot, webRoot, browserRoot);
   const ok = addressViolations.length === 0 && countCheck.countViolations.length === 0;
   return {

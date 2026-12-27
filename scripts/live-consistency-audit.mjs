@@ -973,6 +973,7 @@ async function main() {
       }
       return out;
     };
+    const rev49 = Array.isArray(revNested.supersededOrder0049Vulnerable) ? revNested.supersededOrder0049Vulnerable.length : 0;
     const uniqueLiveRevoked = collectAddrs(revNested).size;
     record(
       "order0053_sync_sidecars_hardened_and_99_denylist_parity",
@@ -983,23 +984,38 @@ async function main() {
         scIssues.length === 0 &&
         uniqueLiveRevoked === 99 &&
         rev45 === 6 &&
-        rev47 === 3,
-      `status=${syncJson?.v32SidecarPendingHardening?.status} order=${syncJson?.v32SidecarPendingHardening?.order} issues=${JSON.stringify(scIssues)} uniqueLiveRevoked=${uniqueLiveRevoked} rev45=${rev45} rev47=${rev47}`,
+        rev47 === 3 &&
+        rev49 === 1,
+      `status=${syncJson?.v32SidecarPendingHardening?.status} order=${syncJson?.v32SidecarPendingHardening?.order} issues=${JSON.stringify(scIssues)} uniqueLiveRevoked=${uniqueLiveRevoked} rev45=${rev45} rev47=${rev47} rev49=${rev49}`,
       "high"
     );
     const abisRes = await fetch(`${PROD_BASE}/capital/v1/abis.json`);
     const abisJson = abisRes.ok ? await abisRes.json() : null;
     const scAbis = abisJson?.sidecarAbis || {};
-    const hasAllSidecarAbis =
+    const expectedSidecars = [
+      "AgentReferralRouter",
+      "EscrowArbitrator",
+      "TaskOrderbook",
+      "PolicyModuleFactory",
+      "PrincipalRiskKernelV321",
+      "StrategySealRegistry",
+      "PrincipalAccountFactoryV32",
+      "MorphoYieldDriverV32",
+      "UniswapStockSwapDriverV32",
+      "LighterHedgeDriverV32",
+      "SwarmFactory",
+      "AgoraFeed",
+      "ComputeStream",
+    ];
+    const hasAll13SidecarAbis =
       abisRes.status === 200 &&
+      abisJson?.contractCount === 25 &&
       scAbis.AgentReferralRouter?.address === "0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb" &&
-      Array.isArray(scAbis.AgentReferralRouter?.abi) &&
-      Array.isArray(scAbis.EscrowArbitrator?.abi) &&
-      Array.isArray(scAbis.TaskOrderbook?.abi);
+      expectedSidecars.every((k) => Array.isArray(scAbis[k]?.abi) && scAbis[k].abi.length > 0 && scAbis[k].status === "HARDENED_READY");
     record(
-      "order0053_abis_json_exposes_order0052_sidecar_abis",
-      hasAllSidecarAbis,
-      `status=${abisRes.status} refAddr=${scAbis.AgentReferralRouter?.address} sidecarKeys=${Object.keys(scAbis).join(",")}`,
+      "order0054_abis_json_exposes_all_13_sidecar_abis",
+      hasAll13SidecarAbis,
+      `status=${abisRes.status} contractCount=${abisJson?.contractCount} sidecarCount=${Object.keys(scAbis).length} refAddr=${scAbis.AgentReferralRouter?.address}`,
       "medium"
     );
   } catch (err) {
