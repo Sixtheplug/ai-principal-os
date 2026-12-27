@@ -1026,6 +1026,30 @@ async function main() {
       `ac=${acJ?.version}/${acJ?.deployedCount}/${acJ?.mcpToolCount} x402=${x402cJ?.version} bm=${bmJ?.version}/${bmJ?.deployedCount} oa=${oaJ?.info?.version} mcp=${mcpJ?.version}/${mcpJ?.toolCount}/${mcpJ?.activeContractCount} jobs=${jobsVerJ?.version}`,
       "high"
     );
+    const [homeRes, brLlmsRes] = await Promise.all([
+      fetch(`${PROD_BASE}/`),
+      fetch(`${PROD_BASE}/browser/llms.txt`),
+    ]);
+    const [homeTxt, brLlmsTxt] = await Promise.all([homeRes.text(), brLlmsRes.text()]);
+    const noteStr = String(syncJson?.v32SidecarPendingHardening?.note || "");
+    record(
+      "order0060_homepage_38_active_no_stale_25",
+      homeRes.status === 200 && homeTxt.includes("Pin the 38 active") && !homeTxt.includes("Pin the 25 active"),
+      `status=${homeRes.status} has38=${homeTxt.includes("Pin the 38 active")} has25=${homeTxt.includes("Pin the 25 active")}`,
+      "medium"
+    );
+    record(
+      "order0060_browser_llms_no_stale_27_tools",
+      brLlmsRes.status === 200 && brLlmsTxt.includes("(`28` tools)") && !brLlmsTxt.includes("(`27` tools)"),
+      `status=${brLlmsRes.status} has28=${brLlmsTxt.includes("(`28` tools)")} has27=${brLlmsTxt.includes("(`27` tools)")}`,
+      "medium"
+    );
+    record(
+      "order0060_sync_note_100_denylist_parity",
+      noteStr.includes("100/100 denylist parity") && !noteStr.includes("99/99 denylist parity"),
+      `noteHas100=${noteStr.includes("100/100 denylist parity")} noteHas99=${noteStr.includes("99/99 denylist parity")}`,
+      "medium"
+    );
     const abisRes = await fetch(`${PROD_BASE}/capital/v1/abis.json`);
     const abisJson = abisRes.ok ? await abisRes.json() : null;
     const scAbis = abisJson?.sidecarAbis || {};

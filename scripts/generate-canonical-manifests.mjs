@@ -290,6 +290,9 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
     if (mcpToolCount > 0 && !txt.includes(`${mcpToolCount} tools`)) {
       countViolations.push({ file: browserLlmsPath, field: "mcpToolCount", expected: `${mcpToolCount} tools` });
     }
+    if (mcpToolCount > 0 && (!txt.includes(`(\`${mcpToolCount}\` tools)`) || /\(`27` tools\)/.test(txt))) {
+      countViolations.push({ file: browserLlmsPath, field: "mcpToolCountBackticked", expected: `(\`${mcpToolCount}\` tools)` });
+    }
   }
 
   const rootLlmsPath = path.join(webRoot, "public", "llms.txt");
@@ -319,6 +322,21 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
     }
     if (browserTestCount > 0 && !txt.includes(`${browserTestCount}/${browserTestCount} Browser Tests`)) {
       countViolations.push({ file: indexPath, field: "browserTestCount", expected: `${browserTestCount}/${browserTestCount} Browser Tests` });
+    }
+    if (!txt.includes(`Pin the ${activeCount} active`) || txt.includes("Pin the 25 active")) {
+      countViolations.push({ file: indexPath, field: "homepagePinActiveCount", expected: `Pin the ${activeCount} active` });
+    }
+  }
+
+  const capitalSyncApiPath = path.join(webRoot, "api", "capital-sync.mjs");
+  const denylistCount = Array.isArray(deploy.revokedOrDeprecatedAddressesDoNotUse)
+    ? deploy.revokedOrDeprecatedAddressesDoNotUse.length
+    : 0;
+  if (fs.existsSync(capitalSyncApiPath) && denylistCount > 0) {
+    const txt = fs.readFileSync(capitalSyncApiPath, "utf8");
+    const expectedParity = `${denylistCount}/${denylistCount} denylist parity`;
+    if (!txt.includes(expectedParity) || txt.includes("99/99 denylist parity")) {
+      countViolations.push({ file: capitalSyncApiPath, field: "denylistParityNote", expected: expectedParity });
     }
   }
 
