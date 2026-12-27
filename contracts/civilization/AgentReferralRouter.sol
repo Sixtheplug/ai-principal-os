@@ -24,6 +24,7 @@ interface IRefX402Driver {
 /// @notice Real on-chain SubAgentEscrowDriverV2 ABI (0xBC6b...e679) — derives fee strictly on-chain (#320).
 interface IRefEscrowV2Driver {
     function isSettledProof(bytes32 proofId, address reviewer, address target) external view returns (bool);
+    function computeCeilFee(uint256 amount) external pure returns (uint256);
     function escrows(uint256 escrowId)
         external
         view
@@ -55,8 +56,7 @@ contract AgentReferralRouter {
     uint16 public constant MAX_SHARE_BPS_OF_FEE = 1000; // <= 10% of the 3% OS fee
     uint64 public constant MAX_WINDOW_SEC = 90 days;
     uint8 public constant MAX_DEPTH = 3;
-    uint256 private constant ESCROW_FEE_BPS = 300;
-    uint8 private constant ESCROW_STATUS_SETTLED = 3;
+    uint8 private constant ESCROW_STATUS_SETTLED = 4; // SubAgentEscrowDriverV2.EscrowStatus.SETTLED
 
     IRefERC20 public immutable usdg;
     address public immutable escrowProofDriver;
@@ -169,7 +169,7 @@ contract AgentReferralRouter {
             if (status != ESCROW_STATUS_SETTLED || ePayer != payer || eSubAgent != provider || amountUsdg6 == 0) {
                 revert ProofNotVerified();
             }
-            verifiedFee = (amountUsdg6 * ESCROW_FEE_BPS) / 10_000;
+            verifiedFee = drv.computeCeilFee(amountUsdg6);
             if (verifiedFee == 0) revert ProofNotVerified();
         }
     }
