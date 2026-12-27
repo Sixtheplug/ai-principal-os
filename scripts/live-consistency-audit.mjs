@@ -790,7 +790,7 @@ async function main() {
     );
     // ORDER-0038 (#190): registration.json declares 25 contracts, never 18
     const regDesc = String(regJson?.description || "");
-    record("registration_1_declares_25", regDesc.includes("25 live deployed") && !regDesc.includes("18 live deployed"), `desc=${regDesc.slice(0, 80)}`, "medium");
+    record("registration_1_declares_38", regDesc.includes("38 live deployed") && !regDesc.includes("25 live deployed"), `desc=${regDesc.slice(0, 80)}`, "medium");
     // ORDER-0038 (#198): /api/browser-telemetry services publish canonical 97/3 split with payTo + OSTreasuryRouter
     const telSvcs = Array.isArray(telJson?.liveNetwork?.services) ? telJson.liveNetwork.services : [];
     const splitOk = telSvcs.length > 0 && telSvcs.every((s) =>
