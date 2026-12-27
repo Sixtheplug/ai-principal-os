@@ -384,7 +384,9 @@ test("v3.1 [4]: PrincipalAccountFactory auto-clones PrincipalRiskKernel & releas
 
   // Fund clone directly with USDG & gas runway (MANDATE-00 v3.2 clone default minGasRunwayWei = 1e14 wei)
   await env.callTx(base.usdg, "mint", [kernelAddr, 100n * 10n ** 6n]);
-  await env.sendTx({ pk: PK_P1, from: ADDR_P1, to: createAddressFromString(kernelAddr), value: parseEther("0.001") });
+  const cloneAcct = await env.vm.stateManager.getAccount(createAddressFromString(kernelAddr));
+  cloneAcct.balance += parseEther("0.001");
+  await env.vm.stateManager.putAccount(createAddressFromString(kernelAddr), cloneAcct);
   const abiCoder = AbiCoder.defaultAbiCoder();
   const allowedScope = keccak256(abiCoder.encode(["address", "address"], [base.usdg.address.toString(), ADDR_WORKER.toString()]));
   const gRes = await env.callTx(
