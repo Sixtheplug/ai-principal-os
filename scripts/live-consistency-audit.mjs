@@ -974,9 +974,10 @@ async function main() {
       return out;
     };
     const rev49 = Array.isArray(revNested.supersededOrder0049Vulnerable) ? revNested.supersededOrder0049Vulnerable.length : 0;
-    const uniqueLiveRevoked = collectAddrs(revNested).size;
+    const revAddrs = collectAddrs(revNested);
+    const uniqueLiveRevoked = revAddrs.size;
     record(
-      "order0059_sync_dcap_aligned_and_100_denylist_parity",
+      "order0060_sync_dcap_aligned_and_101_denylist_parity",
       syncJson?.v32SidecarPendingHardening?.status === "PROMOTED_ACTIVE_V320" &&
         syncJson?.v32SidecarPendingHardening?.order === "ORDER-0056" &&
         syncJson?.v32SidecarPendingHardening?.activeInV312Count === true &&
@@ -984,12 +985,13 @@ async function main() {
         syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status === "ALIGNED" &&
         String(syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_owner || "").toLowerCase() === "0xf5cf34dee6555606d33133859dd21508fcee016b" &&
         String(syncJson?.stage0AttestationStatus?.dcapVerifier || "").toLowerCase() === "0xaaaafe5479e136098cf4b9971ff9386ed050d930" &&
+        revAddrs.has("0x891876aae06d7a377edc1902982fe097df775424") &&
         scIssues.length === 0 &&
-        uniqueLiveRevoked === 100 &&
+        uniqueLiveRevoked === 101 &&
         rev45 === 6 &&
         rev47 === 3 &&
         rev49 === 1,
-      `status=${syncJson?.v32SidecarPendingHardening?.status} dcapStatus=${syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status} uniqueLiveRevoked=${uniqueLiveRevoked} rev45=${rev45} rev47=${rev47} rev49=${rev49}`,
+      `status=${syncJson?.v32SidecarPendingHardening?.status} dcapStatus=${syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status} uniqueLiveRevoked=${uniqueLiveRevoked} has8918=${revAddrs.has("0x891876aae06d7a377edc1902982fe097df775424")} rev45=${rev45} rev47=${rev47} rev49=${rev49}`,
       "high"
     );
     const [acRes, x402cRes, bmRes, oaRes, mcpJsonRes, jobsVerRes] = await Promise.all([
