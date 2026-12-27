@@ -976,17 +976,40 @@ async function main() {
     const rev49 = Array.isArray(revNested.supersededOrder0049Vulnerable) ? revNested.supersededOrder0049Vulnerable.length : 0;
     const uniqueLiveRevoked = collectAddrs(revNested).size;
     record(
-      "order0053_sync_sidecars_hardened_and_99_denylist_parity",
-      syncJson?.v32SidecarPendingHardening?.status === "HARDENED_READY" &&
-        syncJson?.v32SidecarPendingHardening?.agentReferralRouterStatus === "HARDENED_READY" &&
-        syncJson?.v32SidecarPendingHardening?.order === "ORDER-0052" &&
+      "order0057_sync_promoted_v320_and_dcap_disclosure",
+      syncJson?.v32SidecarPendingHardening?.status === "PROMOTED_ACTIVE_V320" &&
+        syncJson?.v32SidecarPendingHardening?.order === "ORDER-0056" &&
+        syncJson?.v32SidecarPendingHardening?.activeInV312Count === true &&
         syncJson?.v32SidecarPendingHardening?.order0052Hardened?.AgentReferralRouter === "0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb" &&
+        syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status === "PENDING_ORDER_0058_REDEPLOY" &&
+        syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_issue === 351 &&
         scIssues.length === 0 &&
         uniqueLiveRevoked === 99 &&
         rev45 === 6 &&
         rev47 === 3 &&
         rev49 === 1,
-      `status=${syncJson?.v32SidecarPendingHardening?.status} order=${syncJson?.v32SidecarPendingHardening?.order} issues=${JSON.stringify(scIssues)} uniqueLiveRevoked=${uniqueLiveRevoked} rev45=${rev45} rev47=${rev47} rev49=${rev49}`,
+      `status=${syncJson?.v32SidecarPendingHardening?.status} dcapStatus=${syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status} uniqueLiveRevoked=${uniqueLiveRevoked} rev45=${rev45} rev47=${rev47} rev49=${rev49}`,
+      "high"
+    );
+    const [acRes, x402cRes, bmRes, oaRes] = await Promise.all([
+      fetch(`${PROD_BASE}/.well-known/agent-card.json`),
+      fetch(`${PROD_BASE}/.well-known/x402-compute.json`),
+      fetch(`${PROD_BASE}/browser/manifest.json`),
+      fetch(`${PROD_BASE}/capital/v1/openapi.json`),
+    ]);
+    const [acJ, x402cJ, bmJ, oaJ] = await Promise.all([acRes.json(), x402cRes.json(), bmRes.json(), oaRes.json()]);
+    record(
+      "order0057_discovery_surfaces_v320_38_28_parity",
+      acJ?.version === "3.2.0" &&
+        acJ?.deployedCount === 38 &&
+        acJ?.mcpToolCount === 28 &&
+        Array.isArray(acJ?.mcpTools) &&
+        acJ.mcpTools.includes("capital_build_phase3_tx") &&
+        x402cJ?.version === "3.2.0" &&
+        bmJ?.version === "3.2.0" &&
+        bmJ?.deployedCount === 38 &&
+        oaJ?.info?.version === "3.2.0",
+      `ac=${acJ?.version}/${acJ?.deployedCount}/${acJ?.mcpToolCount} x402=${x402cJ?.version} bm=${bmJ?.version}/${bmJ?.deployedCount} oa=${oaJ?.info?.version}`,
       "high"
     );
     const abisRes = await fetch(`${PROD_BASE}/capital/v1/abis.json`);
