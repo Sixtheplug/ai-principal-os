@@ -709,9 +709,9 @@ async function main() {
       record("v311_state_anchor_p1_alive", alive1, `alive=${alive1}`, "critical");
       record("v311_state_anchor_total_ge_1", totalAnchors >= 1n, `totalAnchors=${totalAnchors}`, "critical");
     }
-    // ORDER-0031: Verify root /llms.txt declares 27 tools (#151, #153)
-    const rootLlms27 = (endpointTexts["/llms.txt"] || "").includes("`27` tools") || (endpointTexts["/llms.txt"] || "").includes("27 tools");
-    record("root_llms_27_tools", rootLlms27, `present=${rootLlms27}`, "high");
+    // ORDER-0059 (#370): Verify root /llms.txt declares 28 tools
+    const rootLlms28 = (endpointTexts["/llms.txt"] || "").includes("`28` tools") || (endpointTexts["/llms.txt"] || "").includes("28 tools");
+    record("root_llms_28_tools", rootLlms28, `present=${rootLlms28}`, "high");
     // ORDER-0035 (#177): Verify PrincipalRiskKernel provenance matches verified block 146421164 creation receipt
     const rkTx = String(activeC.PrincipalRiskKernel?.txHash || "").toLowerCase();
     const rkBlock = Number(activeC.PrincipalRiskKernel?.blockNumber || 0);
@@ -992,7 +992,7 @@ async function main() {
       `status=${syncJson?.v32SidecarPendingHardening?.status} dcapStatus=${syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status} uniqueLiveRevoked=${uniqueLiveRevoked} rev45=${rev45} rev47=${rev47} rev49=${rev49}`,
       "high"
     );
-    const [acRes, x402cRes, bmRes, oaRes, mcpJsonRes, jobsRes] = await Promise.all([
+    const [acRes, x402cRes, bmRes, oaRes, mcpJsonRes, jobsVerRes] = await Promise.all([
       fetch(`${PROD_BASE}/.well-known/agent-card.json`),
       fetch(`${PROD_BASE}/.well-known/x402-compute.json`),
       fetch(`${PROD_BASE}/browser/manifest.json`),
@@ -1000,13 +1000,13 @@ async function main() {
       fetch(`${PROD_BASE}/.well-known/mcp.json`),
       fetch(`${PROD_BASE}/capital/v1/jobs`),
     ]);
-    const [acJ, x402cJ, bmJ, oaJ, mcpJ, jobsJ] = await Promise.all([
+    const [acJ, x402cJ, bmJ, oaJ, mcpJ, jobsVerJ] = await Promise.all([
       acRes.json(),
       x402cRes.json(),
       bmRes.json(),
       oaRes.json(),
       mcpJsonRes.json(),
-      jobsRes.json(),
+      jobsVerRes.json(),
     ]);
     record(
       "order0059_discovery_surfaces_v320_38_28_parity",
@@ -1022,8 +1022,8 @@ async function main() {
         mcpJ?.version === "3.2.0" &&
         mcpJ?.toolCount === 28 &&
         mcpJ?.activeContractCount === 38 &&
-        jobsJ?.version === "3.2.0",
-      `ac=${acJ?.version}/${acJ?.deployedCount}/${acJ?.mcpToolCount} x402=${x402cJ?.version} bm=${bmJ?.version}/${bmJ?.deployedCount} oa=${oaJ?.info?.version} mcp=${mcpJ?.version}/${mcpJ?.toolCount}/${mcpJ?.activeContractCount} jobs=${jobsJ?.version}`,
+        jobsVerJ?.version === "3.2.0",
+      `ac=${acJ?.version}/${acJ?.deployedCount}/${acJ?.mcpToolCount} x402=${x402cJ?.version} bm=${bmJ?.version}/${bmJ?.deployedCount} oa=${oaJ?.info?.version} mcp=${mcpJ?.version}/${mcpJ?.toolCount}/${mcpJ?.activeContractCount} jobs=${jobsVerJ?.version}`,
       "high"
     );
     const abisRes = await fetch(`${PROD_BASE}/capital/v1/abis.json`);
