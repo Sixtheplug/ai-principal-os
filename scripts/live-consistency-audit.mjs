@@ -976,30 +976,40 @@ async function main() {
     const rev49 = Array.isArray(revNested.supersededOrder0049Vulnerable) ? revNested.supersededOrder0049Vulnerable.length : 0;
     const uniqueLiveRevoked = collectAddrs(revNested).size;
     record(
-      "order0057_sync_promoted_v320_and_dcap_disclosure",
+      "order0059_sync_dcap_aligned_and_100_denylist_parity",
       syncJson?.v32SidecarPendingHardening?.status === "PROMOTED_ACTIVE_V320" &&
         syncJson?.v32SidecarPendingHardening?.order === "ORDER-0056" &&
         syncJson?.v32SidecarPendingHardening?.activeInV312Count === true &&
         syncJson?.v32SidecarPendingHardening?.order0052Hardened?.AgentReferralRouter === "0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb" &&
-        syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status === "PENDING_ORDER_0058_REDEPLOY" &&
-        syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_issue === 351 &&
+        syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status === "ALIGNED" &&
+        String(syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_owner || "").toLowerCase() === "0xf5cf34dee6555606d33133859dd21508fcee016b" &&
+        String(syncJson?.stage0AttestationStatus?.dcapVerifier || "").toLowerCase() === "0x891876aae06d7a377edc1902982fe097df775424" &&
         scIssues.length === 0 &&
-        uniqueLiveRevoked === 99 &&
+        uniqueLiveRevoked === 100 &&
         rev45 === 6 &&
         rev47 === 3 &&
         rev49 === 1,
       `status=${syncJson?.v32SidecarPendingHardening?.status} dcapStatus=${syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status} uniqueLiveRevoked=${uniqueLiveRevoked} rev45=${rev45} rev47=${rev47} rev49=${rev49}`,
       "high"
     );
-    const [acRes, x402cRes, bmRes, oaRes] = await Promise.all([
+    const [acRes, x402cRes, bmRes, oaRes, mcpJsonRes, jobsRes] = await Promise.all([
       fetch(`${PROD_BASE}/.well-known/agent-card.json`),
       fetch(`${PROD_BASE}/.well-known/x402-compute.json`),
       fetch(`${PROD_BASE}/browser/manifest.json`),
       fetch(`${PROD_BASE}/capital/v1/openapi.json`),
+      fetch(`${PROD_BASE}/.well-known/mcp.json`),
+      fetch(`${PROD_BASE}/capital/v1/jobs`),
     ]);
-    const [acJ, x402cJ, bmJ, oaJ] = await Promise.all([acRes.json(), x402cRes.json(), bmRes.json(), oaRes.json()]);
+    const [acJ, x402cJ, bmJ, oaJ, mcpJ, jobsJ] = await Promise.all([
+      acRes.json(),
+      x402cRes.json(),
+      bmRes.json(),
+      oaRes.json(),
+      mcpJsonRes.json(),
+      jobsRes.json(),
+    ]);
     record(
-      "order0057_discovery_surfaces_v320_38_28_parity",
+      "order0059_discovery_surfaces_v320_38_28_parity",
       acJ?.version === "3.2.0" &&
         acJ?.deployedCount === 38 &&
         acJ?.mcpToolCount === 28 &&
@@ -1008,8 +1018,12 @@ async function main() {
         x402cJ?.version === "3.2.0" &&
         bmJ?.version === "3.2.0" &&
         bmJ?.deployedCount === 38 &&
-        oaJ?.info?.version === "3.2.0",
-      `ac=${acJ?.version}/${acJ?.deployedCount}/${acJ?.mcpToolCount} x402=${x402cJ?.version} bm=${bmJ?.version}/${bmJ?.deployedCount} oa=${oaJ?.info?.version}`,
+        oaJ?.info?.version === "3.2.0" &&
+        mcpJ?.version === "3.2.0" &&
+        mcpJ?.toolCount === 28 &&
+        mcpJ?.activeContractCount === 38 &&
+        jobsJ?.version === "3.2.0",
+      `ac=${acJ?.version}/${acJ?.deployedCount}/${acJ?.mcpToolCount} x402=${x402cJ?.version} bm=${bmJ?.version}/${bmJ?.deployedCount} oa=${oaJ?.info?.version} mcp=${mcpJ?.version}/${mcpJ?.toolCount}/${mcpJ?.activeContractCount} jobs=${jobsJ?.version}`,
       "high"
     );
     const abisRes = await fetch(`${PROD_BASE}/capital/v1/abis.json`);

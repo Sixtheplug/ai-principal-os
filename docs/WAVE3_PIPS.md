@@ -25,7 +25,7 @@ All Wave-3 proposals run strictly through the active `v3.1.1` **`PrincipalEvolut
 
 ## PIP-02 · `TEEAttestationValidator` / `IntelTDXDCAPVerifier`
 - **Interface:** `contracts/interfaces/wave3/ITEEAttestationValidatorV2.sol`
-- **Active `v3.1.1` Deployed Addresses:** `TEEAttestationValidator` `0x589b211351AEEeb10e991a59a8247037Ad5624a5`, `IntelTDXDCAPVerifier` `0x6ebe09b4deB346403D2E40245087C4FDbE2E77D2`
+- **Active `v3.1.1` Deployed Addresses:** `TEEAttestationValidator` `0x589b211351AEEeb10e991a59a8247037Ad5624a5`, `IntelTDXDCAPVerifier` `0x891876aae06d7a377Edc1902982FE097DF775424`
 - **Prerequisites:**
   - Preserves `isAttested(uint256 agentId) -> bool` (`0x7ca4e3d6`) verbatim for downstream compatibility with `PrincipalCreditBus` and `PrincipalEvolutionGovernor`.
   - Onchain Intel TDX/DCAP and AMD SEV-SNP verifier libraries audited before deployment.
