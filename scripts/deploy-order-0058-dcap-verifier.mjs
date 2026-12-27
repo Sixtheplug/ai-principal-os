@@ -83,6 +83,9 @@ async function main() {
     return;
   }
 
+  throw new Error(
+    "REFUSED: ORDER-0058 has already been executed on Chain 4663. Re-running --execute is permanently disabled."
+  );
   const dcapArt = JSON.parse(fs.readFileSync(path.join(ROOT, "artifacts", "IntelTDXDCAPVerifier.json"), "utf8"));
   const teeArt = JSON.parse(fs.readFileSync(path.join(ROOT, "artifacts", "TEEAttestationValidator.json"), "utf8"));
 

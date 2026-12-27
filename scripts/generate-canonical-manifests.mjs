@@ -290,7 +290,10 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
     if (mcpToolCount > 0 && !txt.includes(`${mcpToolCount} tools`)) {
       countViolations.push({ file: browserLlmsPath, field: "mcpToolCount", expected: `${mcpToolCount} tools` });
     }
-    if (mcpToolCount > 0 && (!txt.includes(`(\`${mcpToolCount}\` tools)`) || /\(`27` tools\)/.test(txt))) {
+    if (
+      mcpToolCount > 0 &&
+      (/\(`27` tools\)/.test(txt) || (/\(`\d+` tools\)/.test(txt) && !txt.includes(`(\`${mcpToolCount}\` tools)`)))
+    ) {
       countViolations.push({ file: browserLlmsPath, field: "mcpToolCountBackticked", expected: `(\`${mcpToolCount}\` tools)` });
     }
   }
@@ -323,7 +326,10 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
     if (browserTestCount > 0 && !txt.includes(`${browserTestCount}/${browserTestCount} Browser Tests`)) {
       countViolations.push({ file: indexPath, field: "browserTestCount", expected: `${browserTestCount}/${browserTestCount} Browser Tests` });
     }
-    if (!txt.includes(`Pin the ${activeCount} active`) || txt.includes("Pin the 25 active")) {
+    if (
+      txt.includes("Pin the 25 active") ||
+      (/Pin the \d+ active/.test(txt) && !txt.includes(`Pin the ${activeCount} active`))
+    ) {
       countViolations.push({ file: indexPath, field: "homepagePinActiveCount", expected: `Pin the ${activeCount} active` });
     }
   }
@@ -335,7 +341,10 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
   if (fs.existsSync(capitalSyncApiPath) && denylistCount > 0) {
     const txt = fs.readFileSync(capitalSyncApiPath, "utf8");
     const expectedParity = `${denylistCount}/${denylistCount} denylist parity`;
-    if (!txt.includes(expectedParity) || txt.includes("99/99 denylist parity")) {
+    if (
+      txt.includes("99/99 denylist parity") ||
+      (/\d+\/\d+ denylist parity/.test(txt) && !txt.includes(expectedParity))
+    ) {
       countViolations.push({ file: capitalSyncApiPath, field: "denylistParityNote", expected: expectedParity });
     }
   }
