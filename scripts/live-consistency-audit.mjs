@@ -952,6 +952,19 @@ async function main() {
     ]);
     record("order0044_dps_v312_owner_gov", dpsOwner === expectedGov, `owner=${dpsOwner}`, "high");
     record("order0044_well_known_agent_json", agentJsonRes.status === 200, `status=${agentJsonRes.status}`, "medium");
+    // ORDER-0046 (#261, #299): verify true creation tx provenance & pending sidecar disclosure
+    const dpsTx = String(activeC.DriverPackageStore?.txHash || "").toLowerCase();
+    const x402Tx = String(activeC.X402SettlementProofDriver?.txHash || "").toLowerCase();
+    const staleDpsTx = "0xe788bf00a3d167a80a9ff387693581e5e6e1db5cea189d8a7b8a0d58e4bc34a5";
+    const staleX402Tx = "0xcf0b9901c90f1d4b21480111e51261a623f5e6d8b3fe397ed700daa669790e3f";
+    record("order0046_dps_creation_tx_not_stale", dpsTx.startsWith("0x") && dpsTx !== staleDpsTx, `tx=${dpsTx.slice(0, 12)}`, "high");
+    record("order0046_x402_creation_tx_not_stale", x402Tx.startsWith("0x") && x402Tx !== staleX402Tx, `tx=${x402Tx.slice(0, 12)}`, "high");
+    record(
+      "order0046_sync_exposes_pending_v32_sidecars",
+      syncJson?.v32SidecarPendingHardening?.status === "PENDING_ORDER_0047_HARDENING",
+      `status=${syncJson?.v32SidecarPendingHardening?.status}`,
+      "medium"
+    );
   } catch (err) {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
   }

@@ -121,7 +121,7 @@ export async function executeSovereignGenesisDryRun({
     p.identityRegistry.toLowerCase(),
     maxQuoteAgeSec,
   ]);
-  const accountFactory = await deploy("PrincipalAccountFactory", [p.identityRegistry.toLowerCase()]);
+  const accountFactory = await deploy("PrincipalAccountFactory", [p.identityRegistry.toLowerCase(), "0x0000000000000000000000000000000000000000"]);
   const osTreasury = await deploy("OSTreasuryRouter", [
     deployerStr,
     mockUsdg.address.toString(),

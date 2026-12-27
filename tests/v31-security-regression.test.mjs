@@ -382,8 +382,9 @@ test("v3.1 [4]: PrincipalAccountFactory auto-clones PrincipalRiskKernel & releas
   const [sov] = await env.viewCall(cloneKernel, "sovereign");
   assert.equal(sov.toLowerCase(), ADDR_P1.toString().toLowerCase(), "Clone sovereign must be P1");
 
-  // Fund clone directly via MockUsdgToken? Wait: clone delegates to kernelImpl whose immutables (arbSys etc.) are intact!
+  // Fund clone directly with USDG & gas runway (MANDATE-00 v3.2 clone default minGasRunwayWei = 1e14 wei)
   await env.callTx(base.usdg, "mint", [kernelAddr, 100n * 10n ** 6n]);
+  await env.sendTx({ pk: PK_P1, from: ADDR_P1, to: createAddressFromString(kernelAddr), value: parseEther("0.001") });
   const abiCoder = AbiCoder.defaultAbiCoder();
   const allowedScope = keccak256(abiCoder.encode(["address", "address"], [base.usdg.address.toString(), ADDR_WORKER.toString()]));
   const gRes = await env.callTx(
