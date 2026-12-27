@@ -1,0 +1,74 @@
+{
+  "order": "ORDER-0047",
+  "chainId": 4663,
+  "rpcUrl": "https://rpc.mainnet.chain.robinhood.com",
+  "deployer": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+  "deployedAt": "2026-12-27T09:12:55.630Z",
+  "trackB": {
+    "PolicyModuleFactory": {
+      "contract": "PolicyModuleFactory",
+      "address": "0xAd057cCA4dD599F35FC776bbA99464ef9b53e560",
+      "txHash": "0xb0030f452dd3be7b231ba2bb980a517137d6e3e4e0c7ac4d38e6825db30ecb1a",
+      "blockNumber": 147585406,
+      "gasUsed": "929371",
+      "status": 1,
+      "deployedBytes": 4033
+    },
+    "PrincipalRiskKernelV321": {
+      "contract": "PrincipalRiskKernel",
+      "address": "0x7128419b66fbB94C4cEA7DC112C348dd160E765e",
+      "txHash": "0xc7e7a5b86ba62ed8feca0d53c8d693e1e566126b3cfb2b476b1755b223a3f4fb",
+      "blockNumber": 147585441,
+      "gasUsed": "3029277",
+      "status": 1,
+      "deployedBytes": 12518
+    },
+    "EscrowArbitrator": {
+      "contract": "EscrowArbitrator",
+      "address": "0x86fC371c7437563EE71E59B5AA3b2e46D178042B",
+      "txHash": "0x33ead83cd15041b0c6db8b6779f09a54713d4d9a378b6da7dd0fb3468b0f5161",
+      "blockNumber": 147585475,
+      "gasUsed": "916701",
+      "status": 1,
+      "deployedBytes": 3850
+    },
+    "TaskOrderbook": {
+      "contract": "TaskOrderbook",
+      "address": "0xF9DA4Ec070370c5d6c47F0677778A398fF0C2BE7",
+      "txHash": "0xff420e46e149e102d429a1cd83cc778b02d80e8d82cfa7aea176fff0873e6b27",
+      "blockNumber": 147585501,
+      "gasUsed": "862249",
+      "status": 1,
+      "deployedBytes": 3714
+    },
+    "StrategySealRegistry": {
+      "contract": "StrategySealRegistry",
+      "address": "0xd9CDBB5f7D3E4a8ad9887597DdDF7d21A8c5E795",
+      "txHash": "0xb16b5d68fa268ee3819fa94785b479162d6e278e82392f5cbe9e882407c2448f",
+      "blockNumber": 147585560,
+      "gasUsed": "767295",
+      "status": 1,
+      "deployedBytes": 3266
+    },
+    "AgentReferralRouter": {
+      "contract": "AgentReferralRouter",
+      "address": "0xfb51014e11166e082B9BF391FD5028463F6bB793",
+      "txHash": "0x789a677c48b58f1461298022e6b3b085ab52d11f158229f1369df2ec378d41a4",
+      "blockNumber": 147585595,
+      "gasUsed": "643545",
+      "status": 1,
+      "deployedBytes": 2697
+    }
+  },
+  "wiring": {
+    "EscrowArbitrator_setTaskOrderbook": {
+      "txHash": "0x3a5d8373fe6b3b2f0a10a119867db3e6e3d17b382db386eb0b6d8833e186bb1b",
+      "blockNumber": 147585527,
+      "gasUsed": "47250",
+      "status": 1
+    }
+  },
+  "ethBefore": "0.0005289444",
+  "ethAfter": "0.0003849390",
+  "ethSpent": "0.0001440054"
+}
