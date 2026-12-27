@@ -3,6 +3,7 @@ pragma solidity ^0.8.28;
 
 import "../interfaces/ICapitalDriver.sol";
 import "../interfaces/IMaintenanceFee.sol";
+import "../interfaces/IPrincipalKernelFactory.sol";
 
 /// @title MorphoYieldDriver
 /// @notice ERC-7579-style Capital Driver for idle USDG yield in ERC-4626 Morpho vaults (steakUSDGv2).
@@ -20,6 +21,8 @@ contract MorphoYieldDriver is ICapitalDriver {
     address public immutable vault;
     address public immutable usdg;
     address public immutable osTreasury;
+    address public primaryFactory;
+    address public fallbackFactory;
     uint16 public override maxAllocationBps;
     uint256 public maxSingleDepositUsd18;
     uint256 public depositedUsd18;
@@ -30,6 +33,7 @@ contract MorphoYieldDriver is ICapitalDriver {
     mapping(address => uint256) public principalDeposited;
     mapping(address => uint256) public sharesTracked;
 
+    event KernelFactoriesUpdated(address indexed primaryFactory, address indexed fallbackFactory);
     event YieldDeposited(uint256 amountUsd18, uint256 totalDepositedUsd18);
     event YieldWithdrawn(uint256 amountUsd18, uint256 totalDepositedUsd18);
     event DirectVaultDeposited(address indexed principal, uint256 usdgAmount, uint256 sharesMinted);
@@ -47,8 +51,26 @@ contract MorphoYieldDriver is ICapitalDriver {
     error InsufficientBalance(uint256 requested, uint256 available);
     error InvalidAction(uint8 action);
 
-    modifier onlyKernel() {
+    function isAuthorizedKernel(address caller) public view returns (bool) {
+        if (caller == kernel) return true;
+        if (primaryFactory != address(0) && IPrincipalKernelFactory(primaryFactory).isProtectedKernel(caller)) {
+            return true;
+        }
+        if (fallbackFactory != address(0) && IPrincipalKernelFactory(fallbackFactory).isProtectedKernel(caller)) {
+            return true;
+        }
+        return false;
+    }
+
+    function setKernelFactories(address primary_, address fallback_) external {
         if (msg.sender != kernel) revert NotKernel();
+        primaryFactory = primary_;
+        fallbackFactory = fallback_;
+        emit KernelFactoriesUpdated(primary_, fallback_);
+    }
+
+    modifier onlyKernel() {
+        if (!isAuthorizedKernel(msg.sender)) revert NotKernel();
         _;
     }
 

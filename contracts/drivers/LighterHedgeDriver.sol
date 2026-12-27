@@ -3,6 +3,7 @@ pragma solidity ^0.8.28;
 
 import "../interfaces/ICapitalDriver.sol";
 import "../interfaces/IMaintenanceFee.sol";
+import "../interfaces/IPrincipalKernelFactory.sol";
 
 /// @notice Robinhood Chain Lighter RH Domain deposit interface (0x94bAB9693Ba2f6358507eFfcbd372b0660AFfF9d).
 ///         Verified live across 68 Chain 4663 deposits (selector 0x8a857083):
@@ -31,6 +32,8 @@ contract LighterHedgeDriver is ICapitalDriver {
     address public immutable lighterDomain;
     address public immutable usdg;
     address public immutable osTreasury;
+    address public primaryFactory;
+    address public fallbackFactory;
     uint16 public override maxAllocationBps;
     uint16 public equityStalenessHaircutBps;
     uint32 public maxEquityAgeSec;
@@ -43,6 +46,7 @@ contract LighterHedgeDriver is ICapitalDriver {
 
     mapping(address => uint256) public marginDeposited;
 
+    event KernelFactoriesUpdated(address indexed primaryFactory, address indexed fallbackFactory);
     event LighterDepositBuilt(address indexed to, uint16 accountIndex, uint8 assetIndex, uint256 amount);
     event LighterMarginDeposited(address indexed principal, uint16 accountIndex, uint256 usdgAmount);
     event HedgeWithdrawalSettled(address indexed principal, uint256 usdgOut, uint256 appliedMargin, uint256 realizedProfit, uint256 feeUsdg, uint256 netUsdgOut);
@@ -60,8 +64,26 @@ contract LighterHedgeDriver is ICapitalDriver {
     error InvalidAction(uint8 action);
     error FutureTimestamp(uint64 observedAt, uint64 nowTs);
 
-    modifier onlyKernel() {
+    function isAuthorizedKernel(address caller) public view returns (bool) {
+        if (caller == kernel) return true;
+        if (primaryFactory != address(0) && IPrincipalKernelFactory(primaryFactory).isProtectedKernel(caller)) {
+            return true;
+        }
+        if (fallbackFactory != address(0) && IPrincipalKernelFactory(fallbackFactory).isProtectedKernel(caller)) {
+            return true;
+        }
+        return false;
+    }
+
+    function setKernelFactories(address primary_, address fallback_) external {
         if (msg.sender != kernel) revert NotKernel();
+        primaryFactory = primary_;
+        fallbackFactory = fallback_;
+        emit KernelFactoriesUpdated(primary_, fallback_);
+    }
+
+    modifier onlyKernel() {
+        if (!isAuthorizedKernel(msg.sender)) revert NotKernel();
         _;
     }
 

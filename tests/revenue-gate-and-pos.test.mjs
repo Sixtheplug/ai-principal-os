@@ -85,7 +85,7 @@ test("Revenue gate blocks graduation until 10,000 USDG combined 3% revenue, then
   const gatekeeper = await env.deploy("NotarizedRegistry", [ADDR_OWNER.toString()]);
   const idReg = await env.deploy("ERC8004IdentityRegistry", [ADDR_OWNER.toString()]);
   const teeVal = await env.deploy("TEEAttestationValidator", [ADDR_OWNER.toString(), idReg.address.toString(), 3600]);
-  const factory = await env.deploy("PrincipalAccountFactory", [idReg.address.toString()]);
+  const factory = await env.deploy("PrincipalAccountFactory", [idReg.address.toString(), "0x0000000000000000000000000000000000000000"]);
   const usdg = await env.deploy("MockUsdgToken", []);
   const ethFeed = await env.deploy("MockEthUsdFeed", []);
   // $2,000 ETH/USD (8 dec)

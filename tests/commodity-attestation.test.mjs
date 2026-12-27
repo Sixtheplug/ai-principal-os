@@ -70,7 +70,7 @@ test("Commodity-runtime principal reaches isAttested() == true and evolutionWeig
   const idReg = await deploy("ERC8004IdentityRegistry", [addrGuardian.toString()]);
   const tee = await deploy("TEEAttestationValidator", [addrGuardian.toString(), idReg.address.toString(), 3600]);
   const treasury = await deploy("OSTreasuryRouter", [addrGuardian.toString(), usdg.address.toString(), ethFeed.address.toString(), 10_000_000_000n]);
-  const factory = await deploy("PrincipalAccountFactory", [idReg.address.toString()]);
+  const factory = await deploy("PrincipalAccountFactory", [idReg.address.toString(), "0x0000000000000000000000000000000000000000"]);
   const gov = await deploy("PrincipalEvolutionGovernor", [
     addrGuardian.toString(),
     factory.address.toString(),

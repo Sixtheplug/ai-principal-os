@@ -104,7 +104,7 @@ async function setupEnv() {
     const repReg = await deploy("ERC8004ReputationRegistry", [idReg.address.toString(), zero, zero, zero]);
     const valReg = await deploy("ERC8004ValidationRegistry", [ADDR_OWNER.toString()]);
     const tee = await deploy("TEEAttestationValidator", [ADDR_OWNER.toString(), idReg.address.toString(), 3600]);
-    const factory = await deploy("PrincipalAccountFactory", [idReg.address.toString()]);
+    const factory = await deploy("PrincipalAccountFactory", [idReg.address.toString(), "0x0000000000000000000000000000000000000000"]);
     const treasury = await deploy("OSTreasuryRouter", [ADDR_OWNER.toString(), usdg.address.toString(), ethFeed.address.toString(), 10_000n * 10n ** 6n]);
     const gov = await deploy("PrincipalEvolutionGovernor", [
       ADDR_OWNER.toString(),

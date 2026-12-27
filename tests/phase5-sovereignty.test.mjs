@@ -79,7 +79,7 @@ test("Phase 5: self-spawning lineage, Sybil immunity, Custody Firewall, and irre
   const gatekeeper = await env.deploy("NotarizedRegistry", [ADDR_OWNER.toString()]);
   const idReg = await env.deploy("ERC8004IdentityRegistry", [ADDR_OWNER.toString()]);
   const teeVal = await env.deploy("TEEAttestationValidator", [ADDR_OWNER.toString(), idReg.address.toString(), 3600]);
-  const factory = await env.deploy("PrincipalAccountFactory", [idReg.address.toString()]);
+  const factory = await env.deploy("PrincipalAccountFactory", [idReg.address.toString(), "0x0000000000000000000000000000000000000000"]);
   const mockUsdg = await env.deploy("MockUsdgToken", []);
   const mockEthFeed = await env.deploy("MockEthUsdFeed", []);
   const osTreasury = await env.deploy("OSTreasuryRouter", [

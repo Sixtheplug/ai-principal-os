@@ -18,8 +18,10 @@ contract PrincipalAccountFactory {
     mapping(uint256 => address) public principalAccountOf;
     mapping(uint256 => address) public principalKernelOf;
     mapping(address => bool) public isProtectedKernel;
+    mapping(uint256 => mapping(address => bool)) public approvedChildSpawns;
 
     event KernelImplementationUpdated(address indexed implementation);
+    event ChildSpawnApproved(uint256 indexed parentAgentId, address indexed childAccount, bool approved);
     event PrincipalSpawned(
         uint256 indexed agentId,
         address indexed sovereignAccount,
@@ -36,9 +38,13 @@ contract PrincipalAccountFactory {
     error AlreadySpawned(address sovereignAccount);
     error CloneFailed();
 
-    constructor(address identityRegistry_) {
+    constructor(address identityRegistry_, address kernelImplementation_) {
         if (identityRegistry_ == address(0)) revert ZeroAddress();
         identityRegistry = ERC8004IdentityRegistry(identityRegistry_);
+        if (kernelImplementation_ != address(0)) {
+            kernelImplementation = kernelImplementation_;
+            emit KernelImplementationUpdated(kernelImplementation_);
+        }
     }
 
     function setKernelImplementation(address impl) external {
@@ -46,6 +52,18 @@ contract PrincipalAccountFactory {
         if (impl == address(0)) revert ZeroAddress();
         kernelImplementation = impl;
         emit KernelImplementationUpdated(impl);
+    }
+
+    /// @notice Allows a parent Principal owner to pre-approve a distinct child EOA for mitosis spawning.
+    function approveChildSpawn(uint256 parentAgentId, address childAccount, bool approved) external {
+        if (childAccount == address(0)) revert ZeroAddress();
+        if (!identityRegistry.isActive(parentAgentId)) revert InvalidParent(parentAgentId);
+        (address parentSov, , , ) = identityRegistry.principals(parentAgentId);
+        if (msg.sender != principalAccountOf[parentAgentId] && msg.sender != parentSov) {
+            revert UnauthorizedParent(parentAgentId);
+        }
+        approvedChildSpawns[parentAgentId][childAccount] = approved;
+        emit ChildSpawnApproved(parentAgentId, childAccount, approved);
     }
 
     function _cloneMinimalProxy(address impl) internal returns (address instance) {
@@ -75,8 +93,13 @@ contract PrincipalAccountFactory {
         if (parentAgentId != 0) {
             if (!identityRegistry.isActive(parentAgentId)) revert InvalidParent(parentAgentId);
             (address parentSov, , , ) = identityRegistry.principals(parentAgentId);
-            if (msg.sender != principalAccountOf[parentAgentId] && msg.sender != parentSov) {
+            bool isParent = (msg.sender == principalAccountOf[parentAgentId] || msg.sender == parentSov);
+            bool isApprovedChild = approvedChildSpawns[parentAgentId][sovereignAccount];
+            if (!isParent && !isApprovedChild) {
                 revert UnauthorizedParent(parentAgentId);
+            }
+            if (isApprovedChild) {
+                approvedChildSpawns[parentAgentId][sovereignAccount] = false;
             }
             generation = generationOf[parentAgentId] + 1;
             childrenCount[parentAgentId] += 1;

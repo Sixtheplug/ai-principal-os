@@ -89,7 +89,7 @@ test("ORDER-0019 [#71-#75]: v3.1.1 clone lock, sovereign() Lighter routing, v4 S
 
   // #72: Spawn P1 & P2 via factory with patched kernel template -> sovereign() == P1/P2 (NOT deployer)
   const idReg = await env.deploy("ERC8004IdentityRegistry", [ADDR_GOV.toString()]);
-  const factory = await env.deploy("PrincipalAccountFactory", [idReg.address.toString()]);
+  const factory = await env.deploy("PrincipalAccountFactory", [idReg.address.toString(), "0x0000000000000000000000000000000000000000"]);
   await env.call(idReg, "setAccountFactory", [factory.address.toString()]);
   await env.call(factory, "setKernelImplementation", [kernelTpl.address.toString()]);
   const spawn1 = await env.call(factory, "spawnPrincipal", [ADDR_P1.toString(), 0n, "https://example.com/p1.json"], PK_P1, ADDR_P1);

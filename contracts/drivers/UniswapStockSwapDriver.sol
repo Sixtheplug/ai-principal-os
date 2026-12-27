@@ -5,6 +5,7 @@ import "../interfaces/ICapitalDriver.sol";
 import "../interfaces/IERC8056.sol";
 import "../interfaces/IChainlinkGuards.sol";
 import "../interfaces/IMaintenanceFee.sol";
+import "../interfaces/IPrincipalKernelFactory.sol";
 import "../NotarizedRegistry.sol";
 
 interface IERC20DecimalsSwap is IERC20Settlement {
@@ -28,6 +29,8 @@ contract UniswapStockSwapDriver is ICapitalDriver {
     NotarizedRegistry public immutable gatekeeper;
     address public immutable usdg;
     address public immutable osTreasury;
+    address public primaryFactory;
+    address public fallbackFactory;
     uint16 public override maxAllocationBps;
     uint16 public maxOracleSlippageBps;
     uint32 public oracleHeartbeatSec;
@@ -40,6 +43,7 @@ contract UniswapStockSwapDriver is ICapitalDriver {
     mapping(address => mapping(address => uint256)) public usdgCostBasis;
     mapping(address => mapping(address => uint256)) public trackedShares;
 
+    event KernelFactoriesUpdated(address indexed primaryFactory, address indexed fallbackFactory);
     event RouterApprovalUpdated(address indexed router, bool approved);
     event SwapCheckedAndRecorded(
         address indexed token,
@@ -69,8 +73,26 @@ contract UniswapStockSwapDriver is ICapitalDriver {
     error SlippageExceeded(uint256 actualBps, uint256 maxBps);
     error OracleSlippageExceeded(uint256 actualPriceUsd18, uint256 oraclePriceUsd18, uint256 maxBps);
 
+    function isAuthorizedKernel(address caller) public view returns (bool) {
+        if (caller == kernel) return true;
+        if (primaryFactory != address(0) && IPrincipalKernelFactory(primaryFactory).isProtectedKernel(caller)) {
+            return true;
+        }
+        if (fallbackFactory != address(0) && IPrincipalKernelFactory(fallbackFactory).isProtectedKernel(caller)) {
+            return true;
+        }
+        return false;
+    }
+
+    function setKernelFactories(address primary_, address fallback_) external {
+        if (msg.sender != kernel && msg.sender != gatekeeper.governance()) revert NotGovernance();
+        primaryFactory = primary_;
+        fallbackFactory = fallback_;
+        emit KernelFactoriesUpdated(primary_, fallback_);
+    }
+
     modifier onlyKernel() {
-        if (msg.sender != kernel) revert NotKernel();
+        if (!isAuthorizedKernel(msg.sender)) revert NotKernel();
         _;
     }
 
@@ -97,7 +119,7 @@ contract UniswapStockSwapDriver is ICapitalDriver {
         gatekeeper = NotarizedRegistry(gatekeeper_);
         usdg = usdg_;
         osTreasury = osTreasury_;
-        maxAllocationBps = maxAllocationBps_;
+        maxAllocationBps = maxAllocationBps_ == 0 ? 2000 : maxAllocationBps_;
         maxOracleSlippageBps = maxOracleSlippageBps_;
         oracleHeartbeatSec = oracleHeartbeatSec_ == 0 ? 3600 : oracleHeartbeatSec_;
     }

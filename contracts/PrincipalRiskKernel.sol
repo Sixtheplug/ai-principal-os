@@ -234,21 +234,48 @@ contract PrincipalRiskKernel {
         kernelState = KernelState.ACTIVE;
         primaryLiquidityOpen = true;
         riskParams = RiskParams({
-            maxDailyDrawdownBps: 500,
-            maxSingleAssetBps: 2500,
+            maxDailyDrawdownBps: 300,
+            maxSingleAssetBps: 2000,
             offSessionMaxNotionalBps: 500,
             offSessionMaxSlippageBps: 25,
-            insolvencyFloorUsd18: 0,
-            minGasRunwayWei: 0,
-            opExDailyBudget: 1_000_000 * WAD,
-            sequencerGracePeriodSec: 60,
+            insolvencyFloorUsd18: 1000 * WAD,
+            minGasRunwayWei: 1e14,
+            opExDailyBudget: 100 * WAD,
+            sequencerGracePeriodSec: 3600,
             oracleHeartbeatSec: 3600,
-            maxActionsPerL2Block: 100
+            maxActionsPerL2Block: 6
         });
         sessionStartNavUsd18 = _initialNavUsd18;
         latestNavUsd18 = _initialNavUsd18;
         latestNavTimestamp = block.timestamp;
         opExWindowStart = block.timestamp;
+    }
+
+    event RiskParamsUpdated(uint16 maxDailyDrawdownBps, uint16 maxSingleAssetBps, uint256 insolvencyFloorUsd18, uint256 opExDailyBudget, uint32 maxActionsPerL2Block);
+
+    /// @notice Allows the sovereign owner to update RiskParams within safe protocol bounds.
+    function updateRiskParams(RiskParams calldata params) external onlySovereign {
+        require(params.maxDailyDrawdownBps <= 2000, "DRAWDOWN_CAP");
+        require(params.maxSingleAssetBps <= 5000, "SINGLE_ASSET_CAP");
+        require(params.maxActionsPerL2Block > 0 && params.maxActionsPerL2Block <= 100, "RATE_LIMIT_BOUNDS");
+        riskParams = params;
+        emit RiskParamsUpdated(
+            params.maxDailyDrawdownBps,
+            params.maxSingleAssetBps,
+            params.insolvencyFloorUsd18,
+            params.opExDailyBudget,
+            params.maxActionsPerL2Block
+        );
+    }
+
+    /// @notice Deterministic UTC session-window check: Mon 01:00 UTC .. Sat 01:00 UTC.
+    function isSessionWindowOpen(uint256 ts) public pure returns (bool) {
+        uint256 dayOfWeek = ((ts / 1 days) + 3) % 7;
+        uint256 secInDay = ts % 1 days;
+        if (dayOfWeek == 0) return secInDay >= 1 hours;
+        if (dayOfWeek >= 1 && dayOfWeek <= 4) return true;
+        if (dayOfWeek == 5) return secInDay < 1 hours;
+        return false;
     }
 
     // -------------------------------------------------------------------------
