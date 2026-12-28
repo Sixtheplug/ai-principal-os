@@ -1,0 +1,65 @@
+{
+  "order": "ORDER-0064",
+  "track": "Track A (live config txs)",
+  "oversightIssue": "#403",
+  "chainId": 4663,
+  "executedAtUtc": "2026-12-28T16:25:35Z",
+  "signer": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5",
+  "balBeforeEth": "0.00011203450609578",
+  "balAfterEth": "0.00010807131663778",
+  "ethSpent": "0.000003963189458",
+  "receipts": [
+    {
+      "issue": "#393",
+      "action": "NotarizedRegistry.setDriverApproved(MorphoYieldDriverV32, true)",
+      "target": "0xe3Ed39b0dFc8f9957881E5C2F60e427B4a7271fe",
+      "arg": "0xA86545Ec98Dd1FF380F6Ed2b59236D55De4A832d",
+      "txHash": "0xcdab0c6b0510bdfb71f68ef90d595df91c3b8f9c475bb168456c4716305b5d00",
+      "blockNumber": 148470605,
+      "gasUsed": "48489",
+      "status": 1
+    },
+    {
+      "issue": "#393",
+      "action": "NotarizedRegistry.setDriverApproved(UniswapStockSwapDriverV32, true)",
+      "target": "0xe3Ed39b0dFc8f9957881E5C2F60e427B4a7271fe",
+      "arg": "0x53bdB39f117B1759767BdaD98b47dAA45e2b5029",
+      "txHash": "0x8b0b6aa337e9831e6d46a4c19622a53827ae8e12b0d67399fa3ea676c74d5560",
+      "blockNumber": 148470647,
+      "gasUsed": "48486",
+      "status": 1
+    },
+    {
+      "issue": "#393",
+      "action": "NotarizedRegistry.setDriverApproved(LighterHedgeDriverV32, true)",
+      "target": "0xe3Ed39b0dFc8f9957881E5C2F60e427B4a7271fe",
+      "arg": "0x589ed445cD2Fd075db7cAC6ABf1D19a6d0c11aE4",
+      "txHash": "0x438468538fc933c42fcbf73995b5e786b7adddbefb90243919b29fcfdccb29e1",
+      "blockNumber": 148470688,
+      "gasUsed": "48490",
+      "status": 1
+    },
+    {
+      "issue": "#396",
+      "action": "UniswapStockSwapDriverV32.setRouterApproved(SwapRouter02, true)",
+      "target": "0x53bdB39f117B1759767BdaD98b47dAA45e2b5029",
+      "arg": "0xCaf681a66D020601342297493863E78C959E5cb2",
+      "txHash": "0x135da9c61a7e6ea31947115541cb52eacba8fe15f0f49aefccecc51e9fe3282a",
+      "blockNumber": 148470728,
+      "gasUsed": "51889",
+      "status": 1
+    }
+  ],
+  "verification": {
+    "approvedMorphoV32": true,
+    "approvedSwapV32": true,
+    "approvedLighterV32": true,
+    "approvedSwapRouter02": true
+  },
+  "remainingTrackB": [
+    "A1 (#390): PrincipalAccountFactoryV32.setKernelImplementation requires active PrincipalEvolutionGovernor path (reverted for both P1 and DEP in staticCall).",
+    "A4/B1 (#397): UniswapStockSwapDriverV32 has no setOracleHeartbeatSec setter & PrincipalCreditBus.ORACLE_HEARTBEAT_SEC is constant -> require redeploys with 86400s.",
+    "B2/B3 (#398): PrincipalRiskKernel & PrincipalBrowserPolicyModule oraclePaused() try/catch patched on main; live clones/modules need redeploy to reflect fix.",
+    "B4 (#395): FactoryV32 child spawn registrar authorization path."
+  ]
+}
