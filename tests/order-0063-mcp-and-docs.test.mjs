@@ -43,4 +43,19 @@ test("ORDER-0063 (#388, #389): briefing Section 6 notes authoritative 104-entry 
   assert.ok(!capLlms.includes("Compiled ABIs for all 38 live contracts (machine-readable"));
   assert.ok(brief.includes("104`-entry"));
   assert.ok(brief.includes("0x891876aae06d7a377Edc1902982FE097DF775424"));
+  const denylistNote = brief.split(/\r?\n/).find((line) => line.includes("Authoritative Denylist")) || "";
+  for (const addr of [
+    "0xf470f70384CD509b987EECe71131B04117c4C1e4",
+    "0x53bdB39f117B1759767BdaD98b47dAA45e2b5029",
+    "0xC4c2eD59D438332d5B08195C791bbf4775Cd9AF9",
+  ]) {
+    assert.ok(denylistNote.includes(addr), `briefing denylist note missing superseded Track B ${addr}`);
+  }
+  for (const addr of [
+    "0x2E69645C6f871d2e5C306fB76523F2FD4A46E52E",
+    "0x79f0A793Bb0F82E7e49b67e76B1d07Bbb34a1557",
+    "0x847fc435f289648fd2E708c89A73aFdf533D52e4",
+  ]) {
+    assert.equal(denylistNote.includes(addr), false, `briefing denylist note must not cite active Track B ${addr}`);
+  }
 });

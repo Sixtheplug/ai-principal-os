@@ -40,6 +40,14 @@ test("ORDER-0064: active.json promotes 3 Track B contracts and 104-entry denylis
   }
   const activeSet = new Set(Object.values(active.contracts).map((c) => String(c.address).toLowerCase()));
   for (const a of activeSet) assert.equal(revoked.has(a), false, `active/revoked overlap ${a}`);
+  const briefing = fs.readFileSync(path.join(OS_ROOT, "AGENT_BRIEFING.md"), "utf8");
+  const denylistNote = briefing.split(/\r?\n/).find((line) => line.includes("Authoritative Denylist")) || "";
+  for (const addr of [OLD_BUS, OLD_SWAP, OLD_POLICY]) {
+    assert.ok(denylistNote.includes(addr), `AGENT_BRIEFING denylist note missing superseded Track B ${addr}`);
+  }
+  for (const addr of [NEW_BUS, NEW_SWAP, NEW_POLICY]) {
+    assert.equal(denylistNote.includes(addr), false, `AGENT_BRIEFING denylist note must not cite active Track B ${addr}`);
+  }
 });
 
 test("ORDER-0064 (#392): MCP default morpho/swap routing targets live V32 drivers", async (t) => {

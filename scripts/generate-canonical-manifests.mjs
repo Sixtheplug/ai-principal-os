@@ -103,18 +103,41 @@ export function countMcpTools(webRoot) {
   return names.size;
 }
 
+function isHistoricalHeading(trimmed) {
+  return (
+    (/^#/.test(trimmed) && /revoked|deprecated|superseded|migration|historical|v2\s*→\s*v3|v2\s*->\s*v3/i.test(trimmed)) ||
+    /^export const (REVOKED_|SUPERSEDED_)/.test(trimmed)
+  );
+}
+
+function leavesHistoricalSection(trimmed) {
+  return (
+    (/^##\s/.test(trimmed) && !/revoked|deprecated|superseded|migration|historical/i.test(trimmed)) ||
+    (/^export const /.test(trimmed) && !/^export const (REVOKED_|SUPERSEDED_)/.test(trimmed))
+  );
+}
+
 function replaceRevoked(text, C) {
-  let out = text;
   const map = { ...REVOKED_TO_V31, ...SUPERSEDED_REPUTATION_TO_ACTIVE };
-  for (const [bad, good] of Object.entries(map)) {
-    if (bad.length === 42) {
-      out = out.replace(new RegExp(bad, "gi"), good);
+  const lines = text.split(/\r?\n/);
+  let inHistorical = false;
+  const outLines = lines.map((line) => {
+    const trimmed = line.trim();
+    if (isHistoricalHeading(trimmed)) inHistorical = true;
+    else if (leavesHistoricalSection(trimmed)) inHistorical = false;
+    if (inHistorical) return line;
+    let out = line;
+    for (const [bad, good] of Object.entries(map)) {
+      if (bad.length === 42) {
+        out = out.replace(new RegExp(bad, "gi"), good);
+      }
     }
-  }
-  // Truncated legacy references in INV-15
-  out = out.replace(/0x61AD3fd6…/gi, `${C.PrincipalEvolutionGovernor.address.slice(0, 10)}…`);
-  out = out.replace(/0xa3e1dEC7…b93c/gi, C.PrincipalBrowserPolicyModule.address);
-  return out;
+    // Truncated legacy references in INV-15
+    out = out.replace(/0x61AD3fd6…/gi, `${C.PrincipalEvolutionGovernor.address.slice(0, 10)}…`);
+    out = out.replace(/0xa3e1dEC7…b93c/gi, C.PrincipalBrowserPolicyModule.address);
+    return out;
+  });
+  return outLines.join("\n");
 }
 
 export function getAllSurfacePaths(osRoot, webRoot) {
@@ -223,14 +246,9 @@ export function scanZeroRevoked(filePath, extraBanned = []) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const trimmed = line.trim();
-    if (
-      (/^#/.test(trimmed) && /revoked|deprecated|superseded|migration|historical|v2\s*→\s*v3|v2\s*->\s*v3/i.test(trimmed)) ||
-      /^export const (REVOKED_|SUPERSEDED_)/.test(trimmed)
-    ) {
+    if (isHistoricalHeading(trimmed)) {
       inHistorical = true;
-    } else if (/^##\s/.test(trimmed) && !/revoked|deprecated|superseded|migration|historical/i.test(trimmed)) {
-      inHistorical = false;
-    } else if (/^export const /.test(trimmed) && !/^export const (REVOKED_|SUPERSEDED_)/.test(trimmed)) {
+    } else if (leavesHistoricalSection(trimmed)) {
       inHistorical = false;
     }
     if (inHistorical) continue;
@@ -345,6 +363,28 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
         file: briefingPath,
         field: "briefingSection6Authoritative104",
         expected: "104-entry authoritative denylist note",
+      });
+    }
+    const denylistNote = (txt.split(/\r?\n/).find((line) => line.includes("Authoritative Denylist")) || "");
+    const supersededTrackB = [
+      "0xf470f70384cd509b987eece71131b04117c4c1e4",
+      "0x53bdb39f117b1759767bdad98b47daa45e2b5029",
+      "0xc4c2ed59d438332d5b08195c791bbf4775cd9af9",
+    ];
+    const activeTrackB = [
+      "0x2e69645c6f871d2e5c306fb76523f2fd4a46e52e",
+      "0x79f0a793bb0f82e7e49b67e76b1d07bbb34a1557",
+      "0x847fc435f289648fd2e708c89a73afdf533d52e4",
+    ];
+    const noteLower = denylistNote.toLowerCase();
+    if (
+      denylistNote &&
+      (supersededTrackB.some((addr) => !noteLower.includes(addr)) || activeTrackB.some((addr) => noteLower.includes(addr)))
+    ) {
+      countViolations.push({
+        file: briefingPath,
+        field: "briefingSection6TrackBDenylist",
+        expected: "superseded ORDER-0064 Track B addresses only",
       });
     }
   }
