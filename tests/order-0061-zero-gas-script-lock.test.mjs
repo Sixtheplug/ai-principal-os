@@ -37,6 +37,7 @@ const OPERATIONAL_TEST_GUARD = [
   "scripts/deploy-principal-kernel.mjs",
   "scripts/settle-work-and-stipend.mjs",
   "scripts/topup-and-drip-stage0.mjs",
+  "scripts/deploy-order-0069-research-sandbox-v2.mjs",
 ];
 
 function cleanEnv(extra = {}) {

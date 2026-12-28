@@ -56,7 +56,8 @@ contract ResearchSandboxRegistry {
     uint256 public constant MAX_SINGLE_ASSET_BPS = 2000;
     uint256 public constant ORACLE_HEARTBEAT_SEC = 86_400;
     uint256 public constant STRATEGY_TIMELOCK_SEC = 1 days;
-    uint256 public constant SCORE_EPSILON = 1;
+    /// @notice Minimum on-chain score gain in basis points required for KEEP (Blood App Spec 6 §3.3).
+    uint256 public constant MIN_MARGIN_BPS = 25;
 
     enum Decision {
         NONE,
@@ -267,16 +268,18 @@ contract ResearchSandboxRegistry {
         if (crashed) {
             decision = Decision.CRASH;
         } else {
-            int256 baseline = baselineScoreOf[e.agentId];
+            int256 baselineScore = baselineScoreOf[e.agentId];
             uint256 baselineComplexity = baselineComplexityOf[e.agentId];
-            if (candidateScore > baseline + int256(SCORE_EPSILON)) {
-                decision = Decision.KEEP;
-            } else if (candidateScore < baseline - int256(SCORE_EPSILON)) {
-                decision = Decision.DISCARD;
-            } else if (complexityScore < baselineComplexity) {
-                decision = Decision.KEEP;
-            } else {
-                decision = Decision.DISCARD;
+            decision = Decision.DISCARD;
+            if (candidateScore > baselineScore) {
+                uint256 gain;
+                // candidateScore > baselineScore, so the modular gap is the exact difference for any int256 pair.
+                unchecked {
+                    gain = uint256(candidateScore) - uint256(baselineScore);
+                }
+                if (gain >= MIN_MARGIN_BPS && (complexityScore <= baselineComplexity || gain > 2 * MIN_MARGIN_BPS)) {
+                    decision = Decision.KEEP;
+                }
             }
         }
         e.decision = decision;

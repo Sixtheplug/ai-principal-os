@@ -160,10 +160,10 @@ test("ORDER-0066: caps, solvency floor, frozen scorer, OOS sessions, oracles, si
   const shortOos = await env.call(ctx.registry, "submitOosReceipt", [experimentId, 14n, 120n, 3n, false], PK_P1, ADDR_P1);
   assert.equal(reverted(shortOos), true, "<15 sessions must revert");
 
-  const decided = await env.call(ctx.registry, "submitOosReceipt", [experimentId, 15n, 100n, 3n, false], PK_P1, ADDR_P1);
+  const decided = await env.call(ctx.registry, "submitOosReceipt", [experimentId, 15n, 125n, 3n, false], PK_P1, ADDR_P1);
   assert.equal(reverted(decided), false, "15-session receipt should succeed");
   const exp = await env.view(ctx.registry, "experiments", [experimentId]);
-  assert.equal(Number(exp.decision), 1, "simplicity tie-break should KEEP");
+  assert.equal(Number(exp.decision), 1, "a 25 bps gain with lower complexity should KEEP");
 
   const loosen = await env.call(ctx.registry, "proposePromotion", [experimentId, 301n, 2000n], PK_P1, ADDR_P1);
   assert.equal(reverted(loosen), true, "risk loosening must revert");
