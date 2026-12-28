@@ -1,0 +1,217 @@
+{
+  "order": "ORDER-0064",
+  "track": "Track B (#397, #398)",
+  "chainId": 4663,
+  "startedUtc": "2026-12-28T16:53:18.776Z",
+  "oversightIssue": "#403",
+  "txs": [
+    {
+      "label": "deploy PrincipalCreditBus",
+      "txHash": "0xb1fccca320742d5cf321e07e26860294b11f99730c7bfb60f6da4942fcb192d4",
+      "blockNumber": 148485657,
+      "gasUsed": "2516675",
+      "from": "0x5fFD27d236441190a93D7E8435bb21000b56b7be"
+    },
+    {
+      "label": "deploy UniswapStockSwapDriverV32",
+      "txHash": "0x34986a3d98bf10c8fbc3ed4f57262bc9e3b904a22a3aedc51c6c7a1aa7946730",
+      "blockNumber": 148485704,
+      "gasUsed": "1962706",
+      "from": "0x5fFD27d236441190a93D7E8435bb21000b56b7be"
+    },
+    {
+      "label": "newSwap.setRouterApproved(SwapRouter02,true)",
+      "txHash": "0x008bac0b05dc434f2ee11c90348b6b0caf3ac4fd2d0b65589b6ccbb281cf6d3c",
+      "blockNumber": 148485744,
+      "gasUsed": "51815",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    },
+    {
+      "label": "newSwap.setKernelFactories(FactoryV32, legacyFactory)",
+      "txHash": "0xe79c3b24c06b766b9472452d428fdb14c376d1ea71e7e6fe8264e699c0292af5",
+      "blockNumber": 148485780,
+      "gasUsed": "56939",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    },
+    {
+      "label": "NotarizedRegistry.setDriverApproved(newSwapV32,true)",
+      "txHash": "0x73a7c5ee761ddcabaa07150f6d60619a3b742b97de5636f0b921141ef4a11622",
+      "blockNumber": 148485820,
+      "gasUsed": "48412",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    },
+    {
+      "label": "deploy PrincipalBrowserPolicyModule",
+      "txHash": "0x06564d07bdbc85a200b2293b717ae7b552e7021de904e00aca8d3790af1b0c3e",
+      "blockNumber": 148485868,
+      "gasUsed": "1319470",
+      "from": "0x5fFD27d236441190a93D7E8435bb21000b56b7be"
+    },
+    {
+      "label": "newModule.registerStockTokenFeed(0x5fc536)",
+      "txHash": "0x17ee5b6c42846f2275f6611bde47d244e85d4c198a5cc59d3cae055d61837ca7",
+      "blockNumber": 148485918,
+      "gasUsed": "46453",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    },
+    {
+      "label": "newModule.registerStockTokenFeed(0xd0601C)",
+      "txHash": "0x5cead85e36255ff762be24a1a461a1be5bece916bedaa23fed0c8bef0ee4af74",
+      "blockNumber": 148485958,
+      "gasUsed": "46464",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    },
+    {
+      "label": "newModule.registerStockTokenFeed(0xaF3D76)",
+      "txHash": "0xa9a9030495125c9291b734f09e0b3a63329b9136459e96141cd4d15c2e86afe6",
+      "blockNumber": 148486001,
+      "gasUsed": "46464",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    },
+    {
+      "label": "newModule.registerStockTokenFeed(0x322F09)",
+      "txHash": "0xe9bbfd1826238627e4072fa6ebb7b4c60d2eefd45a61dbdcfcc964740cf8e0ca",
+      "blockNumber": 148486043,
+      "gasUsed": "46452",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    },
+    {
+      "label": "newModule.registerStockTokenFeed(0xe93237)",
+      "txHash": "0x78315e2f6b92b6efea8b37ae4b71006ff545c583f1a736bc3f927a555e9f0b9a",
+      "blockNumber": 148486084,
+      "gasUsed": "46464",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    },
+    {
+      "label": "newModule.registerStockTokenFeed(0x12f190)",
+      "txHash": "0x9e97ba876929790c3de87a03a92e8b2a75eb411966e17b0a29c6911ff967d898",
+      "blockNumber": 148486127,
+      "gasUsed": "46464",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    },
+    {
+      "label": "newModule.registerStockTokenFeed(0xc0D645)",
+      "txHash": "0xa7557d31b8b61e799adf48666b725d7df678c959b90ea4faa0151aa00a8fcb57",
+      "blockNumber": 148486166,
+      "gasUsed": "46465",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    },
+    {
+      "label": "newModule.registerStockTokenFeed(0x2e0847)",
+      "txHash": "0x675367459f4b737678db1b87522210654bb488b3deb33f9a023bf4c76b23158f",
+      "blockNumber": 148486202,
+      "gasUsed": "46464",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    },
+    {
+      "label": "newModule.registerStockTokenFeed(0x117cc2)",
+      "txHash": "0x624cc5d808b1cdb9867a290864700443dbb3ddba5d8c8840ea97b1bf79281e4c",
+      "blockNumber": 148486243,
+      "gasUsed": "46463",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    },
+    {
+      "label": "newModule.registerStockTokenFeed(0xD5f387)",
+      "txHash": "0x0c134761db0e9c55658b66b06bc581dd078b72b326a67e3c52032b9819b1ee83",
+      "blockNumber": 148486284,
+      "gasUsed": "46464",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    },
+    {
+      "label": "newModule.registerStockTokenFeed(0xC9a981)",
+      "txHash": "0xd35d7450f063634fb137d397544f13dda33fe9eab791bf64973659319e965f73",
+      "blockNumber": 148486323,
+      "gasUsed": "46464",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    },
+    {
+      "label": "newModule.registerStockTokenFeed(0x0Bd7D3)",
+      "txHash": "0x2ba475c01e2be357930abbdb71b4eb0a95d491dd860ebc490ff1e92cf0594afb",
+      "blockNumber": 148486363,
+      "gasUsed": "46463",
+      "from": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5"
+    }
+  ],
+  "contracts": {
+    "PrincipalCreditBus": {
+      "address": "0x2E69645C6f871d2e5C306fB76523F2FD4A46E52E",
+      "creationTxHash": "0xb1fccca320742d5cf321e07e26860294b11f99730c7bfb60f6da4942fcb192d4",
+      "blockNumber": 148485657,
+      "gasUsed": "2516675",
+      "deployedBytes": 11086,
+      "deployer": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "note": "ORACLE_HEARTBEAT_SEC=86400",
+      "verify": {
+        "ORACLE_HEARTBEAT_SEC": "86400",
+        "identityRegistry": "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+        "gatekeeper": "0xe3Ed39b0dFc8f9957881E5C2F60e427B4a7271fe"
+      }
+    },
+    "UniswapStockSwapDriverV32": {
+      "address": "0x79f0A793Bb0F82E7e49b67e76B1d07Bbb34a1557",
+      "creationTxHash": "0x34986a3d98bf10c8fbc3ed4f57262bc9e3b904a22a3aedc51c6c7a1aa7946730",
+      "blockNumber": 148485704,
+      "gasUsed": "1962706",
+      "deployedBytes": 8648,
+      "deployer": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "note": "contracts/drivers/UniswapStockSwapDriver.sol, oracleHeartbeatSec=86400, kernel=Principal#1",
+      "verify": {
+        "oracleHeartbeatSec": "86400",
+        "approvedRouters_SwapRouter02": true,
+        "approvedDrivers": true,
+        "primaryFactory": "0x88a818196D46cA24fa942317953899D9Daf97E04",
+        "fallbackFactory": "0xc14Cf8d1d7daA9f7B4F7FfF02DbBd9F003B6EC31",
+        "gatekeeper_notarizedRegistry": "0xe3Ed39b0dFc8f9957881E5C2F60e427B4a7271fe",
+        "maxAllocationBps": "2000"
+      }
+    },
+    "PrincipalBrowserPolicyModule": {
+      "address": "0x847fc435f289648fd2E708c89A73aFdf533D52e4",
+      "creationTxHash": "0x06564d07bdbc85a200b2293b717ae7b552e7021de904e00aca8d3790af1b0c3e",
+      "blockNumber": 148485868,
+      "gasUsed": "1319470",
+      "deployedBytes": 5017,
+      "deployer": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "note": "patched try/catch oraclePaused (#398); sovereignAccount mirrors live module = Deployer",
+      "feeds": {
+        "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168": "0x61B7e5650328764B076A108EFF5fa7282a1B9aD2",
+        "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC": "0x379EC4f7C378F34a1B47E4F3cbeBCbAC3E8E9F15",
+        "0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9": "0x6B22A786bAa607d76728168703a39Ea9C99f2cD0",
+        "0x322F0929c4625eD5bAd873c95208D54E1c003b2d": "0x4A1166a659A55625345e9515b32adECea5547C38",
+        "0xe93237C50D904957Cf27E7B1133b510C669c2e74": "0x45C3C877C15E6BA2EBB19eA114Ea508d14C1Af2E",
+        "0x12f190a9F9d7D37a250758b26824B97CE941bF54": "0xD5a1508ceD74c084eBf3cBe853e2C968fB2a651C",
+        "0xc0D6457C16Cc70d6790Dd43521C899C87ce02f35": "0x7C38C00C30BEe9378381E7B6135d7283356D71b1",
+        "0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3": "0xF6f373a037c30F0e5010d854385cA89185AE638b",
+        "0x117cc2133c37B721F49dE2A7a74833232B3B4C0C": "0x319724394D3A0e3669269846abE664Cd621f9f6A",
+        "0xD5f3879160bc7c32ebb4dC785F8a4F505888de68": "0x80901d846d5D7B030F26B480776EE3b29374C2ae",
+        "0xC9a981FEE1F9DEc688bb123ccDeCc63D0deBFC4e": "0x470A51258068043bd43dC0a56245625C9fE86eB0",
+        "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73": "0x78F3556b67E17Df817D51Ef5a990cDaF09E8d3A9"
+      },
+      "readValidatedTokenPriceUsd18": {
+        "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168": "999981200000000000",
+        "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC": "140869608920000000000",
+        "0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9": "344796881650000000000",
+        "0x322F0929c4625eD5bAd873c95208D54E1c003b2d": "382158999990000000000",
+        "0xe93237C50D904957Cf27E7B1133b510C669c2e74": "464473788460000000000",
+        "0x12f190a9F9d7D37a250758b26824B97CE941bF54": "273107500000000000000",
+        "0xc0D6457C16Cc70d6790Dd43521C899C87ce02f35": "728077585980000000000",
+        "0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3": "288302270980000000000",
+        "0x117cc2133c37B721F49dE2A7a74833232B3B4C0C": "737893730100000000000",
+        "0xD5f3879160bc7c32ebb4dC785F8a4F505888de68": "675391015560000000000",
+        "0xC9a981FEE1F9DEc688bb123ccDeCc63D0deBFC4e": "328683008380000000000",
+        "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73": "1542798108780000000000"
+      }
+    }
+  },
+  "balances": {
+    "before": {
+      "deployer": "0.00010807131663778",
+      "principal1": "0.000284780601703562"
+    },
+    "after": {
+      "deployer": "0.00009375783591178",
+      "principal1": "0.000168555390413562"
+    }
+  },
+  "finishedUtc": "2026-12-28T16:54:42.549Z"
+}
