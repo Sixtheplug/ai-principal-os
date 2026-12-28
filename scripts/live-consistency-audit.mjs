@@ -1359,6 +1359,57 @@ async function main() {
       "critical"
     );
 
+    // ORDER-0068 (#418): live MCP commitment must equal ResearchSandboxRegistry.computeCommitment
+    const vector = {
+      author: "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      asset: "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+      manifestDigest: "0xd9481a669561e506cd1e6a9c9451d661c6aab1d69e54fa8da4c054eef2a1ea7e",
+      salt: "0x" + "cd".repeat(32),
+    };
+    const expectedCommitment = "0x6af03cb89f87b1df9b1592fda30fbac1975886edf74e77c21a44b986fbcdb1d2";
+    const strategySealCommitment = "0xf5327eb5851e5ebd55c655b84108d7e6335921d56652d4a65efdd13b14a7fe21";
+    const word = (hex) => hex.slice(2).toLowerCase().padStart(64, "0");
+    // computeCommitment(address,address,bytes32,bytes32)
+    const computeData =
+      "0x438dad8d" + word(vector.author) + word(vector.asset) + word(vector.manifestDigest) + word(vector.salt);
+    const chainCommitment = String(await rpcCall("eth_call", [{ to: registryAddr, data: computeData }, "latest"]) || "").toLowerCase();
+    const vectorArgs = {
+      action: "research_manifest_commit",
+      agentId: 1,
+      ...vector,
+      callCostUsdg6: "100000",
+      dailySpentUsdg6: "0",
+      experimentsToday: "0",
+      sandboxBalanceUsdg6: "10000000",
+    };
+    const readCommit = (json) => {
+      if (json?.result?.isError) return null;
+      return json?.result?.structuredContent || (json?.result?.content?.[0]?.text ? JSON.parse(json.result.content[0].text) : null);
+    };
+    const matchesChain = (out) =>
+      out?.unsignedOnly === true &&
+      String(out?.to || "").toLowerCase() === registryAddr.toLowerCase() &&
+      String(out?.selector || "") === "0x494a6ef2" &&
+      String(out?.commitment || "").toLowerCase() === chainCommitment &&
+      String(out?.data || "").slice(10 + 128, 10 + 192).toLowerCase() === chainCommitment.slice(2) &&
+      String(out?.data || "").slice(10 + 192, 10 + 256).toLowerCase() === vector.manifestDigest.slice(2);
+    const derivedOut = readCommit(await mcpPhase3(vectorArgs));
+    const verifiedOut = readCommit(await mcpPhase3({ ...vectorArgs, commitment: expectedCommitment }));
+    record(
+      "order0068_418_research_sandbox_commitment_parity",
+      chainCommitment === expectedCommitment && matchesChain(derivedOut) && matchesChain(verifiedOut),
+      `chain=${chainCommitment} mcp=${derivedOut?.commitment} verified=${verifiedOut?.commitment}`,
+      "critical"
+    );
+    const tamperedJson = await mcpPhase3({ ...vectorArgs, commitment: strategySealCommitment });
+    const tamperedText = String(tamperedJson?.result?.content?.[0]?.text || "");
+    record(
+      "order0068_418_commitment_mismatch_fail_closed",
+      tamperedJson?.result?.isError === true && /COMMITMENT_MISMATCH/.test(tamperedText),
+      `isError=${tamperedJson?.result?.isError} text=${tamperedText.slice(0, 80)}`,
+      "critical"
+    );
+
     const budgetJson = await mcpPhase3({
       action: "research_manifest_commit",
       agentId: 1,
