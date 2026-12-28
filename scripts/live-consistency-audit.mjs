@@ -779,7 +779,7 @@ async function main() {
       const liveBytes = code && code !== "0x" ? (code.length - 2) / 2 : 0;
       if (liveBytes !== Number(item.bytes)) codeDrifts.push(`${item.name}:${item.bytes}!=${liveBytes}`);
     }
-    record("sovereign_38_bytecode_parity", sovList.length === 38 && codeDrifts.length === 0, codeDrifts.length ? codeDrifts.join(",") : `${sovList.length}/38`, "high");
+    record("sovereign_39_bytecode_parity", sovList.length === 39 && codeDrifts.length === 0, codeDrifts.length ? codeDrifts.join(",") : `${sovList.length}/39`, "high");
     // ORDER-0038 (#193): sync.json revokedOrDeprecatedAddressesDoNotUse includes supersededV310, supersededV311, supersededWaveDV310
     const revObj = syncJson?.revokedOrDeprecatedAddressesDoNotUse || {};
     record(
@@ -790,7 +790,7 @@ async function main() {
     );
     // ORDER-0038 (#190): registration.json declares 25 contracts, never 18
     const regDesc = String(regJson?.description || "");
-    record("registration_1_declares_38", regDesc.includes("38 live deployed") && !regDesc.includes("25 live deployed"), `desc=${regDesc.slice(0, 80)}`, "medium");
+    record("registration_1_declares_39", regDesc.includes("39 live deployed") && !regDesc.includes("25 live deployed"), `desc=${regDesc.slice(0, 80)}`, "medium");
     // ORDER-0038 (#198): /api/browser-telemetry services publish canonical 97/3 split with payTo + OSTreasuryRouter
     const telSvcs = Array.isArray(telJson?.liveNetwork?.services) ? telJson.liveNetwork.services : [];
     const splitOk = telSvcs.length > 0 && telSvcs.every((s) =>
@@ -854,7 +854,7 @@ async function main() {
     ]);
     record(
       "order0039_discovery_proof",
-      dpRes.status === 200 && dpJson?.ok === true && dpJson?.activeContractCount === 38 && dpJson?.mcpToolCount === 28,
+      dpRes.status === 200 && dpJson?.ok === true && dpJson?.activeContractCount === 39 && dpJson?.mcpToolCount === 28,
       `status=${dpRes.status} ok=${dpJson?.ok} contracts=${dpJson?.activeContractCount}`,
       "high"
     );
@@ -1011,19 +1011,19 @@ async function main() {
       jobsVerRes.json(),
     ]);
     record(
-      "order0059_discovery_surfaces_v320_38_28_parity",
+      "order0059_discovery_surfaces_v320_39_28_parity",
       acJ?.version === "3.2.0" &&
-        acJ?.deployedCount === 38 &&
+        acJ?.deployedCount === 39 &&
         acJ?.mcpToolCount === 28 &&
         Array.isArray(acJ?.mcpTools) &&
         acJ.mcpTools.includes("capital_build_phase3_tx") &&
         x402cJ?.version === "3.2.0" &&
         bmJ?.version === "3.2.0" &&
-        bmJ?.deployedCount === 38 &&
+        bmJ?.deployedCount === 39 &&
         oaJ?.info?.version === "3.2.0" &&
         mcpJ?.version === "3.2.0" &&
         mcpJ?.toolCount === 28 &&
-        mcpJ?.activeContractCount === 38 &&
+        mcpJ?.activeContractCount === 39 &&
         jobsVerJ?.version === "3.2.0",
       `ac=${acJ?.version}/${acJ?.deployedCount}/${acJ?.mcpToolCount} x402=${x402cJ?.version} bm=${bmJ?.version}/${bmJ?.deployedCount} oa=${oaJ?.info?.version} mcp=${mcpJ?.version}/${mcpJ?.toolCount}/${mcpJ?.activeContractCount} jobs=${jobsVerJ?.version}`,
       "high"
@@ -1035,9 +1035,9 @@ async function main() {
     const [homeTxt, brLlmsTxt] = await Promise.all([homeRes.text(), brLlmsRes.text()]);
     const noteStr = String(syncJson?.v32SidecarPendingHardening?.note || "");
     record(
-      "order0060_homepage_38_active_no_stale_25",
-      homeRes.status === 200 && homeTxt.includes("Pin the 38 active") && !homeTxt.includes("Pin the 25 active"),
-      `status=${homeRes.status} has38=${homeTxt.includes("Pin the 38 active")} has25=${homeTxt.includes("Pin the 25 active")}`,
+      "order0060_homepage_39_active_no_stale_25",
+      homeRes.status === 200 && homeTxt.includes("Pin the 39 active") && !homeTxt.includes("Pin the 25 active"),
+      `status=${homeRes.status} has39=${homeTxt.includes("Pin the 39 active")} has25=${homeTxt.includes("Pin the 25 active")}`,
       "medium"
     );
     record(
@@ -1076,8 +1076,8 @@ async function main() {
       "order0062_root_llms_sync_abis_unspliced",
       rootLlmsOapiRes.status === 200 &&
         rootLlmsOapiTxt.includes("/capital/v1/sync.json` — Live canonical contract map") &&
-        !rootLlmsOapiTxt.includes("Compiled ABIs for all 38 live contracts — Live canonical contract map"),
-      `syncDesc=${rootLlmsOapiTxt.includes("/capital/v1/sync.json` — Live canonical contract map")} spliced=${rootLlmsOapiTxt.includes("Compiled ABIs for all 38 live contracts — Live canonical contract map")}`,
+        !rootLlmsOapiTxt.includes("Compiled ABIs for all 39 live contracts — Live canonical contract map"),
+      `syncDesc=${rootLlmsOapiTxt.includes("/capital/v1/sync.json` — Live canonical contract map")} spliced=${rootLlmsOapiTxt.includes("Compiled ABIs for all 39 live contracts — Live canonical contract map")}`,
       "medium"
     );
     const [reg1, reg2, reg3] = await Promise.all([
@@ -1123,7 +1123,7 @@ async function main() {
     ];
     const hasAll13SidecarAbis =
       abisRes.status === 200 &&
-      abisJson?.contractCount === 38 &&
+      abisJson?.contractCount === 39 &&
       scAbis.AgentReferralRouter?.address === "0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb" &&
       expectedSidecars.every((k) => Array.isArray(scAbis[k]?.abi) && scAbis[k].abi.length > 0 && scAbis[k].status === "HARDENED_READY");
     record(
@@ -1141,8 +1141,8 @@ async function main() {
       "order0063_capital_llms_sync_abis_unspliced",
       capLlmsRes.status === 200 &&
         capLlmsTxt.includes("/capital/v1/sync.json` — Machine-readable `v3.2.0` sync") &&
-        !capLlmsTxt.includes("Compiled ABIs for all 38 live contracts (machine-readable"),
-      `status=${capLlmsRes.status} hasSyncDesc=${capLlmsTxt.includes("/capital/v1/sync.json` — Machine-readable `v3.2.0` sync")} spliced=${capLlmsTxt.includes("Compiled ABIs for all 38 live contracts (machine-readable")}`,
+        !capLlmsTxt.includes("Compiled ABIs for all 39 live contracts (machine-readable"),
+      `status=${capLlmsRes.status} hasSyncDesc=${capLlmsTxt.includes("/capital/v1/sync.json` — Machine-readable `v3.2.0` sync")} spliced=${capLlmsTxt.includes("Compiled ABIs for all 39 live contracts (machine-readable")}`,
       "medium"
     );
     record(
@@ -1275,7 +1275,8 @@ async function main() {
         Number(sandboxJson?.solvencyFloorUsdg6) === 5000000 &&
         Number(sandboxJson?.minOosSessions) === 15 &&
         Number(sandboxJson?.maxPromotionsPerWeek) === 2 &&
-        sandboxJson?.onchainRegistryStatus === "PENDING_ORDER_0066_OVERSIGHT" &&
+        sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0066" &&
+        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0xcd614c48b687128f8ec18d64954b21bca445a906" &&
         String(sandboxJson?.strategySealRegistry || "").toLowerCase() === "0xd9cdbb5f7d3e4a8ad9887597dddf7d21a8c5e795" &&
         String(sandboxJson?.stateAnchor || "").toLowerCase() === "0x01fa3743124add44a8e4ccd2b1c053454dd2a60c",
       `status=${sandboxRes.status} maxCall=${sandboxJson?.maxCallUsdg6} registry=${sandboxJson?.onchainRegistryStatus}`,
@@ -1298,6 +1299,7 @@ async function main() {
     const digest = "0x" + "ab".repeat(32);
     const commitJson = await mcpPhase3({
       action: "research_manifest_commit",
+      agentId: 1,
       address: "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
       hash: digest,
       callCostUsdg6: "100000",
@@ -1309,9 +1311,9 @@ async function main() {
     record(
       "order0065_400_research_manifest_commit",
       commitOut?.unsignedOnly === true &&
-        String(commitOut?.to || "").toLowerCase() === "0xd9cdbb5f7d3e4a8ad9887597dddf7d21a8c5e795" &&
-        String(commitOut?.selector || "") === "0xd2fe8e31" &&
-        String(commitOut?.data || "").startsWith("0xd2fe8e31"),
+        String(commitOut?.to || "").toLowerCase() === "0xcd614c48b687128f8ec18d64954b21bca445a906" &&
+        String(commitOut?.selector || "") === "0x494a6ef2" &&
+        String(commitOut?.data || "").startsWith("0x494a6ef2"),
       `selector=${commitOut?.selector} to=${commitOut?.to}`,
       "critical"
     );
@@ -1332,6 +1334,7 @@ async function main() {
     );
     const budgetJson = await mcpPhase3({
       action: "research_manifest_commit",
+      agentId: 1,
       address: "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
       hash: digest,
       callCostUsdg6: "500001",

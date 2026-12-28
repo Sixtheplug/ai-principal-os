@@ -1,0 +1,29 @@
+{
+  "ok": true,
+  "mode": "execute",
+  "order": "ORDER-0066",
+  "chainId": 4663,
+  "contract": "ResearchSandboxRegistry",
+  "address": "0xCD614c48b687128F8eC18d64954B21bCa445a906",
+  "txHash": "0x59cc32c02eeb8f0ecbc89f2b458a22d484cc889afc6ea19684aea0dbc57763e9",
+  "blockNumber": 148560869,
+  "gasUsed": "1903046",
+  "deployedBytes": 7381,
+  "constructorArgs": {
+    "identityRegistry": "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+    "teeValidator": "0x589b211351AEEeb10e991a59a8247037Ad5624a5",
+    "strategySealRegistry": "0xd9CDBB5f7D3E4a8ad9887597DdDF7d21A8c5E795",
+    "notarizedRegistry": "0xe3Ed39b0dFc8f9957881E5C2F60e427B4a7271fe",
+    "stateAnchor": "0x01fA3743124aDd44A8E4Ccd2b1c053454Dd2A60C",
+    "usdg": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+    "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+    "frozenScorerHash": "0xb9770b748f44a9c8c8132043d46fefd0d1c7baa5b0485b010ac99518cdbc23ee"
+  },
+  "balances": {
+    "deployerBeforeWei": "93757835911780",
+    "deployerAfterWei": "55590345335780",
+    "deployerSpentWei": "38167490576000",
+    "principalBeforeWei": "168555390413562",
+    "principalAfterWei": "168555390413562"
+  }
+}

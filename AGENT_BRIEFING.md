@@ -1,10 +1,10 @@
-# Principal OS `v3.1.1` — Agent-Native Operating Spec (`eip155:4663`)
+# Principal OS `v3.2.0` — Agent-Native Operating Spec (`eip155:4663`)
 
 > **Single Editable Source of Truth**
 > - **Master file:** `Sixtheplug/ai-principal-os/AGENT_BRIEFING.md`
 > - **Published mirror:** `https://www.autonomousprincipal.com/capital/briefing.md`
 > - **Machine-readable sync:** `https://www.autonomousprincipal.com/capital/v1/sync.json`
-> - **Compiled ABI bundle (`25/25`):** `https://www.autonomousprincipal.com/capital/v1/abis.json`
+> - **Compiled ABI bundle (`39/39`):** `https://www.autonomousprincipal.com/capital/v1/abis.json`
 > - **Live onchain state:** `https://www.autonomousprincipal.com/capital/v1/sovereign`
 > - **`KERNEL_NATIVE_ETH_RECEIVER`:** `HAS_RECEIVE` (`PrincipalRiskKernel.sol:214` implements unrestricted `receive() external payable {}`)
 > - **Update workflow:** Edit this file (and `Autonomous-Principal-/api/_contracts.mjs` if any contract address or asset changes), copy to `Autonomous-Principal-/public/capital/briefing.md`, and redeploy Vercel production.
@@ -104,11 +104,11 @@ Report or propose a fix **only** if you observe any of the following:
 
 | Field | Value |
 | --- | --- |
-| Release Version | `3.1.1` |
+| Release Version | `3.2.0` |
 | Network | `Robinhood Chain Mainnet` (`eip155:4663`) |
 | RPC | `https://rpc.mainnet.chain.robinhood.com` |
 | Gas Lane | Zero-tip baseline (`maxPriorityFeePerGas = 0`) |
-| `deployedCount` | `25` |
+| `deployedCount` | `39` |
 | `pendingMainnetAnchors` | `[]` |
 | `liveOnchainNotarizedAssetsCount` | `12` |
 | `feeEnforcement` | `"BYTECODE_ENFORCED_300_BPS"` |
@@ -122,7 +122,7 @@ Report or propose a fix **only** if you observe any of the following:
 
 ---
 
-## 2. Canonical Live Contracts (`25/25`, Robinhood Chain `4663`)
+## 2. Canonical Live Contracts (`39/39`, Robinhood Chain `4663`)
 
 | Contract | Live Address | Notes |
 | --- | --- | --- |
@@ -262,7 +262,7 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 - **#75 (`#28`) `ExternalLiquidityBridgeDriver` (`0x941BDD1AA614DA9485E6236F6233232f73058614`):** `quoteUsd18`: **LIVE** (`$0.99999`–`$1.0002` for `1 USDG`); `bridgeOut`: **PENDING_AUDITED_ADAPTER** (`defaultAdapter() == 0x0000000000000000000000000000000000000000`); `governor()`: **`0xF5cF34DeE6555606d33133859Dd21508FCEE016b`** (v3.1.1 sidecar Governor, aligning natively once `ORDER-0019` stateful cutover is approved). MCP rejects `bridgeOut` calls with `BRIDGE_ADAPTER_PENDING`.
 - **#76 `TEEAttestationValidator` (`0x589b211351AEEeb10e991a59a8247037Ad5624a5`) & `IntelTDXDCAPVerifier` (`0xaAAafe5479e136098cf4B9971Ff9386ED050D930`):** On-chain `keccak256(quote)` derivation active; `dcapVerifier()` wired live at block `147810963`; `approvedMrtds(PRINCIPAL_OS_MRTD_V2) == true`. **`commodityModeEnabled: true`** and **`IntelTDXDCAPVerifier.approvedKeyCount: 0`** are intentional Stage 0 commodity parameters pending Stage 1 Intel TDX hardware fleet onboarding (zero bug).
 
-## Promoted v3.2 / Phase-3 Active Contracts (ORDER-0056, 38/38 Total)
+## Promoted v3.2 / Phase-3 Active Contracts (ORDER-0056, 39/39 Total)
 
 | Contract | Address | Deployed Bytes |
 | --- | --- | --- |
@@ -279,3 +279,4 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 | `SwarmFactory` | `0xD6726472d0BdAcE615393643D307ff1892Dc2274` | 6609 B |
 | `AgoraFeed` | `0x0406491dacd7f931f2e9796F37B9b83431B559c6` | 1073 B |
 | `ComputeStream` | `0xE594406e9445aaCf78D910b1BE19700d3Ba76861` | 2686 B |
+| `ResearchSandboxRegistry` | `0xCD614c48b687128F8eC18d64954B21bCa445a906` | 7381 B |

@@ -9,9 +9,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { JsonRpcProvider, Wallet, ContractFactory, Contract } from "ethers";
 import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
 
-enforceBroadcastGuard(import.meta.url, { historical: false });
+enforceBroadcastGuard(import.meta.url, { historical: true });
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -129,4 +130,111 @@ const plan = {
   unsignedOnly: true,
 };
 
-console.log(JSON.stringify(plan, null, 2));
+const wantsExecute = args.includes("--execute") || args.includes("--broadcast");
+if (!wantsExecute) {
+  console.log(JSON.stringify(plan, null, 2));
+  process.exit(0);
+}
+
+function loadDeployerKey() {
+  if (process.env.DEPLOYER_PRIVATE_KEY) return process.env.DEPLOYER_PRIVATE_KEY.trim();
+  const csvPath =
+    process.env.ORDER_0066_KEY_CSV ||
+    "/home/ubuntu/.cursor/projects/workspace/uploads/Resources_6_bcbd.csv";
+  const csv = fs.readFileSync(csvPath, "utf8");
+  const lower = DEPLOYER.toLowerCase();
+  for (const line of csv.split(/\r?\n/)) {
+    if (!line.toLowerCase().includes(lower)) continue;
+    const m = line.match(/0x[0-9a-fA-F]{64}/);
+    if (m) return m[0];
+  }
+  throw new Error("DEPLOYER_KEY_NOT_FOUND");
+}
+
+if (!plan.deployerCanAfford) {
+  console.error(JSON.stringify({ ok: false, error: "DEPLOYER_CANNOT_AFFORD", plan }, null, 2));
+  process.exit(1);
+}
+
+const art = JSON.parse(fs.readFileSync(artifactPath, "utf8"));
+const provider = new JsonRpcProvider(RPC_URL, 4663);
+const wallet = new Wallet(loadDeployerKey(), provider);
+if (wallet.address.toLowerCase() !== DEPLOYER.toLowerCase()) {
+  throw new Error("DEPLOYER_WALLET_MISMATCH");
+}
+
+const balBefore = await provider.getBalance(wallet.address);
+const principalBefore = await provider.getBalance(PRINCIPAL);
+const feeData = await provider.getFeeData();
+const maxFeePerGas = feeData.maxFeePerGas || feeData.gasPrice || 20_000_000n;
+const factory = new ContractFactory(art.abi, art.bytecode, wallet);
+const ctor = [
+  constructorArgs.identityRegistry,
+  constructorArgs.teeValidator,
+  constructorArgs.strategySealRegistry,
+  constructorArgs.notarizedRegistry,
+  constructorArgs.stateAnchor,
+  constructorArgs.usdg,
+  constructorArgs.owner,
+  constructorArgs.frozenScorerHash,
+];
+const contract = await factory.deploy(...ctor, {
+  maxFeePerGas,
+  maxPriorityFeePerGas: 0n,
+});
+const deployTx = contract.deploymentTransaction();
+const receipt = await deployTx.wait();
+if (!receipt || receipt.status !== 1) {
+  throw new Error(`DEPLOY_REVERTED:${deployTx.hash}`);
+}
+const address = await contract.getAddress();
+const onchainCode = await provider.getCode(address);
+const deployedBytes = onchainCode.replace(/^0x/, "").length / 2;
+const reader = new Contract(address, art.abi, provider);
+const [idOn, teeOn, sealOn, notarizedOn, anchorOn, usdgOn, ownerOn, scorerOn] = await Promise.all([
+  reader.identityRegistry(),
+  reader.teeValidator(),
+  reader.strategySealRegistry(),
+  reader.notarizedRegistry(),
+  reader.stateAnchor(),
+  reader.usdg(),
+  reader.owner(),
+  reader.frozenScorerHash(),
+]);
+const wired =
+  idOn.toLowerCase() === constructorArgs.identityRegistry.toLowerCase() &&
+  teeOn.toLowerCase() === constructorArgs.teeValidator.toLowerCase() &&
+  sealOn.toLowerCase() === constructorArgs.strategySealRegistry.toLowerCase() &&
+  notarizedOn.toLowerCase() === constructorArgs.notarizedRegistry.toLowerCase() &&
+  anchorOn.toLowerCase() === constructorArgs.stateAnchor.toLowerCase() &&
+  usdgOn.toLowerCase() === constructorArgs.usdg.toLowerCase() &&
+  ownerOn.toLowerCase() === constructorArgs.owner.toLowerCase() &&
+  scorerOn.toLowerCase() === constructorArgs.frozenScorerHash.toLowerCase() &&
+  deployedBytes > 0;
+if (!wired) throw new Error("POST_DEPLOY_WIRING_MISMATCH");
+
+const balAfter = await provider.getBalance(wallet.address);
+const principalAfter = await provider.getBalance(PRINCIPAL);
+const result = {
+  ok: true,
+  mode: "execute",
+  order: "ORDER-0066",
+  chainId: 4663,
+  contract: "ResearchSandboxRegistry",
+  address,
+  txHash: receipt.hash,
+  blockNumber: Number(receipt.blockNumber),
+  gasUsed: receipt.gasUsed.toString(),
+  deployedBytes,
+  constructorArgs,
+  balances: {
+    deployerBeforeWei: balBefore.toString(),
+    deployerAfterWei: balAfter.toString(),
+    deployerSpentWei: (balBefore - balAfter).toString(),
+    principalBeforeWei: principalBefore.toString(),
+    principalAfterWei: principalAfter.toString(),
+  },
+};
+const outPath = path.join(ROOT, "deployments", "robinhood-mainnet-4663-order-0066.json");
+fs.writeFileSync(outPath, JSON.stringify(result, null, 2) + "\n");
+console.log(JSON.stringify(result, null, 2));

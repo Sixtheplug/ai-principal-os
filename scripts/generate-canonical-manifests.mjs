@@ -344,7 +344,7 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
       countViolations.push({ file: capitalLlmsPath, field: "mcpToolCount", expected: `${mcpToolCount} tools` });
     }
     if (
-      txt.includes("Compiled ABIs for all 38 live contracts (machine-readable") ||
+      txt.includes("Compiled ABIs for all 39 live contracts (machine-readable") ||
       (txt.includes("/capital/v1/sync.json") && !txt.includes("/capital/v1/sync.json` — Machine-readable `v3.2.0` sync"))
     ) {
       countViolations.push({
@@ -473,7 +473,7 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
         expected: "sync.json description intact on its own line",
       });
     }
-    if (txt.includes("Compiled ABIs for all 38 live contracts — Live canonical contract map")) {
+    if (txt.includes("Compiled ABIs for all 39 live contracts — Live canonical contract map")) {
       countViolations.push({
         file: rootLlmsCheckPath,
         field: "llmsAbisLineUnspliced",

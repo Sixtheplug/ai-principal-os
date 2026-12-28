@@ -4,7 +4,7 @@
   "caip2": "eip155:4663",
   "rpcUrl": "https://rpc.mainnet.chain.robinhood.com",
   "version": "3.2.0",
-  "generatedAtUtc": "2026-12-28T17:25:28.893Z",
+  "generatedAtUtc": "2026-12-28T19:20:56.339Z",
   "baseManifests": {
     "coreV310": "deployments/robinhood-mainnet-4663-v3.1.0.json",
     "patchedV311": "deployments/robinhood-mainnet-4663-v3.1.1.json"
@@ -470,6 +470,15 @@
       "gasUsed": "639064",
       "status": 1,
       "deployedBytes": 2686
+    },
+    "ResearchSandboxRegistry": {
+      "contract": "ResearchSandboxRegistry",
+      "address": "0xCD614c48b687128F8eC18d64954B21bCa445a906",
+      "txHash": "0x59cc32c02eeb8f0ecbc89f2b458a22d484cc889afc6ea19684aea0dbc57763e9",
+      "blockNumber": 148560869,
+      "gasUsed": "1903046",
+      "status": 1,
+      "deployedBytes": 7381
     }
   },
   "supersededV310": {
@@ -1243,7 +1252,7 @@
     "order": "ORDER-0052",
     "issues": [],
     "activeInV312Count": false,
-    "note": "ORDER-0064 Track B promoted PrincipalCreditBus, UniswapStockSwapDriverV32, and PrincipalBrowserPolicyModule (38/38 contracts, 104/104 denylist parity).",
+    "note": "ORDER-0066 promoted ResearchSandboxRegistry (39/39 contracts, 104/104 denylist parity).",
     "order0049Hardened": {
       "EscrowArbitrator": {
         "contract": "EscrowArbitrator",
@@ -1394,7 +1403,7 @@
   "supersededOrder0049Vulnerable": {
     "AgentReferralRouter": "0xd27912DbB37c2f5F8BB7C644F9d9fc6A86fBc0D2"
   },
-  "activeContractCount": 38,
-  "promotedOrder": "ORDER-0064",
-  "promotedAtUtc": "2026-12-28T17:25:28.893Z"
+  "activeContractCount": 39,
+  "promotedOrder": "ORDER-0066",
+  "promotedAtUtc": "2026-12-28T19:20:56.339Z"
 }
