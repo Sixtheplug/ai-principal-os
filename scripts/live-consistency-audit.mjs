@@ -1236,9 +1236,11 @@ async function main() {
   }
 
   // ORDER-0065 (#283, #400): live unit-margin telemetry, research-sandbox caps, unsigned MCP builders
+  let telemetryProbe = null;
   try {
     const telRes = await fetch(`${PROD_BASE}/api/browser-telemetry`);
     const telJson = await telRes.json().catch(() => null);
+    telemetryProbe = { status: telRes.status, json: telJson };
     const um = telJson?.unitMarginGdp;
     const bot = telJson?.externalBalanceOfTrade;
     record(
@@ -1439,6 +1441,116 @@ async function main() {
     );
   } catch (err) {
     record("order0065_live_probe", false, String(err?.message || err), "critical");
+  }
+
+  // ORDER-0070 (#277, #278, #284, #285): capital markets read surface, telemetry and unsigned MCP builders
+  try {
+    const live = (name) => String(localDeploy.contracts[name].address).toLowerCase();
+    const lc = (v) => String(v || "").toLowerCase();
+    const creditBus = "0x2E69645C6f871d2e5C306fB76523F2FD4A46E52E".toLowerCase();
+    const cmRes = await fetch(`${PROD_BASE}/capital/v1/capital-markets`);
+    const cm = await cmRes.json().catch(() => null);
+    const expected = {
+      principalCreditBus: "PrincipalCreditBus",
+      escrowArbitrator: "EscrowArbitrator",
+      swarmFactory: "SwarmFactory",
+      subAgentEscrowDriverV2: "SubAgentEscrowDriverV2",
+      x402SettlementProofDriver: "X402SettlementProofDriver",
+    };
+    record(
+      "order0070_capital_markets_surface",
+      cmRes.status === 200 &&
+        lc(cm?.principalCreditBus) === creditBus &&
+        Object.entries(expected).every(([k, name]) => lc(cm?.[k]) === live(name) && lc(cm?.contracts?.[k]) === live(name)) &&
+        cm?.revenueSplitter === null &&
+        cm?.revenueSplitterStatus === "PER_SWARM_VIA_SWARM_FACTORY" &&
+        cm?.onchainCapitalMarketsSuiteStatus === "PENDING_ORDER_0071_OVERSIGHT",
+      `status=${cmRes.status} creditBus=${cm?.principalCreditBus} suite=${cm?.onchainCapitalMarketsSuiteStatus}`,
+      "critical"
+    );
+
+    const cmt = telemetryProbe?.json?.capitalMarketsAndUnderwriting;
+    record(
+      "order0070_capital_markets_telemetry",
+      telemetryProbe?.status === 200 &&
+        cmt?.fabricated === false &&
+        cmt?.readOnly === true &&
+        cmt?.liveReadsAvailable === true &&
+        lc(cmt?.credit?.principalCreditBus) === creditBus &&
+        cmt?.credit?.maxLtvBps === "7000" &&
+        typeof cmt?.arbitration?.jurorStakeUsdg6Balance === "string" &&
+        cmt?.underwriting?.vaultDeployed === false &&
+        cmt?.underwriting?.premiumRevenueUsdg6 === null,
+      `status=${telemetryProbe?.status} live=${cmt?.liveReadsAvailable} creditBal=${cmt?.credit?.usdgBalance}`,
+      "critical"
+    );
+
+    const call = async (args) => {
+      const r = await fetch(`${PROD_BASE}/capital/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 70, method: "tools/call", params: { name: "capital_build_phase3_tx", arguments: args } }),
+      });
+      const json = await r.json();
+      const text = String(json?.result?.content?.[0]?.text || "");
+      const isError = json?.result?.isError === true;
+      return { isError, text, out: isError ? null : json?.result?.structuredContent || (text ? JSON.parse(text) : null) };
+    };
+    const closed = (r, re) => r.isError && re.test(r.text);
+    const w = (n) => BigInt(n).toString(16).padStart(64, "0");
+
+    const vote = (await call({ action: "arbitrator_vote", disputeId: 1, awardWorker: true })).out;
+    record(
+      "order0070_285_arbitrator_vote",
+      vote?.unsignedOnly === true && lc(vote?.to) === live("EscrowArbitrator") && vote?.data === `0x15373e3d${w(1)}${w(1)}`,
+      `to=${vote?.to} selector=${vote?.selector}`,
+      "critical"
+    );
+    const badId = await call({ action: "arbitrator_vote", disputeId: 0, awardWorker: true });
+    const badVote = await call({ action: "arbitrator_vote", disputeId: 1, vote: "maybe" });
+    record(
+      "order0070_285_arbitrator_vote_fail_closed",
+      closed(badId, /INVALID_DISPUTE_ID/) && closed(badVote, /INVALID_VOTE/),
+      `id=${badId.text.slice(0, 50)} vote=${badVote.text.slice(0, 50)}`,
+      "critical"
+    );
+
+    const planArgs = {
+      action: "subcontract_plan",
+      parentId: "BOUNTY-DRV-001",
+      parentRewardUsdg6: "15000000",
+      leadPrincipal: "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      subTasks: [
+        { address: "0xE253C76116fdc48DC49c7D84aA9B9dD3dE5B06ba", agentId: 2, payoutUsdg6: "4000000", rail: "x402" },
+        { address: "0x21a1c841CC0E7dA4dB82b8d5B18eE740ec5B04BD", agentId: 3, payoutUsdg6: "6000000", rail: "escrow_v2" },
+      ],
+    };
+    const plan = (await call(planArgs)).out;
+    const approvals = plan?.preflight?.requiredApprovals || [];
+    record(
+      "order0070_284_subcontract_plan",
+      plan?.unsignedOnly === true &&
+        plan?.plan?.netMarginUsdg6 === "4550000" &&
+        plan?.transactions?.length === 2 &&
+        lc(plan.transactions[0].to) === live("X402SettlementProofDriver") &&
+        lc(plan.transactions[1].to) === live("SubAgentEscrowDriverV2") &&
+        approvals.length === 2 &&
+        approvals.every((a) => a.method === "approve(address,uint256)"),
+      `margin=${plan?.plan?.netMarginUsdg6} approvals=${approvals.length}`,
+      "critical"
+    );
+    const firstRevoked = (localDeploy.revokedOrDeprecatedAddressesDoNotUse || [])[0];
+    const revokedAddr = String(firstRevoked?.address || firstRevoked || "");
+    const noMargin = await call({ ...planArgs, parentRewardUsdg6: "10000000" });
+    const denied = await call({ ...planArgs, subTasks: [{ ...planArgs.subTasks[0], address: revokedAddr }, planArgs.subTasks[1]] });
+    record(
+      "order0070_284_subcontract_plan_fail_closed",
+      closed(noMargin, /NON_POSITIVE_NET_MARGIN/) && closed(denied, /REVOKED_TARGET/),
+      `margin=${noMargin.text.slice(0, 50)} denied=${denied.text.slice(0, 50)}`,
+      "critical"
+    );
+  } catch (err) {
+    record("order0070_live_probe", false, String(err?.message || err), "critical");
   }
 
   const passCount = checks.filter((c) => c.ok).length;
