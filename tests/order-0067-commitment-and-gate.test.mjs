@@ -23,7 +23,7 @@ test("ORDER-0067: live auditor pins ResearchSandboxRegistry bytecode, Governor o
   assert.match(audit, /order0067_research_sandbox_bytecode/);
   assert.match(audit, /order0067_research_sandbox_owner_governor/);
   assert.match(audit, /order0067_research_sandbox_live_status/);
-  assert.match(audit, /0xCD614c48b687128F8eC18d64954B21bCa445a906/);
+  assert.match(audit, /0xB9b03F7CE485640D78185D57101A6BE8A37A8A3E/);
   assert.match(audit, /PENDING_ORDER_0066_OVERSIGHT/);
 });
 

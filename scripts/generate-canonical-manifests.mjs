@@ -59,6 +59,8 @@ export const REVOKED_TO_V31 = {
   "0xf470f70384cd509b987eece71131b04117c4c1e4": defaultC.PrincipalCreditBus.address,
   "0x53bdb39f117b1759767bdad98b47daa45e2b5029": defaultC.UniswapStockSwapDriverV32.address,
   "0xc4c2ed59d438332d5b08195c791bbf4775cd9af9": defaultC.PrincipalBrowserPolicyModule.address,
+  // ORDER-0069 superseded ResearchSandboxRegistry
+  "0xcd614c48b687128f8ec18d64954b21bca445a906": defaultC.ResearchSandboxRegistry.address,
 };
 
 // Superseded ERC8004ReputationRegistry addresses -> active constructor-wired replacement
@@ -358,11 +360,11 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
   const briefingPath = path.join(webRoot, "public", "capital", "briefing.md");
   if (fs.existsSync(briefingPath)) {
     const txt = fs.readFileSync(briefingPath, "utf8");
-    if (txt.includes("## 6. `revokedOrDeprecatedAddressesDoNotUse`") && !txt.includes("104`-entry")) {
+    if (txt.includes("## 6. `revokedOrDeprecatedAddressesDoNotUse`") && !txt.includes("105`-entry")) {
       countViolations.push({
         file: briefingPath,
-        field: "briefingSection6Authoritative104",
-        expected: "104-entry authoritative denylist note",
+        field: "briefingSection6Authoritative105",
+        expected: "105-entry authoritative denylist note",
       });
     }
     const denylistNote = (txt.split(/\r?\n/).find((line) => line.includes("Authoritative Denylist")) || "");
@@ -370,11 +372,13 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
       "0xf470f70384cd509b987eece71131b04117c4c1e4",
       "0x53bdb39f117b1759767bdad98b47daa45e2b5029",
       "0xc4c2ed59d438332d5b08195c791bbf4775cd9af9",
+      "0xcd614c48b687128f8ec18d64954b21bca445a906",
     ];
     const activeTrackB = [
       "0x2e69645c6f871d2e5c306fb76523f2fd4a46e52e",
       "0x79f0a793bb0f82e7e49b67e76b1d07bbb34a1557",
       "0x847fc435f289648fd2e708c89a73afdf533d52e4",
+      "0xb9b03f7ce485640d78185d57101a6be8a37a8a3e",
     ];
     const noteLower = denylistNote.toLowerCase();
     if (
@@ -417,6 +421,7 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
       txt.includes("99/99 denylist parity") ||
       txt.includes("100/100 denylist parity") ||
       txt.includes("101/101 denylist parity") ||
+      txt.includes("104/104 denylist parity") ||
       (/\d+\/\d+ denylist parity/.test(txt) && !txt.includes(expectedParity))
     ) {
       countViolations.push({ file: capitalSyncApiPath, field: "denylistParityNote", expected: expectedParity });

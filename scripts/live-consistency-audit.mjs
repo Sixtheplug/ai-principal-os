@@ -977,7 +977,7 @@ async function main() {
     const revAddrs = collectAddrs(revNested);
     const uniqueLiveRevoked = revAddrs.size;
     record(
-      "order0060_sync_dcap_aligned_and_104_denylist_parity",
+      "order0060_sync_dcap_aligned_and_105_denylist_parity",
       syncJson?.v32SidecarPendingHardening?.status === "PROMOTED_ACTIVE_V320" &&
         syncJson?.v32SidecarPendingHardening?.order === "ORDER-0056" &&
         syncJson?.v32SidecarPendingHardening?.activeInV312Count === true &&
@@ -987,7 +987,8 @@ async function main() {
         String(syncJson?.stage0AttestationStatus?.dcapVerifier || "").toLowerCase() === "0xaaaafe5479e136098cf4b9971ff9386ed050d930" &&
         revAddrs.has("0x891876aae06d7a377edc1902982fe097df775424") &&
         scIssues.length === 0 &&
-        uniqueLiveRevoked === 104 &&
+        uniqueLiveRevoked === 105 &&
+        revAddrs.has("0xcd614c48b687128f8ec18d64954b21bca445a906") &&
         rev45 === 6 &&
         rev47 === 3 &&
         rev49 === 1,
@@ -1047,9 +1048,9 @@ async function main() {
       "medium"
     );
     record(
-      "order0061_sync_note_104_denylist_parity",
-      noteStr.includes("104/104 denylist parity") && !noteStr.includes("99/99 denylist parity") && !noteStr.includes("100/100 denylist parity") && !noteStr.includes("101/101 denylist parity"),
-      `noteHas104=${noteStr.includes("104/104 denylist parity")} noteHas99=${noteStr.includes("99/99 denylist parity")} noteHas100=${noteStr.includes("100/100 denylist parity")} noteHas101=${noteStr.includes("101/101 denylist parity")}`,
+      "order0061_sync_note_105_denylist_parity",
+      noteStr.includes("105/105 denylist parity") && !noteStr.includes("104/104 denylist parity") && !noteStr.includes("99/99 denylist parity") && !noteStr.includes("100/100 denylist parity") && !noteStr.includes("101/101 denylist parity"),
+      `noteHas105=${noteStr.includes("105/105 denylist parity")} noteHas99=${noteStr.includes("99/99 denylist parity")} noteHas100=${noteStr.includes("100/100 denylist parity")} noteHas101=${noteStr.includes("101/101 denylist parity")}`,
       "medium"
     );
     const dcapNote = String(syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_note || "");
@@ -1146,11 +1147,11 @@ async function main() {
       "medium"
     );
     record(
-      "order0063_briefing_section6_authoritative_104_denylist",
+      "order0063_briefing_section6_authoritative_105_denylist",
       briefRes.status === 200 &&
-        briefTxt.includes("104`-entry") &&
+        briefTxt.includes("105`-entry") &&
         briefTxt.includes("0x891876aae06d7a377Edc1902982FE097DF775424"),
-      `status=${briefRes.status} has104=${briefTxt.includes("104`-entry")} has8918=${briefTxt.includes("0x891876aae06d7a377Edc1902982FE097DF775424")}`,
+      `status=${briefRes.status} has105=${briefTxt.includes("105`-entry")} has8918=${briefTxt.includes("0x891876aae06d7a377Edc1902982FE097DF775424")}`,
       "medium"
     );
   } catch (err) {
@@ -1275,8 +1276,8 @@ async function main() {
         Number(sandboxJson?.solvencyFloorUsdg6) === 5000000 &&
         Number(sandboxJson?.minOosSessions) === 15 &&
         Number(sandboxJson?.maxPromotionsPerWeek) === 2 &&
-        sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0066" &&
-        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0xcd614c48b687128f8ec18d64954b21bca445a906" &&
+        sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0069" &&
+        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0xb9b03f7ce485640d78185d57101a6be8a37a8a3e" &&
         String(sandboxJson?.strategySealRegistry || "").toLowerCase() === "0xd9cdbb5f7d3e4a8ad9887597dddf7d21a8c5e795" &&
         String(sandboxJson?.stateAnchor || "").toLowerCase() === "0x01fa3743124add44a8e4ccd2b1c053454dd2a60c",
       `status=${sandboxRes.status} maxCall=${sandboxJson?.maxCallUsdg6} registry=${sandboxJson?.onchainRegistryStatus}`,
@@ -1311,7 +1312,7 @@ async function main() {
     record(
       "order0065_400_research_manifest_commit",
       commitOut?.unsignedOnly === true &&
-        String(commitOut?.to || "").toLowerCase() === "0xcd614c48b687128f8ec18d64954b21bca445a906" &&
+        String(commitOut?.to || "").toLowerCase() === "0xb9b03f7ce485640d78185d57101a6be8a37a8a3e" &&
         String(commitOut?.selector || "") === "0x494a6ef2" &&
         String(commitOut?.data || "").startsWith("0x494a6ef2"),
       `selector=${commitOut?.selector} to=${commitOut?.to}`,
@@ -1332,13 +1333,22 @@ async function main() {
       `selector=${anchorOut?.selector} to=${anchorOut?.to}`,
       "critical"
     );
-    const registryAddr = "0xCD614c48b687128F8eC18d64954B21bCa445a906";
+    const registryAddr = "0xB9b03F7CE485640D78185D57101A6BE8A37A8A3E";
     const registryCode = await rpcCall("eth_getCode", [registryAddr, "latest"]);
     const registryBytes = registryCode && registryCode !== "0x" ? (registryCode.length - 2) / 2 : 0;
     record(
       "order0067_research_sandbox_bytecode",
-      registryBytes === 7381,
+      registryBytes === 7321,
       `addr=${registryAddr} bytes=${registryBytes}`,
+      "critical"
+    );
+    // MIN_MARGIN_BPS()
+    const marginRaw = await rpcCall("eth_call", [{ to: registryAddr, data: "0xe2ff185a" }, "latest"]);
+    const onchainMargin = marginRaw && marginRaw !== "0x" ? BigInt(marginRaw) : null;
+    record(
+      "order0069_419_research_sandbox_min_margin_bps",
+      onchainMargin === 25n && Number(sandboxJson?.minMarginBps) === 25,
+      `onchain=${onchainMargin} api=${sandboxJson?.minMarginBps}`,
       "critical"
     );
     const ownerRaw = await rpcCall("eth_call", [{ to: registryAddr, data: "0x8da5cb5b" }, "latest"]);
@@ -1352,7 +1362,7 @@ async function main() {
     );
     record(
       "order0067_research_sandbox_live_status",
-      sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0066" &&
+      sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0069" &&
         sandboxJson?.onchainRegistryStatus !== "PENDING_ORDER_0066_OVERSIGHT" &&
         String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === registryAddr.toLowerCase(),
       `status=${sandboxJson?.onchainRegistryStatus} registry=${sandboxJson?.researchSandboxRegistry}`,

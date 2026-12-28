@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { JsonRpcProvider, Wallet, ContractFactory, Contract, Interface, formatEther, getCreateAddress } from "ethers";
 import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
 
-enforceBroadcastGuard(import.meta.url, { historical: false });
+enforceBroadcastGuard(import.meta.url, { historical: true });
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");

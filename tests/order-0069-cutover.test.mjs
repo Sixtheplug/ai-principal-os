@@ -1,0 +1,104 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { id } from "ethers";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const OS_ROOT = path.resolve(__dirname, "..");
+const WEB_ROOT = process.env.PRINCIPAL_WEB_ROOT || path.resolve(OS_ROOT, "..", "Autonomous-Principal-");
+const BROWSER_ROOT = process.env.PRINCIPAL_BROWSER_ROOT || path.resolve(OS_ROOT, "..", "ai-principal-browser");
+const hasWeb = fs.existsSync(path.join(WEB_ROOT, "api", "_contracts.mjs"));
+const hasBrowser = fs.existsSync(path.join(BROWSER_ROOT, "src", "signer", "signer-worker.mjs"));
+
+const REGISTRY = "0xB9b03F7CE485640D78185D57101A6BE8A37A8A3E";
+const RETIRED = "0xCD614c48b687128F8eC18d64954B21bCa445a906";
+const TX = "0x4600f9122e7a3e3849ea8d363d93de69c6c13904012fdb429c5abb7fb24d4068";
+const readJson = (...parts) => JSON.parse(fs.readFileSync(path.join(...parts), "utf8"));
+const addrs = (list) => new Set(list.map((a) => String(a?.address || a).toLowerCase()));
+
+function section6(text) {
+  const start = text.indexOf("## 6. `revokedOrDeprecatedAddressesDoNotUse`");
+  assert.ok(start >= 0);
+  const end = text.indexOf("\n## ", start + 1);
+  return text.slice(start, end).toLowerCase();
+}
+
+test("ORDER-0069: active manifest promotes the 25 bps registry and denylists the retired one", () => {
+  const active = readJson(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json");
+  const rec = readJson(OS_ROOT, "deployments", "robinhood-mainnet-4663-order-0069.json");
+  const entry = active.contracts.ResearchSandboxRegistry;
+  assert.equal(Object.keys(active.contracts).length, 39);
+  assert.equal(entry.address, REGISTRY);
+  assert.equal(entry.txHash, TX);
+  assert.equal(entry.blockNumber, 148656765);
+  assert.equal(entry.deployedBytes, 7321);
+  assert.equal(rec.address, REGISTRY);
+  assert.equal(rec.txHash, TX);
+  assert.equal(rec.replaces, RETIRED);
+  assert.equal(rec.balances.deployerAfterWei, rec.balances.deployerBeforeWei);
+
+  const revoked = addrs(active.revokedOrDeprecatedAddressesDoNotUse);
+  assert.equal(revoked.size, 105);
+  assert.ok(revoked.has(RETIRED.toLowerCase()));
+  for (const c of Object.values(active.contracts)) assert.equal(revoked.has(c.address.toLowerCase()), false);
+
+  const s6 = section6(fs.readFileSync(path.join(OS_ROOT, "AGENT_BRIEFING.md"), "utf8"));
+  assert.ok(s6.includes(RETIRED.toLowerCase()));
+  assert.equal(s6.includes(REGISTRY.toLowerCase()), false);
+
+  const audit = fs.readFileSync(path.join(OS_ROOT, "scripts", "live-consistency-audit.mjs"), "utf8");
+  assert.ok(audit.includes("order0069_419_research_sandbox_min_margin_bps"));
+  assert.ok(audit.includes(id("MIN_MARGIN_BPS()").slice(0, 10)));
+  assert.ok(audit.includes("registryBytes === 7321"));
+});
+
+test("ORDER-0069: web surfaces, ABIs, and denylist follow the new registry", async (t) => {
+  if (!hasWeb) return t.skip("standalone checkout without ../Autonomous-Principal-");
+  const { DEPLOYED_4663 } = await import(pathToFileURL(path.join(WEB_ROOT, "api", "_contracts.mjs")).href);
+  assert.equal(DEPLOYED_4663.ResearchSandboxRegistry.address, REGISTRY);
+  assert.equal(DEPLOYED_4663.ResearchSandboxRegistry.txHash, TX);
+  assert.equal(DEPLOYED_4663.ResearchSandboxRegistry.bytes, 7321);
+
+  const abis = readJson(WEB_ROOT, "public", "capital", "v1", "abis.json");
+  assert.equal(abis.contractCount, 39);
+  assert.equal(Object.keys(abis.contracts).length, 39);
+  for (const entry of [abis.contracts.ResearchSandboxRegistry, abis.sidecarAbis.ResearchSandboxRegistry]) {
+    assert.equal(entry.address, REGISTRY);
+    const names = entry.abi.map((e) => e.name);
+    assert.ok(names.includes("MIN_MARGIN_BPS"));
+    assert.equal(names.includes("SCORE_EPSILON"), false);
+  }
+
+  const { default: sandbox } = await import(pathToFileURL(path.join(WEB_ROOT, "api", "_research-sandbox.mjs")).href);
+  let body;
+  const res = { setHeader() {}, status: () => res, json: (b) => ((body = b), res), end: () => res };
+  await sandbox({ method: "GET" }, res);
+  assert.equal(body.researchSandboxRegistry, REGISTRY);
+  assert.equal(body.onchainRegistryStatus, "LIVE_ORDER_0069");
+  assert.equal(body.minMarginBps, 25);
+
+  const sync = fs.readFileSync(path.join(WEB_ROOT, "api", "capital-sync.mjs"), "utf8");
+  assert.match(sync, new RegExp(`supersededOrder0069Sandbox: \\[\\s*"${RETIRED}"`));
+  assert.ok(sync.includes("105/105 denylist parity"));
+
+  const s6 = section6(fs.readFileSync(path.join(WEB_ROOT, "public", "capital", "briefing.md"), "utf8"));
+  assert.ok(s6.includes(RETIRED.toLowerCase()));
+  assert.equal(s6.includes(REGISTRY.toLowerCase()), false);
+});
+
+test("ORDER-0069: browser manifests and signer follow the new registry", (t) => {
+  if (!hasBrowser) return t.skip("standalone checkout without ../ai-principal-browser");
+  const dep = readJson(BROWSER_ROOT, "deployments", "robinhood-4663.json");
+  const cfg = readJson(BROWSER_ROOT, "config", "robinhood-4663.json");
+  assert.equal(dep.contracts.ResearchSandboxRegistry.address, REGISTRY);
+  assert.equal(dep.contracts.ResearchSandboxRegistry.txHash, TX);
+  assert.equal(cfg.deployments.researchSandboxRegistry, REGISTRY);
+  const osRevoked = addrs(readJson(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json").revokedOrDeprecatedAddressesDoNotUse);
+  assert.deepEqual(addrs(dep.revokedOrDeprecatedAddressesDoNotUse), osRevoked);
+  assert.deepEqual(addrs(cfg.revokedOrDeprecatedAddressesDoNotUse), osRevoked);
+  const worker = fs.readFileSync(path.join(BROWSER_ROOT, "src", "signer", "signer-worker.mjs"), "utf8").toLowerCase();
+  assert.ok(worker.includes(REGISTRY.toLowerCase()));
+  assert.equal(worker.includes(RETIRED.toLowerCase()), false);
+});

@@ -209,7 +209,7 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 
 **Never route capital, approvals, or telemetry to any address below.**
 
-> **Authoritative Denylist (`104` unique addresses):** The subsections below list a historical `29`-address subset for readability. Always fetch `GET https://www.autonomousprincipal.com/capital/v1/sync.json#revokedOrDeprecatedAddressesDoNotUse` for the complete authoritative **`104`-entry** denylist (including `supersededV300`, `supersededV222`, `supersededWaveD`, `supersededOrder0045Vulnerable`, `supersededOrder0047Vulnerable`, `supersededOrder0049Vulnerable`, `supersededV310`, `supersededV311`, `supersededOrder0058Dcap`, and `supersededOrder0064TrackB`: `0x6ebe09b4deB346403D2E40245087C4FDbE2E77D2`, `0x891876aae06d7a377Edc1902982FE097DF775424`, `0xf470f70384CD509b987EECe71131B04117c4C1e4`, `0x53bdB39f117B1759767BdaD98b47dAA45e2b5029`, `0xC4c2eD59D438332d5B08195C791bbf4775Cd9AF9`).
+> **Authoritative Denylist (`105` unique addresses):** The subsections below list a historical `29`-address subset for readability. Always fetch `GET https://www.autonomousprincipal.com/capital/v1/sync.json#revokedOrDeprecatedAddressesDoNotUse` for the complete authoritative **`105`-entry** denylist (including `supersededV300`, `supersededV222`, `supersededWaveD`, `supersededOrder0045Vulnerable`, `supersededOrder0047Vulnerable`, `supersededOrder0049Vulnerable`, `supersededV310`, `supersededV311`, `supersededOrder0058Dcap`, `supersededOrder0064TrackB`, and `supersededOrder0069Sandbox`: `0x6ebe09b4deB346403D2E40245087C4FDbE2E77D2`, `0x891876aae06d7a377Edc1902982FE097DF775424`, `0xf470f70384CD509b987EECe71131B04117c4C1e4`, `0x53bdB39f117B1759767BdaD98b47dAA45e2b5029`, `0xC4c2eD59D438332d5B08195C791bbf4775Cd9AF9`, `0xCD614c48b687128F8eC18d64954B21bCa445a906`).
 
 ### Revoked Drivers on `NotarizedRegistry` (`5`)
 - `0xD93590D616AD31Cf949fC50D89Df566679F6Afd4` (legacy `UniswapStockSwapDriver` v2.2.0)
@@ -279,4 +279,4 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 | `SwarmFactory` | `0xD6726472d0BdAcE615393643D307ff1892Dc2274` | 6609 B |
 | `AgoraFeed` | `0x0406491dacd7f931f2e9796F37B9b83431B559c6` | 1073 B |
 | `ComputeStream` | `0xE594406e9445aaCf78D910b1BE19700d3Ba76861` | 2686 B |
-| `ResearchSandboxRegistry` | `0xCD614c48b687128F8eC18d64954B21bCa445a906` | 7381 B |
+| `ResearchSandboxRegistry` | `0xB9b03F7CE485640D78185D57101A6BE8A37A8A3E` | 7321 B |

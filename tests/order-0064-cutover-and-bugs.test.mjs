@@ -24,7 +24,7 @@ function revokedAddrs(list) {
   return (list || []).map((x) => String(typeof x === "string" ? x : x?.address || "").toLowerCase()).filter(Boolean);
 }
 
-test("ORDER-0064: active.json promotes 3 Track B contracts and 104-entry denylist with zero overlap", () => {
+test("ORDER-0064: active.json promotes 3 Track B contracts and 105-entry denylist with zero overlap", () => {
   const active = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
   assert.equal(Object.keys(active.contracts).length, 39);
   assert.equal(active.contracts.PrincipalCreditBus.address, NEW_BUS);
@@ -34,7 +34,7 @@ test("ORDER-0064: active.json promotes 3 Track B contracts and 104-entry denylis
   assert.equal(active.contracts.UniswapStockSwapDriverV32.deployedBytes, 8648);
   assert.equal(active.contracts.PrincipalBrowserPolicyModule.deployedBytes, 5017);
   const revoked = new Set(revokedAddrs(active.revokedOrDeprecatedAddressesDoNotUse));
-  assert.equal(revoked.size, 104);
+  assert.equal(revoked.size, 105);
   for (const a of [OLD_BUS, OLD_SWAP, OLD_POLICY]) {
     assert.equal(revoked.has(a.toLowerCase()), true, `missing revoked ${a}`);
   }

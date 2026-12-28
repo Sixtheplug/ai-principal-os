@@ -473,12 +473,12 @@
     },
     "ResearchSandboxRegistry": {
       "contract": "ResearchSandboxRegistry",
-      "address": "0xCD614c48b687128F8eC18d64954B21bCa445a906",
-      "txHash": "0x59cc32c02eeb8f0ecbc89f2b458a22d484cc889afc6ea19684aea0dbc57763e9",
-      "blockNumber": 148560869,
-      "gasUsed": "1903046",
+      "address": "0xB9b03F7CE485640D78185D57101A6BE8A37A8A3E",
+      "txHash": "0x4600f9122e7a3e3849ea8d363d93de69c6c13904012fdb429c5abb7fb24d4068",
+      "blockNumber": 148656765,
+      "gasUsed": "1675005",
       "status": 1,
-      "deployedBytes": 7381
+      "deployedBytes": 7321
     }
   },
   "supersededV310": {
@@ -1196,6 +1196,12 @@
       "status": "REVOKED_DO_NOT_USE",
       "syncedOrder": "ORDER-0064",
       "reason": "Superseded PrincipalBrowserPolicyModule (pre oraclePaused try/catch)"
+    },
+    {
+      "address": "0xCD614c48b687128F8eC18d64954B21bCa445a906",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0069",
+      "reason": "Superseded ResearchSandboxRegistry (SCORE_EPSILON=1, pre MIN_MARGIN_BPS=25)"
     }
   ],
   "supersededV311": {
@@ -1252,7 +1258,7 @@
     "order": "ORDER-0052",
     "issues": [],
     "activeInV312Count": false,
-    "note": "ORDER-0066 promoted ResearchSandboxRegistry (39/39 contracts, 104/104 denylist parity).",
+    "note": "ORDER-0069 promoted ResearchSandboxRegistry with MIN_MARGIN_BPS=25 (39/39 contracts, 105/105 denylist parity).",
     "order0049Hardened": {
       "EscrowArbitrator": {
         "contract": "EscrowArbitrator",
@@ -1404,6 +1410,6 @@
     "AgentReferralRouter": "0xd27912DbB37c2f5F8BB7C644F9d9fc6A86fBc0D2"
   },
   "activeContractCount": 39,
-  "promotedOrder": "ORDER-0066",
-  "promotedAtUtc": "2026-12-28T19:20:56.339Z"
+  "promotedOrder": "ORDER-0069",
+  "promotedAtUtc": "2026-12-28T22:26:20.000Z"
 }

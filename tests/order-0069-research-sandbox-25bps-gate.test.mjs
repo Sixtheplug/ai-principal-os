@@ -188,7 +188,7 @@ test("ORDER-0069: deploy script defaults to a Principal #1 funded dry-run and re
   delete env.NODE_TEST_CONTEXT;
   delete env.CI;
   delete env.ORDER_0069_APPROVED;
-  const refused = spawnSync("node", [script, "--execute"], { encoding: "utf8", env });
-  assert.equal(refused.status, 2);
-  assert.match(refused.stderr, /OVERSIGHT_REQUIRED/);
+  const refused = spawnSync("node", [script, "--execute"], { encoding: "utf8", env: { ...env, ORDER_0069_APPROVED: "1" } });
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /HISTORICAL_ORDER_ALREADY_EXECUTED/);
 });

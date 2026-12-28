@@ -21,6 +21,7 @@ const HISTORICAL_DRY_RUN = [
   "scripts/wire-policy-module-and-cutover-v312.mjs",
   "scripts/execute-order-0064-v32-wiring-and-oracles.mjs",
   "scripts/deploy-order-0066-research-sandbox.mjs",
+  "scripts/deploy-order-0069-research-sandbox-v2.mjs",
 ];
 
 const HISTORICAL_ALWAYS_LOCK = [
@@ -37,7 +38,6 @@ const OPERATIONAL_TEST_GUARD = [
   "scripts/deploy-principal-kernel.mjs",
   "scripts/settle-work-and-stipend.mjs",
   "scripts/topup-and-drip-stage0.mjs",
-  "scripts/deploy-order-0069-research-sandbox-v2.mjs",
 ];
 
 function cleanEnv(extra = {}) {
