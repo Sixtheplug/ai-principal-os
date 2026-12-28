@@ -209,6 +209,8 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 
 **Never route capital, approvals, or telemetry to any address below.**
 
+> **Authoritative Denylist (`101` unique addresses):** The subsections below list a historical `29`-address subset for readability. Always fetch `GET https://www.autonomousprincipal.com/capital/v1/sync.json#revokedOrDeprecatedAddressesDoNotUse` for the complete authoritative **`101`-entry** denylist (including `supersededV300`, `supersededV222`, `supersededWaveD`, `supersededOrder0045Vulnerable`, `supersededOrder0047Vulnerable`, `supersededOrder0049Vulnerable`, `supersededV310`, `supersededV311`, and `supersededOrder0058Dcap`: `0x6ebe09b4deB346403D2E40245087C4FDbE2E77D2`, `0x891876aae06d7a377Edc1902982FE097DF775424`).
+
 ### Revoked Drivers on `NotarizedRegistry` (`5`)
 - `0xD93590D616AD31Cf949fC50D89Df566679F6Afd4` (legacy `UniswapStockSwapDriver` v2.2.0)
 - `0xB7C625945B390226B61d3870AE4C0BeB94802015` (superseded `UniswapStockSwapDriver` v3.1.0 pre-WETH)

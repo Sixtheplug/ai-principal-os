@@ -321,6 +321,28 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
     if (mcpToolCount > 0 && !txt.includes(`${mcpToolCount} tools`)) {
       countViolations.push({ file: capitalLlmsPath, field: "mcpToolCount", expected: `${mcpToolCount} tools` });
     }
+    if (
+      txt.includes("Compiled ABIs for all 38 live contracts (machine-readable") ||
+      (txt.includes("/capital/v1/sync.json") && !txt.includes("/capital/v1/sync.json` — Machine-readable `v3.2.0` sync"))
+    ) {
+      countViolations.push({
+        file: capitalLlmsPath,
+        field: "capitalLlmsSyncAbisUnspliced",
+        expected: "sync.json and abis.json descriptions on separate lines",
+      });
+    }
+  }
+
+  const briefingPath = path.join(webRoot, "public", "capital", "briefing.md");
+  if (fs.existsSync(briefingPath)) {
+    const txt = fs.readFileSync(briefingPath, "utf8");
+    if (txt.includes("## 6. `revokedOrDeprecatedAddressesDoNotUse`") && !txt.includes("101`-entry")) {
+      countViolations.push({
+        file: briefingPath,
+        field: "briefingSection6Authoritative101",
+        expected: "101-entry authoritative denylist note",
+      });
+    }
   }
 
   const indexPath = path.join(webRoot, "public", "index.html");

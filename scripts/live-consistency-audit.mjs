@@ -1132,11 +1132,32 @@ async function main() {
       `status=${abisRes.status} contractCount=${abisJson?.contractCount} sidecarCount=${Object.keys(scAbis).length} refAddr=${scAbis.AgentReferralRouter?.address}`,
       "medium"
     );
+    const [capLlmsRes, briefRes] = await Promise.all([
+      fetch(`${PROD_BASE}/capital/llms.txt`),
+      fetch(`${PROD_BASE}/capital/briefing.md`),
+    ]);
+    const [capLlmsTxt, briefTxt] = await Promise.all([capLlmsRes.text(), briefRes.text()]);
+    record(
+      "order0063_capital_llms_sync_abis_unspliced",
+      capLlmsRes.status === 200 &&
+        capLlmsTxt.includes("/capital/v1/sync.json` — Machine-readable `v3.2.0` sync") &&
+        !capLlmsTxt.includes("Compiled ABIs for all 38 live contracts (machine-readable"),
+      `status=${capLlmsRes.status} hasSyncDesc=${capLlmsTxt.includes("/capital/v1/sync.json` — Machine-readable `v3.2.0` sync")} spliced=${capLlmsTxt.includes("Compiled ABIs for all 38 live contracts (machine-readable")}`,
+      "medium"
+    );
+    record(
+      "order0063_briefing_section6_authoritative_101_denylist",
+      briefRes.status === 200 &&
+        briefTxt.includes("101`-entry") &&
+        briefTxt.includes("0x891876aae06d7a377Edc1902982FE097DF775424"),
+      `status=${briefRes.status} has101=${briefTxt.includes("101`-entry")} has8918=${briefTxt.includes("0x891876aae06d7a377Edc1902982FE097DF775424")}`,
+      "medium"
+    );
   } catch (err) {
     record("v311_onchain_wiring_checks", false, String(err.message || err), "critical");
   }
 
-  // Structured pending cutover honesty check (0 pending after ORDER-0032)
+  // Structured pending cutover honesty check (#399 tracks #390, #393, #395-#398 until ORDER-0064 executes)
   const pendingCutovers = [];
   if (localDeploy.readOnlyAudit?.reputationRegistryX402ProofStatus?.mismatchDetected) {
     pendingCutovers.push({
@@ -1144,6 +1165,45 @@ async function main() {
       status: "PENDING_ORDER_0010_DEPLOY",
       detail: "Mismatch detected",
     });
+  }
+  try {
+    const FACTORY_V32 = "0x88a818196D46cA24fa942317953899D9Daf97E04";
+    const REGISTRY = "0xe3Ed39b0dFc8f9957881E5C2F60e427B4a7271fe";
+    const SWAP_V32 = "0x53bdB39f117B1759767BdaD98b47dAA45e2b5029";
+    const ROUTER02 = "0xCaf681a66D020601342297493863E78C959E5cb2";
+    const CREDIT_BUS = "0xf470f70384CD509b987EECe71131B04117c4C1e4";
+    const MORPHO_V32 = "0xA86545Ec98Dd1FF380F6Ed2b59236D55De4A832d";
+    const LIGHTER_V32 = "0x589ed445cD2Fd075db7cAC6ABf1D19a6d0c11aE4";
+    const [kImplHex, mAppHex, sAppHex, lAppHex, rAppHex, cbHbHex, svHbHex] = await Promise.all([
+      ethCall(FACTORY_V32, "0x9b5a6949"), // kernelImplementation()
+      ethCall(REGISTRY, "0x34a2e45f" + MORPHO_V32.slice(2).toLowerCase().padStart(64, "0")), // approvedDrivers(address)
+      ethCall(REGISTRY, "0x34a2e45f" + SWAP_V32.slice(2).toLowerCase().padStart(64, "0")),
+      ethCall(REGISTRY, "0x34a2e45f" + LIGHTER_V32.slice(2).toLowerCase().padStart(64, "0")),
+      ethCall(SWAP_V32, "0xf9c70f6f" + ROUTER02.slice(2).toLowerCase().padStart(64, "0")), // approvedRouters(address)
+      ethCall(CREDIT_BUS, "0x7650c7a5"), // ORACLE_HEARTBEAT_SEC()
+      ethCall(SWAP_V32, "0xa3b36624"), // oracleHeartbeatSec()
+    ]).catch(() => []);
+    const decAddr = (h) => (h && h.length >= 66 ? "0x" + h.slice(-40).toLowerCase() : null);
+    const decUint = (h) => (h && h !== "0x" ? BigInt(h) : null);
+    const kImpl = decAddr(kImplHex);
+    if (kImpl && kImpl === "0x30b65afb8c97f5c9d769fbe439adb9b555ad7878") {
+      pendingCutovers.push({ id: "issue_390_factory_v32_kernel_impl", status: "PENDING_ORDER_0064", detail: `kernelImplementation=${kImpl} (revoked V32)` });
+    }
+    if (decUint(mAppHex) === 0n || decUint(sAppHex) === 0n || decUint(lAppHex) === 0n) {
+      pendingCutovers.push({ id: "issue_393_v32_drivers_registry_approval", status: "PENDING_ORDER_0064", detail: `approvedDrivers morpho=${decUint(mAppHex)} swap=${decUint(sAppHex)} lighter=${decUint(lAppHex)}` });
+    }
+    pendingCutovers.push({ id: "issue_395_factory_v32_child_spawn_auth", status: "PENDING_ORDER_0064", detail: "approveChildSpawn -> spawnPrincipal requires Governor/FactoryV32 auth fix" });
+    if (decUint(rAppHex) === 0n) {
+      pendingCutovers.push({ id: "issue_396_swap_v32_router_approval", status: "PENDING_ORDER_0064", detail: `SwapRouter02 approved=${decUint(rAppHex)}` });
+    }
+    const cbHb = decUint(cbHbHex);
+    const svHb = decUint(svHbHex);
+    if ((cbHb !== null && cbHb < 86400n) || (svHb !== null && svHb < 86400n)) {
+      pendingCutovers.push({ id: "issue_397_oracle_heartbeat_86400", status: "PENDING_ORDER_0064", detail: `creditBus=${cbHb} swapV32=${svHb}` });
+    }
+    pendingCutovers.push({ id: "issue_398_oracle_paused_try_catch", status: "PENDING_ORDER_0064", detail: "PrincipalRiskKernel & PrincipalBrowserPolicyModule oraclePaused() try/catch" });
+  } catch {
+    // non-fatal pendingCutovers probe
   }
 
   const passCount = checks.filter((c) => c.ok).length;
