@@ -35,12 +35,12 @@ test("ORDER-0063 (#401): policy_module_deploy builder and preflight metadata pre
   assert.match(src, /oracleFreshness:/);
 });
 
-test("ORDER-0063 (#388, #389): briefing Section 6 notes authoritative 101-entry denylist & capital/llms.txt lines 65-66 unspliced", async (t) => {
+test("ORDER-0063 (#388, #389): briefing Section 6 notes authoritative 104-entry denylist & capital/llms.txt lines 65-66 unspliced", async (t) => {
   if (!hasWeb) return t.skip("standalone checkout without ../Autonomous-Principal-");
   const capLlms = fs.readFileSync(path.join(WEB_ROOT, "public", "capital", "llms.txt"), "utf8");
   const brief = fs.readFileSync(path.join(WEB_ROOT, "public", "capital", "briefing.md"), "utf8");
   assert.ok(capLlms.includes("/capital/v1/sync.json` — Machine-readable `v3.2.0` sync"));
   assert.ok(!capLlms.includes("Compiled ABIs for all 38 live contracts (machine-readable"));
-  assert.ok(brief.includes("101`-entry"));
+  assert.ok(brief.includes("104`-entry"));
   assert.ok(brief.includes("0x891876aae06d7a377Edc1902982FE097DF775424"));
 });

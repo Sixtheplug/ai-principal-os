@@ -55,6 +55,10 @@ export const REVOKED_TO_V31 = {
   // Superseded v3.1.1 -> v3.1.2 (ORDER-0043)
   "0x9f4f11c5c803380a9a4946e6eaa27f5f92c282d6": defaultC.DriverPackageStore.address,
   "0x2a95107d2cc16f9d52f0c6d7ba40eb10a096c069": defaultC.X402SettlementProofDriver.address,
+  // ORDER-0064 Track B superseded live contracts
+  "0xf470f70384cd509b987eece71131b04117c4c1e4": defaultC.PrincipalCreditBus.address,
+  "0x53bdb39f117b1759767bdad98b47daa45e2b5029": defaultC.UniswapStockSwapDriverV32.address,
+  "0xc4c2ed59d438332d5b08195c791bbf4775cd9af9": defaultC.PrincipalBrowserPolicyModule.address,
 };
 
 // Superseded ERC8004ReputationRegistry addresses -> active constructor-wired replacement
@@ -336,11 +340,11 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
   const briefingPath = path.join(webRoot, "public", "capital", "briefing.md");
   if (fs.existsSync(briefingPath)) {
     const txt = fs.readFileSync(briefingPath, "utf8");
-    if (txt.includes("## 6. `revokedOrDeprecatedAddressesDoNotUse`") && !txt.includes("101`-entry")) {
+    if (txt.includes("## 6. `revokedOrDeprecatedAddressesDoNotUse`") && !txt.includes("104`-entry")) {
       countViolations.push({
         file: briefingPath,
-        field: "briefingSection6Authoritative101",
-        expected: "101-entry authoritative denylist note",
+        field: "briefingSection6Authoritative104",
+        expected: "104-entry authoritative denylist note",
       });
     }
   }
@@ -372,6 +376,7 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
     if (
       txt.includes("99/99 denylist parity") ||
       txt.includes("100/100 denylist parity") ||
+      txt.includes("101/101 denylist parity") ||
       (/\d+\/\d+ denylist parity/.test(txt) && !txt.includes(expectedParity))
     ) {
       countViolations.push({ file: capitalSyncApiPath, field: "denylistParityNote", expected: expectedParity });

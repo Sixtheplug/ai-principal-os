@@ -19,6 +19,7 @@ const HISTORICAL_DRY_RUN = [
   "scripts/migrate-v311-stateful-cutover.mjs",
   "scripts/reanchor-principal1-state.mjs",
   "scripts/wire-policy-module-and-cutover-v312.mjs",
+  "scripts/execute-order-0064-v32-wiring-and-oracles.mjs",
 ];
 
 const HISTORICAL_ALWAYS_LOCK = [

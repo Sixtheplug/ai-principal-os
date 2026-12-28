@@ -2,10 +2,10 @@
 /**
  * scripts/execute-order-0064-v32-wiring-and-oracles.mjs
  *
- * OVERSIGHT-GATED execution plan for ORDER-0064 (#390, #392, #393, #395, #396, #397, #398).
- *
- * Defaults strictly to --dry-run. REFUSES --execute/--broadcast via _broadcast-guard.mjs
- * until explicit operator approval on [OVERSIGHT] ORDER-0064.
+ * Historical ORDER-0064 execution plan (#390, #392, #393, #395, #396, #397, #398).
+ * Track A/B already executed. Defaults strictly to --dry-run.
+ * Permanently refuses --execute/--broadcast via _broadcast-guard.mjs
+ * (HISTORICAL_ORDER_ALREADY_EXECUTED).
  */
 import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
 enforceBroadcastGuard(import.meta.url, { historical: true });
@@ -26,38 +26,31 @@ const plan = {
       call: "setKernelImplementation(address)",
       args: ["0x7128419b66fbB94C4cEA7DC112C348dd160E765e"],
       signerRequired: "FactoryV32 governance/owner",
-      note: "Replaces revoked 0x30b65AFB8C97f5C9D769FBE439AdB9B555AD7878 with hardened PrincipalRiskKernelV321.",
+      note: "Replaces revoked 0x30b65AFB8C97f5C9D769FBE439AdB9B555AD7878 with hardened PrincipalRiskKernelV321. Remains pending Governor quorum.",
     },
     {
       step: "A2",
       issue: "#393",
       target: "0xe3Ed39b0dFc8f9957881E5C2F60e427B4a7271fe",
       contract: "NotarizedRegistry",
-      call: "approveDriver(address,bool)",
+      call: "setDriverApproved(address,bool)",
+      selector: "0xf3006fc5",
       args: [
         ["0xA86545Ec98Dd1FF380F6Ed2b59236D55De4A832d", true],
-        ["0x53bdB39f117B1759767BdaD98b47dAA45e2b5029", true],
+        ["0x79f0A793Bb0F82E7e49b67e76B1d07Bbb34a1557", true],
         ["0x589ed445cD2Fd075db7cAC6ABf1D19a6d0c11aE4", true],
       ],
       signerRequired: "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5 (current NotarizedRegistry owner)",
-      note: "Approves all three V32 drivers on NotarizedRegistry.",
+      note: "Approves MorphoYieldDriverV32, live UniswapStockSwapDriverV32, and LighterHedgeDriverV32 on NotarizedRegistry.",
     },
     {
       step: "A3",
       issue: "#396",
-      target: "0x53bdB39f117B1759767BdaD98b47dAA45e2b5029",
+      target: "0x79f0A793Bb0F82E7e49b67e76B1d07Bbb34a1557",
       contract: "UniswapStockSwapDriverV32",
-      call: "setApprovedRouter(address,bool)",
+      call: "setRouterApproved(address,bool)",
+      selector: "0xb85afdf9",
       args: ["0xCaf681a66D020601342297493863E78C959E5cb2", true],
-      signerRequired: "SwapV32 governance/owner",
-    },
-    {
-      step: "A4",
-      issue: "#397",
-      target: "0x53bdB39f117B1759767BdaD98b47dAA45e2b5029",
-      contract: "UniswapStockSwapDriverV32",
-      call: "setOracleHeartbeatSec(uint32)",
-      args: [86400],
       signerRequired: "SwapV32 governance/owner",
     },
   ],
@@ -66,19 +59,22 @@ const plan = {
       step: "B1",
       issue: "#397",
       contract: "PrincipalCreditBus",
-      change: "ORACLE_HEARTBEAT_SEC = 86_400 (immutable constant; requires redeploy)",
+      address: "0x2E69645C6f871d2e5C306fB76523F2FD4A46E52E",
+      change: "ORACLE_HEARTBEAT_SEC = 86_400 (immutable constant; redeployed live)",
     },
     {
       step: "B2",
-      issue: "#398",
-      contract: "PrincipalRiskKernel",
-      change: "Wrap feed.oraclePaused() in try/catch so plain Chainlink aggregators do not revert 0x; repoint FactoryV32.kernelImplementation.",
+      issue: "#397",
+      contract: "UniswapStockSwapDriverV32",
+      address: "0x79f0A793Bb0F82E7e49b67e76B1d07Bbb34a1557",
+      change: "oracleHeartbeatSec = 86_400 (constructor-only; no setter — Track B redeploy, not Track A)",
     },
     {
       step: "B3",
       issue: "#398",
       contract: "PrincipalBrowserPolicyModule",
-      change: "Wrap feed.oraclePaused() in try/catch (branch fix/order-0064-signer-v32-cutover in ai-principal-browser).",
+      address: "0x847fc435f289648fd2E708c89A73aFdf533D52e4",
+      change: "Wrap feed.oraclePaused() in try/catch; 12/12 feeds wired live. Immutable Clones #1/#2 await future clone migration.",
     },
     {
       step: "B4",

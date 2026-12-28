@@ -17,8 +17,13 @@ test("ORDER-0064: execute-order-0064-v32-wiring-and-oracles.mjs defaults to dry-
   const plan = JSON.parse(dry.stdout);
   assert.equal(plan.ok, true);
   assert.equal(plan.mode, "dry-run");
-  assert.equal(plan.trackA_configTxs.length, 4);
+  assert.equal(plan.trackA_configTxs.length, 3);
   assert.equal(plan.trackB_minimalRedeploysAndGovernorPath.length, 4);
+  assert.equal(plan.trackA_configTxs[1].call, "setDriverApproved(address,bool)");
+  assert.equal(plan.trackA_configTxs[2].call, "setRouterApproved(address,bool)");
+  assert.equal(plan.trackA_configTxs.some((s) => String(s.call).includes("setOracleHeartbeatSec")), false);
+  assert.equal(plan.trackA_configTxs.some((s) => String(s.call).includes("approveDriver")), false);
+  assert.equal(plan.trackA_configTxs.some((s) => String(s.call).includes("setApprovedRouter")), false);
 
   const execAttempt = spawnSync("node", ["scripts/execute-order-0064-v32-wiring-and-oracles.mjs", "--execute"], {
     cwd: ROOT,
