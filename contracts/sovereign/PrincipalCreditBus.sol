@@ -20,7 +20,7 @@ contract PrincipalCreditBus {
     uint256 public constant WAD = 1e18;
     uint16 public constant MAX_LTV_BPS = 7_000;
     uint16 public constant LIQUIDATION_LTV_BPS = 8_500;
-    uint32 public constant ORACLE_HEARTBEAT_SEC = 3_600;
+    uint32 public constant ORACLE_HEARTBEAT_SEC = 86_400;
 
     bytes32 public constant EIP712_DOMAIN_TYPEHASH =
         keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)");
