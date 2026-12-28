@@ -20,6 +20,7 @@ const HISTORICAL_DRY_RUN = [
   "scripts/reanchor-principal1-state.mjs",
   "scripts/wire-policy-module-and-cutover-v312.mjs",
   "scripts/execute-order-0064-v32-wiring-and-oracles.mjs",
+  "scripts/deploy-order-0066-research-sandbox.mjs",
 ];
 
 const HISTORICAL_ALWAYS_LOCK = [
@@ -45,7 +46,7 @@ function cleanEnv(extra = {}) {
   return { ...env, ...extra };
 }
 
-test("ORDER-0061: all 18 historical Chain 4663 scripts refuse --execute and --broadcast with HISTORICAL_ORDER_ALREADY_EXECUTED", () => {
+test("ORDER-0061: all historical Chain 4663 scripts refuse --execute and --broadcast with HISTORICAL_ORDER_ALREADY_EXECUTED", () => {
   for (const script of [...HISTORICAL_DRY_RUN, ...HISTORICAL_ALWAYS_LOCK]) {
     for (const flag of ["--execute", "--broadcast"]) {
       const res = spawnSync("node", [script, flag], {
@@ -65,7 +66,7 @@ test("ORDER-0061: all 18 historical Chain 4663 scripts refuse --execute and --br
   }
 });
 
-test("ORDER-0061: all 21 guarded scripts refuse --execute/--broadcast under NODE_TEST_CONTEXT and CI with TEST_CONTEXT_BROADCAST_BLOCKED", () => {
+test("ORDER-0061: all guarded scripts refuse --execute/--broadcast under NODE_TEST_CONTEXT and CI with TEST_CONTEXT_BROADCAST_BLOCKED", () => {
   const allGuarded = [...HISTORICAL_DRY_RUN, ...HISTORICAL_ALWAYS_LOCK, ...OPERATIONAL_TEST_GUARD];
   for (const script of allGuarded) {
     const resTest = spawnSync("node", [script, "--execute"], {

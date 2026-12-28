@@ -43,7 +43,8 @@ test("ORDER-0065 (#400/#283): browser sandbox runner and indexer exports exist",
     "INVALID_CHAINLINK_ROUND",
     "MAX_PROMOTIONS_PER_WEEK",
     "RISK_BOUNDS_LOOSENING_FORBIDDEN",
-    "SIMPLICITY_TIEBREAK",
+    "DEFAULT_MIN_MARGIN_BPS",
+    "BELOW_MIN_MARGIN",
   ]) {
     assert.ok(runner.includes(token), `runner missing ${token}`);
   }

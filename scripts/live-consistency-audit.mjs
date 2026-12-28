@@ -1332,6 +1332,33 @@ async function main() {
       `selector=${anchorOut?.selector} to=${anchorOut?.to}`,
       "critical"
     );
+    const registryAddr = "0xCD614c48b687128F8eC18d64954B21bCa445a906";
+    const registryCode = await rpcCall("eth_getCode", [registryAddr, "latest"]);
+    const registryBytes = registryCode && registryCode !== "0x" ? (registryCode.length - 2) / 2 : 0;
+    record(
+      "order0067_research_sandbox_bytecode",
+      registryBytes === 7381,
+      `addr=${registryAddr} bytes=${registryBytes}`,
+      "critical"
+    );
+    const ownerRaw = await rpcCall("eth_call", [{ to: registryAddr, data: "0x8da5cb5b" }, "latest"]);
+    const registryOwner = ownerRaw && ownerRaw.length >= 66 ? `0x${ownerRaw.slice(26, 66)}`.toLowerCase() : null;
+    const governor = "0xf5cf34dee6555606d33133859dd21508fcee016b";
+    record(
+      "order0067_research_sandbox_owner_governor",
+      registryOwner === governor,
+      `owner=${registryOwner} governor=${governor}`,
+      "critical"
+    );
+    record(
+      "order0067_research_sandbox_live_status",
+      sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0066" &&
+        sandboxJson?.onchainRegistryStatus !== "PENDING_ORDER_0066_OVERSIGHT" &&
+        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === registryAddr.toLowerCase(),
+      `status=${sandboxJson?.onchainRegistryStatus} registry=${sandboxJson?.researchSandboxRegistry}`,
+      "critical"
+    );
+
     const budgetJson = await mcpPhase3({
       action: "research_manifest_commit",
       agentId: 1,
