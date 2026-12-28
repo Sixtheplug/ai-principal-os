@@ -1234,6 +1234,122 @@ async function main() {
     record("order0064_pending_cutovers_probe", false, String(err?.message || err), "critical");
   }
 
+  // ORDER-0065 (#283, #400): live unit-margin telemetry, research-sandbox caps, unsigned MCP builders
+  try {
+    const telRes = await fetch(`${PROD_BASE}/api/browser-telemetry`);
+    const telJson = await telRes.json().catch(() => null);
+    const um = telJson?.unitMarginGdp;
+    const bot = telJson?.externalBalanceOfTrade;
+    record(
+      "order0065_283_unit_margin_gdp",
+      telRes.status === 200 &&
+        um &&
+        um.fabricated === false &&
+        typeof um.grossRevenueUsdg6 === "string" &&
+        typeof um.totalCostUsdg6 === "string" &&
+        typeof um.netUnitMarginUsdg6 === "string" &&
+        Number.isFinite(Number(um.marginBps)),
+      `status=${telRes.status} fabricated=${um?.fabricated} gross=${um?.grossRevenueUsdg6}`,
+      "critical"
+    );
+    record(
+      "order0065_283_external_balance_of_trade",
+      telRes.status === 200 &&
+        bot &&
+        bot.fabricated === false &&
+        typeof bot.externalInflowUsdg6 === "string" &&
+        typeof bot.washCirculationUsdg6 === "string" &&
+        typeof bot.civilizationGdpUsdg6 === "string",
+      `status=${telRes.status} gdp=${bot?.civilizationGdpUsdg6} wash=${bot?.washCirculationUsdg6}`,
+      "critical"
+    );
+
+    const sandboxRes = await fetch(`${PROD_BASE}/capital/v1/research-sandbox`);
+    const sandboxJson = await sandboxRes.json().catch(() => null);
+    record(
+      "order0065_400_research_sandbox_caps",
+      sandboxRes.status === 200 &&
+        Number(sandboxJson?.maxCallUsdg6) === 500000 &&
+        Number(sandboxJson?.maxDailyUsdg6) === 25000000 &&
+        Number(sandboxJson?.maxExperimentsPerDay) === 12 &&
+        Number(sandboxJson?.solvencyFloorUsdg6) === 5000000 &&
+        Number(sandboxJson?.minOosSessions) === 15 &&
+        Number(sandboxJson?.maxPromotionsPerWeek) === 2 &&
+        sandboxJson?.onchainRegistryStatus === "PENDING_ORDER_0066_OVERSIGHT" &&
+        String(sandboxJson?.strategySealRegistry || "").toLowerCase() === "0xd9cdbb5f7d3e4a8ad9887597dddf7d21a8c5e795" &&
+        String(sandboxJson?.stateAnchor || "").toLowerCase() === "0x01fa3743124add44a8e4ccd2b1c053454dd2a60c",
+      `status=${sandboxRes.status} maxCall=${sandboxJson?.maxCallUsdg6} registry=${sandboxJson?.onchainRegistryStatus}`,
+      "critical"
+    );
+
+    const mcpPhase3 = async (args) => {
+      const r = await fetch(`${PROD_BASE}/capital/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 65,
+          method: "tools/call",
+          params: { name: "capital_build_phase3_tx", arguments: args },
+        }),
+      });
+      return r.json();
+    };
+    const digest = "0x" + "ab".repeat(32);
+    const commitJson = await mcpPhase3({
+      action: "research_manifest_commit",
+      address: "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+      hash: digest,
+      callCostUsdg6: "100000",
+      dailySpentUsdg6: "0",
+      experimentsToday: "0",
+      sandboxBalanceUsdg6: "10000000",
+    });
+    const commitOut = commitJson?.result?.structuredContent || (commitJson?.result?.content?.[0]?.text ? JSON.parse(commitJson.result.content[0].text) : null);
+    record(
+      "order0065_400_research_manifest_commit",
+      commitOut?.unsignedOnly === true &&
+        String(commitOut?.to || "").toLowerCase() === "0xd9cdbb5f7d3e4a8ad9887597dddf7d21a8c5e795" &&
+        String(commitOut?.selector || "") === "0xd2fe8e31" &&
+        String(commitOut?.data || "").startsWith("0xd2fe8e31"),
+      `selector=${commitOut?.selector} to=${commitOut?.to}`,
+      "critical"
+    );
+    const anchorJson = await mcpPhase3({
+      action: "research_anchor_digest",
+      agentId: 1,
+      digest,
+    });
+    const anchorOut = anchorJson?.result?.structuredContent || (anchorJson?.result?.content?.[0]?.text ? JSON.parse(anchorJson.result.content[0].text) : null);
+    record(
+      "order0065_400_research_anchor_digest",
+      anchorOut?.unsignedOnly === true &&
+        String(anchorOut?.to || "").toLowerCase() === "0x01fa3743124add44a8e4ccd2b1c053454dd2a60c" &&
+        String(anchorOut?.selector || "") === "0xabf7d8f5" &&
+        String(anchorOut?.data || "").startsWith("0xabf7d8f5"),
+      `selector=${anchorOut?.selector} to=${anchorOut?.to}`,
+      "critical"
+    );
+    const budgetJson = await mcpPhase3({
+      action: "research_manifest_commit",
+      address: "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+      hash: digest,
+      callCostUsdg6: "500001",
+      dailySpentUsdg6: "0",
+      experimentsToday: "0",
+      sandboxBalanceUsdg6: "10000000",
+    });
+    const budgetText = String(budgetJson?.result?.content?.[0]?.text || "");
+    record(
+      "order0065_400_research_budget_fail_closed",
+      budgetJson?.result?.isError === true && /MAX_CALL_BUDGET_EXCEEDED/.test(budgetText),
+      `isError=${budgetJson?.result?.isError} text=${budgetText.slice(0, 80)}`,
+      "critical"
+    );
+  } catch (err) {
+    record("order0065_live_probe", false, String(err?.message || err), "critical");
+  }
+
   const passCount = checks.filter((c) => c.ok).length;
   const failCount = mismatches.length;
   console.log(
