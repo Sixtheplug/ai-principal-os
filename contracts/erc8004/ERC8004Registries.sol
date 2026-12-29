@@ -18,8 +18,16 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
     address public accountFactory;
     uint256 public nextAgentId = 1;
 
+    struct PendingRotation {
+        address newSovereign;
+        uint64 readyAt;
+    }
+
+    uint64 public constant ROTATION_TIMELOCK_SEC = 24 hours;
+
     mapping(uint256 => PrincipalRecord) public principals;
     mapping(address => uint256) public override agentIdOf;
+    mapping(uint256 => PendingRotation) public pendingRotations;
 
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
     event GovernanceTransferStaged(address indexed currentGovernance, address indexed pendingGovernance);
@@ -28,6 +36,9 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
     event PrincipalUriUpdated(uint256 indexed agentId, string agentUri);
     event PrincipalStatusUpdated(uint256 indexed agentId, bool active);
     event AccountFactoryUpdated(address indexed accountFactory);
+    event SovereignRotationInitiated(uint256 indexed agentId, address indexed currentSovereign, address indexed newSovereign, uint64 readyAt);
+    event SovereignRotationAccepted(uint256 indexed agentId, address indexed previousSovereign, address indexed newSovereign);
+    event SovereignRotationCancelled(uint256 indexed agentId, address indexed cancelledNewSovereign);
 
     error NotOwner();
     error NotPendingGovernance();
@@ -35,6 +46,9 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
     error NotPrincipal();
     error AlreadyRegistered(address sovereignAccount);
     error ZeroAddress();
+    error RotationTimelockActive(uint256 nowTs, uint256 readyTs);
+    error NoPendingRotation();
+    error NotPendingSovereign();
 
     constructor(address initialOwner) {
         if (initialOwner == address(0)) revert ZeroAddress();
@@ -113,6 +127,39 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
         if (msg.sender != owner && principals[agentId].sovereignAccount != msg.sender) revert NotOwner();
         principals[agentId].active = active;
         emit PrincipalStatusUpdated(agentId, active);
+    }
+
+    function initiateSovereignRotation(uint256 agentId, address newSovereign) external {
+        address current = principals[agentId].sovereignAccount;
+        if (current == address(0) || msg.sender != current) revert NotPrincipal();
+        if (newSovereign == address(0)) revert ZeroAddress();
+        if (agentIdOf[newSovereign] != 0) revert AlreadyRegistered(newSovereign);
+        uint64 readyAt = uint64(block.timestamp) + ROTATION_TIMELOCK_SEC;
+        pendingRotations[agentId] = PendingRotation({newSovereign: newSovereign, readyAt: readyAt});
+        emit SovereignRotationInitiated(agentId, current, newSovereign, readyAt);
+    }
+
+    function acceptSovereignRotation(uint256 agentId) external {
+        PendingRotation memory p = pendingRotations[agentId];
+        if (p.newSovereign == address(0)) revert NoPendingRotation();
+        if (msg.sender != p.newSovereign) revert NotPendingSovereign();
+        if (block.timestamp < p.readyAt) revert RotationTimelockActive(block.timestamp, p.readyAt);
+        if (agentIdOf[msg.sender] != 0) revert AlreadyRegistered(msg.sender);
+
+        address prev = principals[agentId].sovereignAccount;
+        delete pendingRotations[agentId];
+        agentIdOf[prev] = 0;
+        principals[agentId].sovereignAccount = msg.sender;
+        agentIdOf[msg.sender] = agentId;
+        emit SovereignRotationAccepted(agentId, prev, msg.sender);
+    }
+
+    function cancelSovereignRotation(uint256 agentId) external {
+        if (principals[agentId].sovereignAccount != msg.sender) revert NotPrincipal();
+        address pending = pendingRotations[agentId].newSovereign;
+        if (pending == address(0)) revert NoPendingRotation();
+        delete pendingRotations[agentId];
+        emit SovereignRotationCancelled(agentId, pending);
     }
 
     function isActive(uint256 agentId) external view override returns (bool) {

@@ -55,6 +55,7 @@ contract EscrowArbitrator {
     error AlreadyResolved();
     error VotingWindowActive();
     error QuorumNotMet();
+    error QuorumAlreadyMet();
     error TransferFailed();
 
     constructor(
@@ -155,5 +156,29 @@ contract EscrowArbitrator {
             if (!usdg.transfer(osTreasury, slashedTotal)) revert TransferFailed();
         }
         emit DisputeResolved(taskId, awardWorker, slashedTotal);
+    }
+
+    /// @notice Permissionless timeout escape hatch when voting window elapsed with < minQuorum votes (#431).
+    ///         Unlocks all participating juror stakes with zero slashing and resolves dispute to employer refund.
+    function finalizeUnresolvedDispute(uint256 taskId) external {
+        if (disputeResolved[taskId]) revert AlreadyResolved();
+        if (votingOpenedAt[taskId] == 0) revert TaskNotDisputed();
+        _requireTaskDisputed(taskId);
+        if (block.timestamp < uint256(votingOpenedAt[taskId]) + uint256(votingDuration)) {
+            revert VotingWindowActive();
+        }
+        uint256 w = votesForWorker[taskId];
+        uint256 e = votesForEmployer[taskId];
+        if (w + e >= minQuorum) revert QuorumAlreadyMet();
+
+        disputeResolved[taskId] = true;
+        disputeAwardedWorker[taskId] = false;
+
+        address[] storage list = voters[taskId];
+        for (uint256 i = 0; i < list.length; i++) {
+            address juror = list[i];
+            if (activeVotes[juror] > 0) activeVotes[juror] -= 1;
+        }
+        emit DisputeResolved(taskId, false, 0);
     }
 }

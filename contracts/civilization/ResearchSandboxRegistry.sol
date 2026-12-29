@@ -6,6 +6,7 @@ interface IIdentityRegistrySandbox {
         external
         view
         returns (address sovereignAccount, string memory agentUri, uint64 registeredAt, bool active);
+    function agentIdOf(address account) external view returns (uint256);
 }
 
 interface ITeeAttestationSandbox {
@@ -13,6 +14,7 @@ interface ITeeAttestationSandbox {
 }
 
 interface IUsdgSandbox {
+    function transfer(address to, uint256 amount) external returns (bool);
     function transferFrom(address from, address to, uint256 amount) external returns (bool);
     function balanceOf(address account) external view returns (uint256);
 }
@@ -106,8 +108,11 @@ contract ResearchSandboxRegistry {
     mapping(uint256 => uint256) public currentSingleAssetBps;
     mapping(uint256 => int256) public baselineScoreOf;
     mapping(uint256 => uint256) public baselineComplexityOf;
+    mapping(uint256 => uint256) public activeExperimentsOf;
+    mapping(uint256 => uint256) public encumberedUsdg6;
 
     event SandboxFunded(uint256 indexed agentId, uint256 amountUsdg6, uint256 balanceUsdg6);
+    event SandboxWithdrawn(uint256 indexed agentId, address indexed recipient, uint256 amountUsdg6, uint256 balanceUsdg6);
     event ManifestCommitted(uint256 indexed experimentId, uint256 indexed agentId, bytes32 commitment, bytes32 manifestDigest);
     event ManifestRevealed(uint256 indexed experimentId, bytes32 manifestDigest);
     event OosReceiptAccepted(uint256 indexed experimentId, uint256 sessionCount, int256 oosScore, uint80 roundId);
@@ -138,6 +143,8 @@ contract ResearchSandboxRegistry {
     error RiskBoundsLooseningForbidden();
     error TimelockNotElapsed(uint256 nowTs, uint256 readyTs);
     error PromotionNotProposed();
+    error ActiveExperimentsPending(uint256 agentId, uint256 count);
+    error InsufficientSandboxBalance(uint256 requested, uint256 available);
 
     constructor(
         address identityRegistry_,
@@ -177,6 +184,23 @@ contract ResearchSandboxRegistry {
         emit SandboxFunded(agentId, amountUsdg6, sandboxBalanceUsdg6[agentId]);
     }
 
+    /// @notice Withdraws unencumbered USDG deposited for the caller's principal (including full exit of the 5 USDG floor when idle).
+    function withdrawSandbox(uint256 amountUsdg6) external {
+        uint256 agentId = IIdentityRegistrySandbox(identityRegistry).agentIdOf(msg.sender);
+        if (agentId == 0) revert UnknownPrincipal(0);
+        (address sovereign,,, bool active) = IIdentityRegistrySandbox(identityRegistry).principals(agentId);
+        if (!active || sovereign != msg.sender) revert Unauthorized();
+        if (amountUsdg6 == 0) revert TransferFailed();
+        if (activeExperimentsOf[agentId] > 0) revert ActiveExperimentsPending(agentId, activeExperimentsOf[agentId]);
+        uint256 bal = sandboxBalanceUsdg6[agentId];
+        uint256 enc = encumberedUsdg6[agentId];
+        uint256 available = bal > enc ? bal - enc : 0;
+        if (amountUsdg6 > available) revert InsufficientSandboxBalance(amountUsdg6, available);
+        sandboxBalanceUsdg6[agentId] = bal - amountUsdg6;
+        if (!IUsdgSandbox(usdg).transfer(msg.sender, amountUsdg6)) revert TransferFailed();
+        emit SandboxWithdrawn(agentId, msg.sender, amountUsdg6, sandboxBalanceUsdg6[agentId]);
+    }
+
     function setBaseline(uint256 agentId, int256 baselineScore, uint256 complexityScore) external {
         _requireAttestedPrincipal(agentId);
         baselineScoreOf[agentId] = baselineScore;
@@ -203,11 +227,14 @@ contract ResearchSandboxRegistry {
         if (dailySpentUsdg6[agentId][day] + callBudgetUsdg6 > MAX_DAILY_BUDGET_USDG6) revert MaxDailyBudgetExceeded();
         if (dailyExperiments[agentId][day] + 1 > MAX_EXPERIMENTS_PER_DAY) revert MaxExperimentsPerDayExceeded();
         uint256 bal = sandboxBalanceUsdg6[agentId];
-        if (bal < callBudgetUsdg6 || bal - callBudgetUsdg6 < SANDBOX_SOLVENCY_FLOOR_USDG6) {
+        uint256 enc = encumberedUsdg6[agentId];
+        uint256 freeBal = bal > enc ? bal - enc : 0;
+        if (freeBal < callBudgetUsdg6 || freeBal - callBudgetUsdg6 < SANDBOX_SOLVENCY_FLOOR_USDG6) {
             revert SandboxSolvencyFloorBreach();
         }
 
-        sandboxBalanceUsdg6[agentId] = bal - callBudgetUsdg6;
+        encumberedUsdg6[agentId] = enc + callBudgetUsdg6;
+        activeExperimentsOf[agentId] += 1;
         dailySpentUsdg6[agentId][day] += callBudgetUsdg6;
         dailyExperiments[agentId][day] += 1;
 
@@ -280,6 +307,14 @@ contract ResearchSandboxRegistry {
                 if (gain >= MIN_MARGIN_BPS && (complexityScore <= baselineComplexity || gain > 2 * MIN_MARGIN_BPS)) {
                     decision = Decision.KEEP;
                 }
+            }
+        }
+        if (e.decision == Decision.NONE) {
+            if (encumberedUsdg6[e.agentId] >= e.callBudgetUsdg6) {
+                encumberedUsdg6[e.agentId] -= e.callBudgetUsdg6;
+            }
+            if (activeExperimentsOf[e.agentId] > 0) {
+                activeExperimentsOf[e.agentId] -= 1;
             }
         }
         e.decision = decision;
