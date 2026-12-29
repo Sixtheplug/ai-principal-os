@@ -122,8 +122,15 @@ test("ORDER-0069: computeCommitment, commitManifest, and revealManifest keep #41
   assert.equal(commitmentOf(PRINCIPAL_1, NVDA, DIGEST_418, SALT), COMMITMENT_418);
 
   const provider = new JsonRpcProvider(process.env.ROBINHOOD_RPC_URL || "https://rpc.mainnet.chain.robinhood.com", 4663);
-  const live = new Contract(LIVE_REGISTRY, ["function computeCommitment(address,address,bytes32,bytes32) view returns (bytes32)"], provider);
-  assert.equal(await live.computeCommitment(PRINCIPAL_1, NVDA, DIGEST_418, SALT), local);
+  const live = new Contract(LIVE_REGISTRY, [
+    "function frozenScorerHash() view returns (bytes32)",
+    "function computeCommitment(address,address,bytes32,bytes32) view returns (bytes32)",
+  ], provider);
+  const liveScorerHash = await live.frozenScorerHash();
+  const expectedLive = keccak256(
+    AbiCoder.defaultAbiCoder().encode(["address", "address", "bytes32", "bytes32", "bytes32"], [PRINCIPAL_1, NVDA, DIGEST_418, SALT, liveScorerHash])
+  );
+  assert.equal(await live.computeCommitment(PRINCIPAL_1, NVDA, DIGEST_418, SALT), expectedLive);
   provider.destroy();
 
   const [wrongId] = await call(registry, "commitManifest", [agentId, NVDA, SEAL_COMMITMENT, DIGEST_418, SCORER, 100_000n]);

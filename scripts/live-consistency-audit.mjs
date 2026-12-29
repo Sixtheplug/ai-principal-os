@@ -1279,7 +1279,7 @@ async function main() {
         Number(sandboxJson?.minOosSessions) === 15 &&
         Number(sandboxJson?.maxPromotionsPerWeek) === 2 &&
         sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0069" &&
-        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0xb9b03f7ce485640d78185d57101a6be8a37a8a3e" &&
+        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288" &&
         String(sandboxJson?.strategySealRegistry || "").toLowerCase() === "0xd9cdbb5f7d3e4a8ad9887597dddf7d21a8c5e795" &&
         String(sandboxJson?.stateAnchor || "").toLowerCase() === "0x01fa3743124add44a8e4ccd2b1c053454dd2a60c",
       `status=${sandboxRes.status} maxCall=${sandboxJson?.maxCallUsdg6} registry=${sandboxJson?.onchainRegistryStatus}`,
@@ -1314,7 +1314,7 @@ async function main() {
     record(
       "order0065_400_research_manifest_commit",
       commitOut?.unsignedOnly === true &&
-        String(commitOut?.to || "").toLowerCase() === "0xb9b03f7ce485640d78185d57101a6be8a37a8a3e" &&
+        String(commitOut?.to || "").toLowerCase() === "0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288" &&
         String(commitOut?.selector || "") === "0x494a6ef2" &&
         String(commitOut?.data || "").startsWith("0x494a6ef2"),
       `selector=${commitOut?.selector} to=${commitOut?.to}`,
@@ -1336,7 +1336,7 @@ async function main() {
       `selector=${anchorOut?.selector} to=${anchorOut?.to}`,
       "critical"
     );
-    const registryAddr = "0xB9b03F7CE485640D78185D57101A6BE8A37A8A3E";
+    const registryAddr = "0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288";
     const registryCode = await rpcCall("eth_getCode", [registryAddr, "latest"]);
     const registryBytes = registryCode && registryCode !== "0x" ? (registryCode.length - 2) / 2 : 0;
     record(
@@ -1746,8 +1746,8 @@ async function main() {
     const rsJson = await rsRes.json().catch(() => null);
     record(
       "order0074_research_sandbox_437_warning",
-      rsRes.status === 200 && rsJson?.depositSandboxUnsafe === true && typeof rsJson?.depositWarning === "string",
-      `status=${rsRes.status} depositSandboxUnsafe=${rsJson?.depositSandboxUnsafe}`,
+      rsRes.status === 200 && rsJson?.depositSandboxUnsafe === false && rsJson?.withdrawSandboxSupported === true && typeof rsJson?.depositWarning === "string",
+      `status=${rsRes.status} depositSandboxUnsafe=${rsJson?.depositSandboxUnsafe} withdrawSandboxSupported=${rsJson?.withdrawSandboxSupported}`,
       "critical"
     );
 

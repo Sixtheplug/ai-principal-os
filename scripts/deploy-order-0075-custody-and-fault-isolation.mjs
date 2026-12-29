@@ -7,7 +7,7 @@ import { compileAll } from "../src/compile.mjs";
 import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
 import { buildPrincipal1ReanchorPlan } from "./reanchor-order-0075-valid-cid.mjs";
 
-enforceBroadcastGuard(import.meta.url, { historical: false });
+enforceBroadcastGuard(import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -155,7 +155,132 @@ async function main() {
     console.log(JSON.stringify(summary, null, 2));
     return;
   }
-  throw new Error("ORDER_0075_EXECUTE_REQUIRES_APPROVAL_AND_CUTOVER_ORCHESTRATION");
+
+  const pk = process.env.PRINCIPAL1_PRIVATE_KEY || process.env.DEPLOYER_PRIVATE_KEY;
+  if (!pk) throw new Error("PRINCIPAL1_PRIVATE_KEY required for --execute");
+  const wallet = new ethers.Wallet(pk, provider);
+  if (wallet.address.toLowerCase() !== P1_ADDR.toLowerCase()) {
+    throw new Error(`WRONG_SIGNER: expected ${P1_ADDR}, got ${wallet.address}`);
+  }
+
+  const anchorContract = new ethers.Contract(
+    reanchorPlan.stateAnchor,
+    [
+      "function latestState(uint256) view returns (tuple(bytes32 stateRoot, bytes32 codeHash, string memoryCid, string traceCid, uint256 epoch, uint256 anchoredAt))",
+      "event StateAnchored(uint256 indexed agentId, uint256 indexed epoch, bytes32 stateRoot, bytes32 codeHash, string memoryCid, string traceCid)",
+    ],
+    provider
+  );
+  let latest = await anchorContract.latestState(1n);
+  let reanchorRcpt = null;
+  if (latest.epoch < 2n) {
+    const reanchorTx = await wallet.sendTransaction({
+      to: reanchorPlan.stateAnchor,
+      data: reanchorPlan.data,
+      gasLimit: (reanchorGas * 13n) / 10n,
+    });
+    reanchorRcpt = await reanchorTx.wait();
+    latest = await anchorContract.latestState(1n);
+  } else {
+    const curBlk = await provider.getBlockNumber();
+    const logs = await anchorContract.queryFilter(anchorContract.filters.StateAnchored(1n, latest.epoch), Math.max(0, curBlk - 5000), curBlk);
+    const lastLog = logs[logs.length - 1];
+    if (lastLog) {
+      const r = await provider.getTransactionReceipt(lastLog.transactionHash);
+      reanchorRcpt = { hash: lastLog.transactionHash, blockNumber: lastLog.blockNumber, gasUsed: r?.gasUsed ?? 0n };
+    } else {
+      reanchorRcpt = { hash: "ALREADY_EPOCH_2", blockNumber: curBlk, gasUsed: 0n };
+    }
+  }
+
+  const deployOne = async (name, args) => {
+    const art = loadArt(name);
+    const factory = new ethers.ContractFactory(art.abi, art.bytecode, wallet);
+    const txReq = await factory.getDeployTransaction(...args);
+    const est = await provider.estimateGas({ from: wallet.address, data: txReq.data });
+    const sent = await wallet.sendTransaction({ data: txReq.data, gasLimit: (est * 125n) / 100n });
+    const rcpt = await sent.wait();
+    const code = await provider.getCode(rcpt.contractAddress);
+    const deployedBytes = code && code !== "0x" ? (code.length - 2) / 2 : 0;
+    if (deployedBytes === 0) throw new Error(`DEPLOY_FAILED:${name}`);
+    return {
+      address: rcpt.contractAddress,
+      txHash: rcpt.hash,
+      blockNumber: rcpt.blockNumber,
+      gasUsed: rcpt.gasUsed.toString(),
+      deployedBytes,
+    };
+  };
+
+  // Track C Tx 1: ResearchSandboxRegistry (#437)
+  const newSandbox = await deployOne("ResearchSandboxRegistry", deploySpecs[0].args);
+  // Track C Tx 2: EscrowArbitrator (#431)
+  const newArbitrator = await deployOne("EscrowArbitrator", deploySpecs[2].args);
+  // Track C Tx 3: TaskOrderbook (#431) wired to newArbitrator
+  const newTaskOrderbook = await deployOne("TaskOrderbook", [
+    active.externalAnchors.usdg,
+    c.OSTreasuryRouter.address,
+    newArbitrator.address,
+  ]);
+  // Track C Tx 4: EscrowArbitrator.setTaskOrderbook(newTaskOrderbook)
+  const arbContract = new ethers.Contract(
+    newArbitrator.address,
+    ["function setTaskOrderbook(address orderbook_) external", "function taskOrderbook() view returns (address)"],
+    wallet
+  );
+  const bindEst = await arbContract.setTaskOrderbook.estimateGas(newTaskOrderbook.address);
+  const bindTx = await arbContract.setTaskOrderbook(newTaskOrderbook.address, { gasLimit: (bindEst * 13n) / 10n });
+  const bindRcpt = await bindTx.wait();
+  const boundOrderbook = await arbContract.taskOrderbook();
+  if (boundOrderbook.toLowerCase() !== newTaskOrderbook.address.toLowerCase()) {
+    throw new Error(`ARBITRATOR_BIND_MISMATCH:${boundOrderbook}`);
+  }
+  // Track C Tx 5: SubAgentEscrowDriverV2 (#432)
+  const newEscrowV2 = await deployOne("SubAgentEscrowDriverV2", deploySpecs[4].args);
+
+  const [p1After, depAfter] = await Promise.all([
+    provider.getBalance(P1_ADDR),
+    provider.getBalance(DEP_ADDR),
+  ]);
+
+  const receiptDoc = {
+    order: "ORDER-0075",
+    chainId: active.chainId,
+    executedAtUtc: new Date().toISOString(),
+    signer: wallet.address,
+    trackB_reanchor443: {
+      stateAnchor: reanchorPlan.stateAnchor,
+      agentId: 1,
+      txHash: reanchorRcpt.hash,
+      blockNumber: reanchorRcpt.blockNumber,
+      gasUsed: reanchorRcpt.gasUsed.toString(),
+      epoch: latest.epoch.toString(),
+      memoryCid: latest.memoryCid,
+      traceCid: latest.traceCid,
+    },
+    trackC_contracts: {
+      ResearchSandboxRegistry: newSandbox,
+      EscrowArbitrator: newArbitrator,
+      TaskOrderbook: newTaskOrderbook,
+      EscrowArbitratorBindTx: {
+        txHash: bindRcpt.hash,
+        blockNumber: bindRcpt.blockNumber,
+        gasUsed: bindRcpt.gasUsed.toString(),
+        boundOrderbook,
+      },
+      SubAgentEscrowDriverV2: newEscrowV2,
+    },
+    skippedStateful: {
+      ERC8004IdentityRegistry: "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5 (#429 kept open for future v4/factory migration)",
+    },
+    postDeployBalances: {
+      principal1Eth: ethers.formatEther(p1After),
+      deployerEth: ethers.formatEther(depAfter),
+    },
+  };
+  const outPath = path.join(ROOT, "deployments", "robinhood-mainnet-4663-order-0075.json");
+  fs.writeFileSync(outPath, JSON.stringify(receiptDoc, null, 2) + "\n");
+  console.log(JSON.stringify(receiptDoc, null, 2));
 }
 
 main().catch((err) => {

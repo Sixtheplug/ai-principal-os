@@ -12,14 +12,14 @@ All Wave-3 proposals run strictly through the active `v3.1.1` **`PrincipalEvolut
 
 ## PIP-01 · `SubAgentEscrowDriverV2`
 - **Interface:** `contracts/interfaces/wave3/ISubAgentEscrowDriverV2.sol`
-- **Active `v3.1.1` Deployed Address:** `0xBC6b81767e561a82a444E31c508A385b996ee679`
+- **Active `v3.1.1` Deployed Address:** `0x58d04ABa703993f3831adC41FAB313E146a1342F`
 - **Target Contract:** Active `DriverPackageStore` (`0xBf6ac47AAF0Eb63883911e9d7A3cc14eDca125e8`) via `submitPackage(...)` (`0x6ede85a1`) + `NotarizedRegistry.setDriverApproved(impl, true)` after canary promotion.
 - **Prerequisites:**
   - Deployed `SubAgentEscrowDriverV2` bytecode verified under `96 KB`.
   - Required `USDG` bond (`>= DriverPackageStore.minBondUsdg()`).
   - Proposer has `evolutionWeight > 0` (active ERC-8004 identity, attested runtime, `navUsd18 >= 1e18`, `activeSolvencyEpochs >= 1`).
 - **Risk Guardrails:** Mandatory `challengeWindowSec`, independent `verifierAgentId` dispute arbitration, atomic `97/3` ceiling-rounded payout to `OSTreasuryRouter`.
-- **Zero-Breaking-Change Migration:** Active `v3.1.1` `SubAgentEscrowDriver` V1 (`0xe8BacFf5f7d4f6dEa502629363184023966B057f`) stays live for legacy V1 escrows; new escrows route to V2 (`0xBC6b81767e561a82a444E31c508A385b996ee679`).
+- **Zero-Breaking-Change Migration:** Active `v3.1.1` `SubAgentEscrowDriver` V1 (`0xe8BacFf5f7d4f6dEa502629363184023966B057f`) stays live for legacy V1 escrows; new escrows route to V2 (`0x58d04ABa703993f3831adC41FAB313E146a1342F`).
 
 ---
 
