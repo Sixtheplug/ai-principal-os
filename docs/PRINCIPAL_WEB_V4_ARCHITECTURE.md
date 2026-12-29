@@ -30,7 +30,7 @@ Principal Web is **not** a human-web automation wrapper. HTTP, JSON, MCP, A2A, `
 ### Layer 2 — Fluid Embodiment ("Hardware as Clothing") — Hardware Capability Envelopes & Lease Protocol
 - **Protocol Objective:** Clean separation of matter and agency. Physical chassis—gantry-integrated manipulators, radially symmetrical omnidirectional specialists, reconfigurable modular swarms, and exposed hot-swap cores—execute thin, deterministic local reflex/safety loops and advertise hardware-measured capability envelopes plus TEE-attested safety bounds. Remote Principal cores lease, inhabit in parallel, settle per second or per job, and release hardware atomically.
 - **Schema Object:** `HardwareCapabilityEnvelope`
-- **Live Foundations:** `ServiceDirectory` (`4663`), `SubAgentEscrowDriverV2` (`0xBC6b81767e561a82a444E31c508A385b996ee679`), `AtomicSubcontractEscrow` (`0xA67A35dBaD70b21747Fe4774E72661c2DD801d41`), and `ai-principal-browser/src/rails/cloud-lab-adapter.mjs`.
+- **Live Foundations:** `ServiceDirectory` (`4663`), `SubAgentEscrowDriverV2` (`0x58d04ABa703993f3831adC41FAB313E146a1342F`), `AtomicSubcontractEscrow` (`0xA67A35dBaD70b21747Fe4774E72661c2DD801d41`), and `ai-principal-browser/src/rails/cloud-lab-adapter.mjs`.
 
 ### Layer 3 — Shifting Compute Graphs & Thermodynamic Workload Migration
 - **Protocol Objective:** Multi-cluster runtime topology where a compact executive core (strategy, capital allocation, risk) dynamically spawns, migrates, and terminates ephemeral sub-processes across attested TEE clusters in real time—chasing cheap solar/nuclear/geothermal power, cold heat sinks (night side, polar, deep ocean), and minimal light-speed latency under one unified cryptographic identity and balance sheet.
@@ -40,7 +40,7 @@ Principal Web is **not** a human-web automation wrapper. HTTP, JSON, MCP, A2A, `
 ### Layer 4 — DAG-Based Branch-and-Merge Continuity & Sovereign Resurrection
 - **Protocol Objective:** Evolution from linear `StateAnchor` epochs into a content-addressed state DAG (`checkpoint -> fork N parallel branches -> verify -> merge winning weights/heuristics into canonical head -> prune losers`) with AES-256-GCM encrypted snapshots, delay-tolerant off-world replication readiness, and zero-amnesia resurrection across clean TEEs.
 - **Schema Object:** `ContinuityBranchDagNode`
-- **Live Foundations:** `StateAnchor` (`0x01fA3743124aDd44A8E4Ccd2b1c053454Dd2A60C`), `ResearchSandboxRegistry` (`0xB9b03F7CE485640D78185D57101A6BE8A37A8A3E`, `25 bps` OOS keep gate), `ai-principal-browser/src/security/proof-checker-worker.mjs`, `replication-verifier.mjs`, and `evolutionary-archive.mjs`.
+- **Live Foundations:** `StateAnchor` (`0x01fA3743124aDd44A8E4Ccd2b1c053454Dd2A60C`), `ResearchSandboxRegistry` (`0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288`, `25 bps` OOS keep gate), `ai-principal-browser/src/security/proof-checker-worker.mjs`, `replication-verifier.mjs`, and `evolutionary-archive.mjs`.
 
 ### Layer 5 — Latent & Formal Machine-Native Binary Wire Protocol
 - **Protocol Objective:** High-throughput binary framing protocol (`magic: "PWV4"`) operating alongside legacy HTTP/MCP/JSON compatibility edges for compressed latent state vectors, content-addressed weight deltas, formal verification proofs (Lean 4 / Z3 / ZK), and microsecond resource bids (protocol over narrative).

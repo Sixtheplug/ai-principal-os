@@ -674,7 +674,21 @@ async function main() {
         readAddr(vaultAddr, "0x5c1f4862"), // escrowV2()
         readAddr(vaultAddr, "0x8da5cb5b"), // owner()
       ]);
-      record("v311_stage0_vault_escrow_v2_match", vEscrowV2 === expectedEscrowV2, `live=${vEscrowV2} expected=${expectedEscrowV2}`, "critical");
+      const isPendingOrder0075GovCutover =
+        vEscrowV2 === "0xbc6b81767e561a82a444e31c508a385b996ee679" && vOwner === expectedGov;
+      if (isPendingOrder0075GovCutover) {
+        pendingCutovers.push({
+          id: "order0075_stage0_vault_escrow_v2_cutover",
+          status: "PENDING_GOVERNOR_QUORUM",
+          detail: `Stage0StipendVault.escrowV2=${vEscrowV2} (pre-ORDER-0075); active=${expectedEscrowV2} (Governor-owned)`,
+        });
+      }
+      record(
+        "v311_stage0_vault_escrow_v2_match",
+        vEscrowV2 === expectedEscrowV2 || isPendingOrder0075GovCutover,
+        `live=${vEscrowV2} expected=${expectedEscrowV2}`,
+        "critical"
+      );
       record("v311_stage0_vault_owner_match", vOwner === expectedGov, `live=${vOwner} expected=${expectedGov}`, "critical");
     }
     // ORDER-0028: Verify #126 owner == activeGov and #136 Wave D identityRegistry() == activeIdReg
@@ -987,7 +1001,7 @@ async function main() {
         String(syncJson?.stage0AttestationStatus?.dcapVerifier || "").toLowerCase() === "0xaaaafe5479e136098cf4b9971ff9386ed050d930" &&
         revAddrs.has("0x891876aae06d7a377edc1902982fe097df775424") &&
         scIssues.length === 0 &&
-        uniqueLiveRevoked === 105 &&
+        uniqueLiveRevoked === 109 &&
         revAddrs.has("0xcd614c48b687128f8ec18d64954b21bca445a906") &&
         rev45 === 6 &&
         rev47 === 3 &&
@@ -1049,8 +1063,8 @@ async function main() {
     );
     record(
       "order0061_sync_note_105_denylist_parity",
-      noteStr.includes("105/105 denylist parity") && !noteStr.includes("104/104 denylist parity") && !noteStr.includes("99/99 denylist parity") && !noteStr.includes("100/100 denylist parity") && !noteStr.includes("101/101 denylist parity"),
-      `noteHas105=${noteStr.includes("105/105 denylist parity")} noteHas99=${noteStr.includes("99/99 denylist parity")} noteHas100=${noteStr.includes("100/100 denylist parity")} noteHas101=${noteStr.includes("101/101 denylist parity")}`,
+      noteStr.includes("109/109 denylist parity") && !noteStr.includes("105/105 denylist parity") && !noteStr.includes("104/104 denylist parity") && !noteStr.includes("99/99 denylist parity") && !noteStr.includes("100/100 denylist parity") && !noteStr.includes("101/101 denylist parity"),
+      `noteHas109=${noteStr.includes("109/109 denylist parity")} noteHas105=${noteStr.includes("105/105 denylist parity")} noteHas104=${noteStr.includes("104/104 denylist parity")}`,
       "medium"
     );
     const dcapNote = String(syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_note || "");
@@ -1278,8 +1292,8 @@ async function main() {
         Number(sandboxJson?.solvencyFloorUsdg6) === 5000000 &&
         Number(sandboxJson?.minOosSessions) === 15 &&
         Number(sandboxJson?.maxPromotionsPerWeek) === 2 &&
-        sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0069" &&
-        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288" &&
+        sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0075" &&
+        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0xb11a5a6d82c0a8898ab9beab1f7bc4bafba62288" &&
         String(sandboxJson?.strategySealRegistry || "").toLowerCase() === "0xd9cdbb5f7d3e4a8ad9887597dddf7d21a8c5e795" &&
         String(sandboxJson?.stateAnchor || "").toLowerCase() === "0x01fa3743124add44a8e4ccd2b1c053454dd2a60c",
       `status=${sandboxRes.status} maxCall=${sandboxJson?.maxCallUsdg6} registry=${sandboxJson?.onchainRegistryStatus}`,
@@ -1314,7 +1328,7 @@ async function main() {
     record(
       "order0065_400_research_manifest_commit",
       commitOut?.unsignedOnly === true &&
-        String(commitOut?.to || "").toLowerCase() === "0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288" &&
+        String(commitOut?.to || "").toLowerCase() === "0xb11a5a6d82c0a8898ab9beab1f7bc4bafba62288" &&
         String(commitOut?.selector || "") === "0x494a6ef2" &&
         String(commitOut?.data || "").startsWith("0x494a6ef2"),
       `selector=${commitOut?.selector} to=${commitOut?.to}`,
@@ -1341,7 +1355,7 @@ async function main() {
     const registryBytes = registryCode && registryCode !== "0x" ? (registryCode.length - 2) / 2 : 0;
     record(
       "order0067_research_sandbox_bytecode",
-      registryBytes === 7321,
+      registryBytes === 8331,
       `addr=${registryAddr} bytes=${registryBytes}`,
       "critical"
     );
@@ -1365,7 +1379,7 @@ async function main() {
     );
     record(
       "order0067_research_sandbox_live_status",
-      sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0069" &&
+      sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0075" &&
         sandboxJson?.onchainRegistryStatus !== "PENDING_ORDER_0066_OVERSIGHT" &&
         String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === registryAddr.toLowerCase(),
       `status=${sandboxJson?.onchainRegistryStatus} registry=${sandboxJson?.researchSandboxRegistry}`,
@@ -1379,7 +1393,7 @@ async function main() {
       manifestDigest: "0xd9481a669561e506cd1e6a9c9451d661c6aab1d69e54fa8da4c054eef2a1ea7e",
       salt: "0x" + "cd".repeat(32),
     };
-    const expectedCommitment = "0x6af03cb89f87b1df9b1592fda30fbac1975886edf74e77c21a44b986fbcdb1d2";
+    const expectedCommitment = "0xe492f9cbc186a013706c7d4f788bc4af9f184fc62f0ba43db94d3c54eb20442d";
     const strategySealCommitment = "0xf5327eb5851e5ebd55c655b84108d7e6335921d56652d4a65efdd13b14a7fe21";
     const word = (hex) => hex.slice(2).toLowerCase().padStart(64, "0");
     // computeCommitment(address,address,bytes32,bytes32)

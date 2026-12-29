@@ -15,14 +15,14 @@ const hasWeb = fs.existsSync(MCP_PATH);
 const hasBrowser = fs.existsSync(RUNNER_PATH);
 
 const REGISTRY = "0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288";
-const FROZEN_SCORER = "0xb9770b748f44a9c8c8132043d46fefd0d1c7baa5b0485b010ac99518cdbc23ee";
+const FROZEN_SCORER = "0x45da46a5359eb89f630f25b97a92560ae1d40ae4fed53ff281f68b1603601444";
 const VECTOR = {
   author: "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
   asset: "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
   manifestDigest: "0xd9481a669561e506cd1e6a9c9451d661c6aab1d69e54fa8da4c054eef2a1ea7e",
   salt: "0x" + "cd".repeat(32),
 };
-const SANDBOX_COMMITMENT = "0x6af03cb89f87b1df9b1592fda30fbac1975886edf74e77c21a44b986fbcdb1d2";
+const SANDBOX_COMMITMENT = "0xe492f9cbc186a013706c7d4f788bc4af9f184fc62f0ba43db94d3c54eb20442d";
 const SEAL_COMMITMENT = "0xf5327eb5851e5ebd55c655b84108d7e6335921d56652d4a65efdd13b14a7fe21";
 
 async function callCommit(args) {
