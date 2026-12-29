@@ -1329,9 +1329,10 @@ async function main() {
     record(
       "order0065_400_research_anchor_digest",
       anchorOut?.unsignedOnly === true &&
-        String(anchorOut?.to || "").toLowerCase() === "0x01fa3743124add44a8e4ccd2b1c053454dd2a60c" &&
-        String(anchorOut?.selector || "") === "0xabf7d8f5" &&
-        String(anchorOut?.data || "").startsWith("0xabf7d8f5"),
+        anchorOut?.continuitySlotProtected === true &&
+        String(anchorOut?.to || "").toLowerCase() === "0x0406491dacd7f931f2e9796f37b9b83431b559c6" &&
+        String(anchorOut?.selector || "") === "0xce8bcd19" &&
+        String(anchorOut?.data || "").startsWith("0xce8bcd19"),
       `selector=${anchorOut?.selector} to=${anchorOut?.to}`,
       "critical"
     );
@@ -1690,8 +1691,9 @@ async function main() {
       "order0072_mcp_proof_bundle_anchor",
       !anchorOk.isError &&
         anchorOk.out?.unsignedOnly === true &&
-        lc(anchorOk.out?.to) === live("StateAnchor") &&
-        anchorOk.out?.selector === "0xabf7d8f5" &&
+        anchorOk.out?.continuitySlotProtected === true &&
+        lc(anchorOk.out?.to) === live("AgoraFeed") &&
+        anchorOk.out?.selector === "0xce8bcd19" &&
         anchorBad.isError && /UNVERIFIED_PROOF_BUNDLE/.test(anchorBad.text),
       `sel=${anchorOk.out?.selector} failClosed=${anchorBad.isError}`,
       "critical"
@@ -1720,6 +1722,103 @@ async function main() {
     );
   } catch (err) {
     record("order0072_live_probe", false, String(err?.message || err), "critical");
+  }
+
+  // ORDER-0074: /capital/v1/substrate.json, /capital/v1/research-sandbox #437 warning, #444 CID validation, #449 compute builders
+  try {
+    const subRes = await fetchJson(`${PROD_BASE}/capital/v1/substrate.json`);
+    const sub = subRes.json;
+    record(
+      "order0074_substrate_json",
+      subRes.status === 200 &&
+        sub?.ok === true &&
+        sub?.activeContractCount === 43 &&
+        /^0x[0-9a-f]{64}$/.test(String(sub?.exportDigest || "")) &&
+        Array.isArray(sub?.principals) &&
+        sub.principals.length === 3,
+      `status=${subRes.status} active=${sub?.activeContractCount} digest=${String(sub?.exportDigest || "").slice(0, 14)}`,
+      "critical"
+    );
+
+    const rsRes = await fetchJson(`${PROD_BASE}/capital/v1/research-sandbox`);
+    record(
+      "order0074_research_sandbox_437_warning",
+      rsRes.status === 200 && rsRes.json?.depositSandboxUnsafe === true && typeof rsRes.json?.depositWarning === "string",
+      `status=${rsRes.status} depositSandboxUnsafe=${rsRes.json?.depositSandboxUnsafe}`,
+      "critical"
+    );
+
+    const mcpTool = async (name, argumentsObj) => {
+      const r = await fetch(`${PROD_BASE}/capital/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 74, method: "tools/call", params: { name, arguments: argumentsObj } }),
+      });
+      const json = await r.json();
+      const text = json?.result?.content?.[0]?.text || "";
+      let out = json?.result?.structuredContent || null;
+      if (!out && text) { try { out = JSON.parse(text); } catch {} }
+      return { isError: Boolean(json?.result?.isError), text, out };
+    };
+
+    const badCid1 = await mcpTool("civilization_anchor_state", {
+      agentId: 1,
+      stateRoot: "0x" + "11".repeat(32),
+      codeHash: "0x" + "22".repeat(32),
+      memoryCid: "ipfs://bafybeiprincipal1statev310",
+      traceCid: "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
+    });
+    const badCid2 = await mcpTool("civilization_anchor_state", {
+      agentId: 1,
+      stateRoot: "0x" + "11".repeat(32),
+      codeHash: "0x" + "22".repeat(32),
+      memoryCid: "cidv1-sha256-deadbeef",
+      traceCid: "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
+    });
+    record(
+      "order0074_mcp_cid_validation_444",
+      badCid1.isError && /INVALID_CONTINUITY_CID/.test(badCid1.text) &&
+        badCid2.isError && /INVALID_CONTINUITY_CID/.test(badCid2.text),
+      `badCid1=${badCid1.isError} badCid2=${badCid2.isError}`,
+      "critical"
+    );
+
+    const badSandbox = await mcpTool("capital_build_phase3_tx", { action: "depositSandbox", agentId: 1, amount: "5000000" });
+    record(
+      "order0074_mcp_sandbox_437_guard",
+      badSandbox.isError && /SANDBOX_DEPOSIT_UNSAFE_NO_WITHDRAW/.test(badSandbox.text),
+      `failClosed=${badSandbox.isError}`,
+      "critical"
+    );
+
+    const futureStop = Math.floor(Date.now() / 1000) + 7200;
+    const resComp = await mcpTool("capital_build_phase3_tx", {
+      action: "reserve_compute",
+      provider: "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      gpuHours: 10,
+      depositUsdg6: "1000000",
+      premiumBps: 250,
+      deliveryStop: futureStop,
+    });
+    const delComp = await mcpTool("capital_build_phase3_tx", {
+      action: "deliver_compute",
+      reservationId: 1,
+      deliveryProofHash: "0x" + "44".repeat(32),
+    });
+    const expComp = await mcpTool("capital_build_phase3_tx", {
+      action: "expire_compute",
+      reservationId: 1,
+    });
+    record(
+      "order0074_mcp_compute_builders_449",
+      !resComp.isError && resComp.out?.selector === "0xb8035f15" && lc(resComp.out?.to) === live("UnderwritingSlashingVault") &&
+        !delComp.isError && delComp.out?.selector === "0x4f6dc5f4" && lc(delComp.out?.to) === live("UnderwritingSlashingVault") &&
+        !expComp.isError && expComp.out?.selector === "0x1a7267ca" && lc(expComp.out?.to) === live("UnderwritingSlashingVault"),
+      `res=${resComp.out?.selector} del=${delComp.out?.selector} exp=${expComp.out?.selector}`,
+      "critical"
+    );
+  } catch (err) {
+    record("order0074_live_probe", false, String(err?.message || err), "critical");
   }
 
   const passCount = checks.filter((c) => c.ok).length;
