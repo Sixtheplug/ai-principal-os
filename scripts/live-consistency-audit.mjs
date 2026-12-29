@@ -640,6 +640,7 @@ async function main() {
   }
 
   // 19. ORDER-0020: Pure v3.1.1 on-chain wiring checks derived dynamically from active manifest
+  const pendingCutovers = [];
   try {
     const activeC = localDeploy.contracts || {};
     const repAddr = activeC.ERC8004ReputationRegistry?.address;
@@ -1173,7 +1174,6 @@ async function main() {
   }
 
   // Structured pending cutover honesty check (#404): live ORDER-0064 Track B assertions + remaining #390/#395/#398 clone work
-  const pendingCutovers = [];
   if (localDeploy.readOnlyAudit?.reputationRegistryX402ProofStatus?.mismatchDetected) {
     pendingCutovers.push({
       id: "reputation_registry_identity_v310",
