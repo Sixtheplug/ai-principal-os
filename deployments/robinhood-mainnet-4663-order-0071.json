@@ -1,0 +1,97 @@
+{
+  "order": "ORDER-0071",
+  "chainId": 4663,
+  "executedAtUtc": "2026-12-29T16:05:10.749Z",
+  "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+  "balancesBefore": {
+    "principal1": {
+      "address": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "eth": "0.000135055290413562",
+      "nonceStart": 122
+    },
+    "deployer": {
+      "address": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5",
+      "eth": "0.00005559034533578",
+      "nonceStart": 269
+    }
+  },
+  "balancesAfter": {
+    "principal1": {
+      "address": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "eth": "0.000029927568518562"
+    },
+    "deployer": {
+      "address": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5",
+      "eth": "0.00001915341517328"
+    }
+  },
+  "contracts": {
+    "UnderwritingSlashingVault": {
+      "address": "0xf63c3De854Ab6f272C17873093A87CE2Be8f87a8",
+      "txHash": "0x05841c63e8c6ac0bf79691e4c1af86a6c1763fed1282e1ff9e404c4924fb0daf",
+      "blockNumber": 149176245,
+      "gasUsed": "2824234",
+      "deployedBytes": 12071,
+      "deployer": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "constructorArgs": [
+        "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+        "0x18A0a42E554877602606c981F466E72919F1B072",
+        "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+        "0xfC5dCD17be494A4C2d48c7C891efbC3b319a8E0a",
+        "0xCb2934AcE0ABd4e32C1ABeA39B06aC8D09aF839d",
+        "0x2E69645C6f871d2e5C306fB76523F2FD4A46E52E",
+        "0xE594406e9445aaCf78D910b1BE19700d3Ba76861",
+        "10000",
+        "1000000",
+        "50000000000",
+        "0xF5cF34DeE6555606d33133859Dd21508FCEE016b"
+      ]
+    },
+    "AtomicSubcontractEscrow": {
+      "address": "0xA67A35dBaD70b21747Fe4774E72661c2DD801d41",
+      "txHash": "0xaaa9f33404ffd2c51f6d760f932b6e352319d04e9426fe88b706b0f6df024724",
+      "blockNumber": 149176289,
+      "gasUsed": "1456253",
+      "deployedBytes": 6362,
+      "deployer": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "constructorArgs": [
+        "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+        "0x18A0a42E554877602606c981F466E72919F1B072",
+        "0xBC6b81767e561a82a444E31c508A385b996ee679",
+        "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+        "0xF5cF34DeE6555606d33133859Dd21508FCEE016b"
+      ]
+    },
+    "ExternalGDPAccountant": {
+      "address": "0xF1F89a3359d2340B2298340f8B16Fc9692F567Cc",
+      "txHash": "0xb22d1bb265168bc6349991392d0debf1ee563413482e72299bb5d2b284d24123",
+      "blockNumber": 149176336,
+      "gasUsed": "713111",
+      "deployedBytes": 3031,
+      "deployer": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+      "constructorArgs": [
+        "0x09F43b33d0C6b582ea94AD91499ae1FeeaA990e7",
+        "0xBC6b81767e561a82a444E31c508A385b996ee679",
+        "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+        "0xF5cF34DeE6555606d33133859Dd21508FCEE016b"
+      ]
+    },
+    "PnLRevenueSplitter": {
+      "address": "0xb689D4C948e75bB6B2B479cC3d26927922E27b14",
+      "txHash": "0x9758aea635d34126c020a219785926f6efdd9773f23c952c28a8525d3d392c73",
+      "blockNumber": 149176380,
+      "gasUsed": "1730765",
+      "deployedBytes": 7631,
+      "deployer": "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5",
+      "constructorArgs": [
+        "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+        "0x18A0a42E554877602606c981F466E72919F1B072",
+        "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+        "0x01fA3743124aDd44A8E4Ccd2b1c053454Dd2A60C",
+        "0x88a818196D46cA24fa942317953899D9Daf97E04",
+        "0xc14Cf8d1d7daA9f7B4F7FfF02DbBd9F003B6EC31",
+        "0xF5cF34DeE6555606d33133859Dd21508FCEE016b"
+      ]
+    }
+  }
+}

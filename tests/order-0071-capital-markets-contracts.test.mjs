@@ -663,7 +663,7 @@ test("ORDER-0071: deploy script refuses unapproved --execute and --broadcast wit
       encoding: "utf8",
     });
     assert.notEqual(res.status, 0, `${flag} must fail closed`);
-    assert.match(res.stderr + res.stdout, /OVERSIGHT_REQUIRED|TEST_CONTEXT_BROADCAST_BLOCKED/);
+    assert.match(res.stderr + res.stdout, /HISTORICAL_ORDER_ALREADY_EXECUTED|OVERSIGHT_REQUIRED|TEST_CONTEXT_BROADCAST_BLOCKED/);
   }
 });
 

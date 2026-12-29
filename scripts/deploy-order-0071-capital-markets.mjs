@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { Interface, Wallet, JsonRpcProvider, formatEther, getCreateAddress } from "ethers";
 import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
 
-enforceBroadcastGuard(import.meta.url, { historical: false });
+enforceBroadcastGuard(import.meta.url, { historical: true });
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -234,7 +234,12 @@ async function main() {
     const { data, ctorArgs } = encodeDeployTx(item.name);
     const wallet = signers[item.signerRole];
     const estGas = await provider.estimateGas({ from: wallet.address, data });
-    const tx = await wallet.sendTransaction({ data, gasLimit: (estGas * 12n) / 10n });
+    const tx = await wallet.sendTransaction({
+      data,
+      type: 0,
+      gasPrice: (gasPrice * 105n) / 100n,
+      gasLimit: (estGas * 110n) / 100n,
+    });
     const rc = await tx.wait();
     if (!rc || rc.status !== 1 || !rc.contractAddress) {
       throw new Error(`Deploy failed for ${item.name}`);

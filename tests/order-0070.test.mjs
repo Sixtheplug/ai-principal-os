@@ -67,7 +67,7 @@ test("ORDER-0070: live auditor probes capital markets, telemetry and MCP builder
     "order0070_284_subcontract_plan", "order0070_284_subcontract_plan_fail_closed",
   ]) assert.ok(src.includes(token), `missing ${token}`);
   assert.equal(active.version, "3.2.0");
-  assert.equal(Object.keys(active.contracts).length, 39);
+  assert.equal(Object.keys(active.contracts).length, 43);
   assert.equal(new Set(revoked).size, 105);
   assert.equal(addr("PrincipalCreditBus"), "0x2E69645C6f871d2e5C306fB76523F2FD4A46E52E");
 });
@@ -130,7 +130,7 @@ test("ORDER-0070: web capital-markets route, telemetry and OpenAPI stay within c
   const { default: intel } = await load(WEB_ROOT, "api/intel.mjs");
   const { status, body } = await invoke(intel, { method: "GET", query: { route: "capital_markets" } });
   assert.equal(status, 200);
-  assert.equal(body.onchainCapitalMarketsSuiteStatus, "PENDING_ORDER_0071_OVERSIGHT");
+  assert.equal(body.onchainCapitalMarketsSuiteStatus, "LIVE_ORDER_0071");
   for (const [k, name] of Object.entries({
     principalCreditBus: "PrincipalCreditBus", escrowArbitrator: "EscrowArbitrator", swarmFactory: "SwarmFactory",
     subAgentEscrowDriverV2: "SubAgentEscrowDriverV2", x402SettlementProofDriver: "X402SettlementProofDriver",

@@ -82,8 +82,8 @@ test("ORDER-0065: web telemetry, research-sandbox rewrite, MCP actions, and Open
   assert.deepEqual(openapiAlias.paths["/capital/v1/research-sandbox"], openapi.paths["/capital/v1/research-sandbox"]);
 });
 
-test("ORDER-0065: active registry remains v3.2.0 after ORDER-0066 promotion to 39 contracts", () => {
+test("ORDER-0065: active registry remains v3.2.0 after ORDER-0066 promotion to 43 contracts", () => {
   const active = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
   assert.equal(active.version, "3.2.0");
-  assert.equal(Object.keys(active.contracts).length, 39);
+  assert.equal(Object.keys(active.contracts).length, 43);
 });

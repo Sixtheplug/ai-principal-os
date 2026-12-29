@@ -22,6 +22,7 @@ const HISTORICAL_DRY_RUN = [
   "scripts/execute-order-0064-v32-wiring-and-oracles.mjs",
   "scripts/deploy-order-0066-research-sandbox.mjs",
   "scripts/deploy-order-0069-research-sandbox-v2.mjs",
+  "scripts/deploy-order-0071-capital-markets.mjs",
 ];
 
 const HISTORICAL_ALWAYS_LOCK = [
