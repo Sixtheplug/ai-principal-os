@@ -137,6 +137,19 @@ contract TaskOrderbook {
         }
     }
 
+    /// @notice Permissionless timeout escape hatch when arbitration quorum is unmet after voting window (#431).
+    function finalizeUnresolvedDispute(uint256 taskId) external {
+        Task storage t = _requireTask(taskId);
+        if (t.state != TaskState.DISPUTED) revert InvalidState();
+        if (!arbitrator.disputeResolved(taskId)) {
+            arbitrator.finalizeUnresolvedDispute(taskId);
+        }
+        if (arbitrator.disputeAwardedWorker(taskId)) revert InvalidState();
+        t.state = TaskState.REFUNDED;
+        if (!usdg.transfer(t.employer, t.rewardUsdg)) revert TransferFailed();
+        emit TaskRefunded(taskId, t.employer, t.rewardUsdg);
+    }
+
     function _settleToWorker(uint256 taskId, Task storage t) internal returns (bytes32 proofId) {
         t.state = TaskState.SETTLED;
         uint256 fee = (t.rewardUsdg * OS_FEE_BPS) / BPS_DENOM;

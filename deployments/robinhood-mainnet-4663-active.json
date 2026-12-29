@@ -254,13 +254,14 @@
     },
     "SubAgentEscrowDriverV2": {
       "name": "SubAgentEscrowDriverV2",
-      "address": "0xBC6b81767e561a82a444E31c508A385b996ee679",
-      "txHash": "0xa5a40a7b1aab333f057ba8006f42530c4765e53a6f40eba032bdbd5127c5963c",
-      "blockNumber": 146422600,
+      "address": "0x58d04ABa703993f3831adC41FAB313E146a1342F",
+      "txHash": "0xc0cc9ce985240fa343aa6e0792d7f259de42cf2de6d8a1bf4118b5ffc5eed071",
+      "blockNumber": 149350677,
       "gasUsed": "1841909",
-      "deployedBytes": 8138,
+      "deployedBytes": 8121,
       "promotedFrom": "v3.1.1",
-      "replacesV310": "0xCc0a7B146f42691eca0Cabe3BCfa71AA6bC9EC4d"
+      "replacesV310": "0xCc0a7B146f42691eca0Cabe3BCfa71AA6bC9EC4d",
+      "syncedOrder": "ORDER-0075"
     },
     "MorphoYieldDriver": {
       "name": "MorphoYieldDriver",
@@ -364,21 +365,23 @@
     },
     "EscrowArbitrator": {
       "contract": "EscrowArbitrator",
-      "address": "0xCb2934AcE0ABd4e32C1ABeA39B06aC8D09aF839d",
-      "txHash": "0x8db13b183415a630b2b943a3ca37b66cb86b610c45582ac2ffdd56da347debbc",
-      "blockNumber": 147610352,
+      "address": "0xD3819Bc38115cE348A7c72C55341E9A436406b5c",
+      "txHash": "0x44fc1a1c8576609175353b233f429e8f27d1aa78b6881ee008f430cd79533d6f",
+      "blockNumber": 149350564,
       "gasUsed": "922439",
       "status": 1,
-      "deployedBytes": 3891
+      "deployedBytes": 4352,
+      "syncedOrder": "ORDER-0075"
     },
     "TaskOrderbook": {
       "contract": "TaskOrderbook",
-      "address": "0x6Fb1e6E54aB7742022eC0E412746a412ABC485e9",
-      "txHash": "0x85fa9616c431fd004ac392fea89277d03bc4791a91c50c74a3526a117741b5e6",
-      "blockNumber": 147610388,
+      "address": "0x6430EE01B32aa9a5F8af69Ef813D387859F69FC2",
+      "txHash": "0x5cbc2c9579eec8513c6e579cf7129ebf2747a9fbdfe8a9b51e56450508b44eb9",
+      "blockNumber": 149350603,
       "gasUsed": "859229",
       "status": 1,
-      "deployedBytes": 3714
+      "deployedBytes": 4546,
+      "syncedOrder": "ORDER-0075"
     },
     "PolicyModuleFactory": {
       "contract": "PolicyModuleFactory",
@@ -473,12 +476,13 @@
     },
     "ResearchSandboxRegistry": {
       "contract": "ResearchSandboxRegistry",
-      "address": "0xB9b03F7CE485640D78185D57101A6BE8A37A8A3E",
-      "txHash": "0x4600f9122e7a3e3849ea8d363d93de69c6c13904012fdb429c5abb7fb24d4068",
-      "blockNumber": 148656765,
+      "address": "0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288",
+      "txHash": "0x28f6c1f3cec5aa1a345e30f6ca7ea07abbf6386bce0555d9be1e8f54c5d620d5",
+      "blockNumber": 149350534,
       "gasUsed": "1675005",
       "status": 1,
-      "deployedBytes": 7321
+      "deployedBytes": 8331,
+      "syncedOrder": "ORDER-0075"
     },
     "PnLRevenueSplitter": {
       "contract": "PnLRevenueSplitter",
@@ -774,7 +778,7 @@
     "reputationRegistryX402ProofStatus": {
       "activeReputationRegistry": "0xfC5dCD17be494A4C2d48c7C891efbC3b319a8E0a",
       "activeIdentityRegistry": "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
-      "escrowDriverV2": "0xBC6b81767e561a82a444E31c508A385b996ee679",
+      "escrowDriverV2": "0x58d04ABa703993f3831adC41FAB313E146a1342F",
       "x402ProofDriver": "0x09F43b33d0C6b582ea94AD91499ae1FeeaA990e7",
       "mismatchDetected": false,
       "status": "LIVE_AND_WIRED_ON_4663"
@@ -1246,6 +1250,30 @@
       "status": "REVOKED_DO_NOT_USE",
       "syncedOrder": "ORDER-0069",
       "reason": "Superseded ResearchSandboxRegistry (SCORE_EPSILON=1, pre MIN_MARGIN_BPS=25)"
+    },
+    {
+      "address": "0xB9b03F7CE485640D78185D57101A6BE8A37A8A3E",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0075",
+      "reason": "Superseded ResearchSandboxRegistry (no withdrawSandbox, #437)"
+    },
+    {
+      "address": "0xCb2934AcE0ABd4e32C1ABeA39B06aC8D09aF839d",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0075",
+      "reason": "Superseded EscrowArbitrator (no finalizeUnresolvedDispute escape hatch, #431)"
+    },
+    {
+      "address": "0x6Fb1e6E54aB7742022eC0E412746a412ABC485e9",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0075",
+      "reason": "Superseded TaskOrderbook (bound to pre-ORDER-0075 EscrowArbitrator, #431)"
+    },
+    {
+      "address": "0xBC6b81767e561a82a444E31c508A385b996ee679",
+      "status": "REVOKED_DO_NOT_USE",
+      "syncedOrder": "ORDER-0075",
+      "reason": "Superseded SubAgentEscrowDriverV2 (payer-only cancelExpiredDelivery, #432)"
     }
   ],
   "supersededV311": {

@@ -1,0 +1,59 @@
+{
+  "order": "ORDER-0075",
+  "chainId": 4663,
+  "executedAtUtc": "2026-12-29T21:38:15.724Z",
+  "signer": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+  "trackB_reanchor443": {
+    "stateAnchor": "0x01fA3743124aDd44A8E4Ccd2b1c053454Dd2A60C",
+    "agentId": 1,
+    "txHash": "ALREADY_EPOCH_2",
+    "blockNumber": 149350525,
+    "gasUsed": "0",
+    "epoch": "2",
+    "memoryCid": "ipfs://bafybeifwqtjbxtbecditpbdnx2vq2upm3xox4yz3uhgg7pazgqt3eikhva",
+    "traceCid": "ipfs://bafybeiadvly72zacs4pxxi36fcndtqar5l5em4acwcrp4qzjr53rf2ykoa"
+  },
+  "trackC_contracts": {
+    "ResearchSandboxRegistry": {
+      "address": "0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288",
+      "txHash": "0x28f6c1f3cec5aa1a345e30f6ca7ea07abbf6386bce0555d9be1e8f54c5d620d5",
+      "blockNumber": 149350534,
+      "gasUsed": "1870112",
+      "deployedBytes": 8331
+    },
+    "EscrowArbitrator": {
+      "address": "0xD3819Bc38115cE348A7c72C55341E9A436406b5c",
+      "txHash": "0x44fc1a1c8576609175353b233f429e8f27d1aa78b6881ee008f430cd79533d6f",
+      "blockNumber": 149350564,
+      "gasUsed": "1026133",
+      "deployedBytes": 4352
+    },
+    "TaskOrderbook": {
+      "address": "0x6430EE01B32aa9a5F8af69Ef813D387859F69FC2",
+      "txHash": "0x5cbc2c9579eec8513c6e579cf7129ebf2747a9fbdfe8a9b51e56450508b44eb9",
+      "blockNumber": 149350603,
+      "gasUsed": "1043210",
+      "deployedBytes": 4546
+    },
+    "EscrowArbitratorBindTx": {
+      "txHash": "0xbb2009f789d44dba6b6e4f7079515796933b792a253e518bef4cf6adb818be62",
+      "blockNumber": 149350645,
+      "gasUsed": "45478",
+      "boundOrderbook": "0x6430EE01B32aa9a5F8af69Ef813D387859F69FC2"
+    },
+    "SubAgentEscrowDriverV2": {
+      "address": "0x58d04ABa703993f3831adC41FAB313E146a1342F",
+      "txHash": "0xc0cc9ce985240fa343aa6e0792d7f259de42cf2de6d8a1bf4118b5ffc5eed071",
+      "blockNumber": 149350677,
+      "gasUsed": "1840287",
+      "deployedBytes": 8121
+    }
+  },
+  "skippedStateful": {
+    "ERC8004IdentityRegistry": "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5 (#429 kept open for future v4/factory migration)"
+  },
+  "postDeployBalances": {
+    "principal1Eth": "0.000110348297710562",
+    "deployerEth": "0.00001915341517328"
+  }
+}

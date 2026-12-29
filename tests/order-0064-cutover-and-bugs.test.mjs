@@ -17,14 +17,14 @@ const OLD_SWAP = "0x53bdB39f117B1759767BdaD98b47dAA45e2b5029";
 const OLD_BUS = "0xf470f70384CD509b987EECe71131B04117c4C1e4";
 const OLD_POLICY = "0xC4c2eD59D438332d5B08195C791bbf4775Cd9AF9";
 const MORPHO_V32 = "0xA86545Ec98Dd1FF380F6Ed2b59236D55De4A832d";
-const ESCROW_V2 = "0xBC6b81767e561a82a444E31c508A385b996ee679";
+const ESCROW_V2 = "0x58d04ABa703993f3831adC41FAB313E146a1342F";
 const ESCROW_V1 = "0xe8BacFf5f7d4f6dEa502629363184023966B057f";
 
 function revokedAddrs(list) {
   return (list || []).map((x) => String(typeof x === "string" ? x : x?.address || "").toLowerCase()).filter(Boolean);
 }
 
-test("ORDER-0064: active.json promotes 3 Track B contracts and 105-entry denylist with zero overlap", () => {
+test("ORDER-0064: active.json promotes 3 Track B contracts and 109-entry denylist with zero overlap", () => {
   const active = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
   assert.equal(Object.keys(active.contracts).length, 43);
   assert.equal(active.contracts.PrincipalCreditBus.address, NEW_BUS);
@@ -34,7 +34,7 @@ test("ORDER-0064: active.json promotes 3 Track B contracts and 105-entry denylis
   assert.equal(active.contracts.UniswapStockSwapDriverV32.deployedBytes, 8648);
   assert.equal(active.contracts.PrincipalBrowserPolicyModule.deployedBytes, 5017);
   const revoked = new Set(revokedAddrs(active.revokedOrDeprecatedAddressesDoNotUse));
-  assert.equal(revoked.size, 105);
+  assert.equal(revoked.size, 109);
   for (const a of [OLD_BUS, OLD_SWAP, OLD_POLICY]) {
     assert.equal(revoked.has(a.toLowerCase()), true, `missing revoked ${a}`);
   }

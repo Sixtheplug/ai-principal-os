@@ -12,9 +12,9 @@ const BROWSER_ROOT = process.env.PRINCIPAL_BROWSER_ROOT || path.resolve(OS_ROOT,
 const hasWeb = fs.existsSync(path.join(WEB_ROOT, "api", "_contracts.mjs"));
 const hasBrowser = fs.existsSync(path.join(BROWSER_ROOT, "src", "signer", "signer-worker.mjs"));
 
-const REGISTRY = "0xB9b03F7CE485640D78185D57101A6BE8A37A8A3E";
+const REGISTRY = "0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288";
 const RETIRED = "0xCD614c48b687128F8eC18d64954B21bCa445a906";
-const TX = "0x4600f9122e7a3e3849ea8d363d93de69c6c13904012fdb429c5abb7fb24d4068";
+const TX = "0x28f6c1f3cec5aa1a345e30f6ca7ea07abbf6386bce0555d9be1e8f54c5d620d5";
 const readJson = (...parts) => JSON.parse(fs.readFileSync(path.join(...parts), "utf8"));
 const addrs = (list) => new Set(list.map((a) => String(a?.address || a).toLowerCase()));
 
@@ -32,16 +32,16 @@ test("ORDER-0069: active manifest promotes the 25 bps registry and denylists the
   assert.equal(Object.keys(active.contracts).length, 43);
   assert.equal(entry.address, REGISTRY);
   assert.equal(entry.txHash, TX);
-  assert.equal(entry.blockNumber, 148656765);
-  assert.equal(entry.deployedBytes, 7321);
-  assert.equal(rec.address, REGISTRY);
-  assert.equal(rec.txHash, TX);
+  assert.equal(entry.blockNumber, 149350534);
+  assert.equal(entry.deployedBytes, 8331);
+  assert.equal(rec.address, "0xB9b03F7CE485640D78185D57101A6BE8A37A8A3E");
   assert.equal(rec.replaces, RETIRED);
   assert.equal(rec.balances.deployerAfterWei, rec.balances.deployerBeforeWei);
 
   const revoked = addrs(active.revokedOrDeprecatedAddressesDoNotUse);
-  assert.equal(revoked.size, 105);
+  assert.equal(revoked.size, 109);
   assert.ok(revoked.has(RETIRED.toLowerCase()));
+  assert.ok(revoked.has(rec.address.toLowerCase()));
   for (const c of Object.values(active.contracts)) assert.equal(revoked.has(c.address.toLowerCase()), false);
 
   const s6 = section6(fs.readFileSync(path.join(OS_ROOT, "AGENT_BRIEFING.md"), "utf8"));
@@ -59,7 +59,7 @@ test("ORDER-0069: web surfaces, ABIs, and denylist follow the new registry", asy
   const { DEPLOYED_4663 } = await import(pathToFileURL(path.join(WEB_ROOT, "api", "_contracts.mjs")).href);
   assert.equal(DEPLOYED_4663.ResearchSandboxRegistry.address, REGISTRY);
   assert.equal(DEPLOYED_4663.ResearchSandboxRegistry.txHash, TX);
-  assert.equal(DEPLOYED_4663.ResearchSandboxRegistry.bytes, 7321);
+  assert.equal(DEPLOYED_4663.ResearchSandboxRegistry.bytes, 8331);
 
   const abis = readJson(WEB_ROOT, "public", "capital", "v1", "abis.json");
   assert.equal(abis.contractCount, 43);
@@ -76,12 +76,12 @@ test("ORDER-0069: web surfaces, ABIs, and denylist follow the new registry", asy
   const res = { setHeader() {}, status: () => res, json: (b) => ((body = b), res), end: () => res };
   await sandbox({ method: "GET" }, res);
   assert.equal(body.researchSandboxRegistry, REGISTRY);
-  assert.equal(body.onchainRegistryStatus, "LIVE_ORDER_0069");
+  assert.equal(body.onchainRegistryStatus, "LIVE_ORDER_0075");
   assert.equal(body.minMarginBps, 25);
 
   const sync = fs.readFileSync(path.join(WEB_ROOT, "api", "capital-sync.mjs"), "utf8");
   assert.match(sync, new RegExp(`supersededOrder0069Sandbox: \\[\\s*"${RETIRED}"`));
-  assert.ok(sync.includes("105/105 denylist parity"));
+  assert.ok(sync.includes("109/109 denylist parity"));
 
   const s6 = section6(fs.readFileSync(path.join(WEB_ROOT, "public", "capital", "briefing.md"), "utf8"));
   assert.ok(s6.includes(RETIRED.toLowerCase()));

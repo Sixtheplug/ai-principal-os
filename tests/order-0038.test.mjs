@@ -38,7 +38,7 @@ test("ORDER-0038: _contracts.mjs exposes exact 25/25 byte lengths and provenance
     PrincipalAccountFactory: 2836,
     PrincipalEvolutionGovernor: 11841,
     PrincipalOSBondingCurve: 9091,
-    SubAgentEscrowDriverV2: 8138,
+    SubAgentEscrowDriverV2: 8121,
     Stage0StipendVault: 2989,
     ExternalLiquidityBridgeDriver: 7220,
   };

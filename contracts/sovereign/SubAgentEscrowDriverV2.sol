@@ -252,12 +252,11 @@ contract SubAgentEscrowDriverV2 is ISubAgentEscrowDriverV2 {
         emit DeliverableSubmitted(escrowId, outputHash, artifactUri);
     }
 
-    /// @notice Allows payer to cancel and refund if subAgent fails to deliver before deliveryDeadline.
+    /// @notice Permissionless post-deadline cancellation refunding 100% of escrowed USDG strictly to e.payer.
     function cancelExpiredDelivery(uint256 escrowId) external nonReentrant {
         Escrow storage e = escrows[escrowId];
         if (e.status == EscrowStatus.NONE) revert UnknownEscrow(escrowId);
         if (e.status != EscrowStatus.FUNDED) revert InvalidStatus(e.status, EscrowStatus.FUNDED);
-        if (msg.sender != e.payer) revert UnauthorizedCaller();
         if (block.timestamp <= e.deliveryDeadline) revert DeliveryDeadlineNotPassed(e.deliveryDeadline);
 
         e.status = EscrowStatus.REFUNDED;

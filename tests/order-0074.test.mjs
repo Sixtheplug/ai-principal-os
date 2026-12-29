@@ -44,8 +44,9 @@ test("ORDER-0074 (web): /capital/v1/substrate.json, /capital/v1/research-sandbox
     { method: "GET", query: { route: "research_sandbox" } },
     { setHeader() {}, status() { return this; }, json(d) { rsBody = d; return this; }, end() { return this; } }
   );
-  assert.equal(rsBody.depositSandboxUnsafe, true);
-  assert.match(rsBody.depositWarning, /0xa06f5174/);
+  assert.equal(rsBody.depositSandboxUnsafe, false);
+  assert.equal(rsBody.withdrawSandboxSupported, true);
+  assert.match(rsBody.depositWarning, /withdrawSandbox/);
 
   const { default: mcp } = await import(pathToFileURL(path.join(WEB_ROOT, "api", "capital-mcp.mjs")).href);
   const callMcp = async (name, args) => {

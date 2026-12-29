@@ -68,7 +68,7 @@ test("ORDER-0070: live auditor probes capital markets, telemetry and MCP builder
   ]) assert.ok(src.includes(token), `missing ${token}`);
   assert.equal(active.version, "3.2.0");
   assert.equal(Object.keys(active.contracts).length, 43);
-  assert.equal(new Set(revoked).size, 105);
+  assert.equal(new Set(revoked).size, 109);
   assert.equal(addr("PrincipalCreditBus"), "0x2E69645C6f871d2e5C306fB76523F2FD4A46E52E");
 });
 
