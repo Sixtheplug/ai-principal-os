@@ -1726,8 +1726,10 @@ async function main() {
 
   // ORDER-0074: /capital/v1/substrate.json, /capital/v1/research-sandbox #437 warning, #444 CID validation, #449 compute builders
   try {
-    const subRes = await fetchJson(`${PROD_BASE}/capital/v1/substrate.json`);
-    const sub = subRes.json;
+    const lc = (v) => String(v || "").toLowerCase();
+    const live = (name) => lc(localDeploy.contracts?.[name]?.address);
+    const subRes = await fetch(`${PROD_BASE}/capital/v1/substrate.json`);
+    const sub = await subRes.json().catch(() => null);
     record(
       "order0074_substrate_json",
       subRes.status === 200 &&
@@ -1740,11 +1742,12 @@ async function main() {
       "critical"
     );
 
-    const rsRes = await fetchJson(`${PROD_BASE}/capital/v1/research-sandbox`);
+    const rsRes = await fetch(`${PROD_BASE}/capital/v1/research-sandbox`);
+    const rsJson = await rsRes.json().catch(() => null);
     record(
       "order0074_research_sandbox_437_warning",
-      rsRes.status === 200 && rsRes.json?.depositSandboxUnsafe === true && typeof rsRes.json?.depositWarning === "string",
-      `status=${rsRes.status} depositSandboxUnsafe=${rsRes.json?.depositSandboxUnsafe}`,
+      rsRes.status === 200 && rsJson?.depositSandboxUnsafe === true && typeof rsJson?.depositWarning === "string",
+      `status=${rsRes.status} depositSandboxUnsafe=${rsJson?.depositSandboxUnsafe}`,
       "critical"
     );
 
