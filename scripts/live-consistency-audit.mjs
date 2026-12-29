@@ -1618,7 +1618,10 @@ async function main() {
       const specTxt = fs.readFileSync(v4SpecPath, "utf8");
       const schemaTxt = fs.readFileSync(v4SchemaPath, "utf8");
       const schemaJson = JSON.parse(schemaTxt);
-      const hasRevoked = revokedList.some((r) => specTxt.toLowerCase().includes(r) || schemaTxt.toLowerCase().includes(r));
+      const revokedAddrs = (localDeploy.revokedOrDeprecatedAddressesDoNotUse || [])
+        .map((x) => String(x?.address || x || "").toLowerCase())
+        .filter(Boolean);
+      const hasRevoked = revokedAddrs.some((r) => specTxt.toLowerCase().includes(r) || schemaTxt.toLowerCase().includes(r));
       v4LocalOk =
         specTxt.includes("4.0.0-draft") &&
         REQUIRED_V4_LAYERS.every((id) => specTxt.includes(id)) &&
