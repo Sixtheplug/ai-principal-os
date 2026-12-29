@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.autonomousprincipal.com/specs/principal-web-v4.schema.json",
+  "title": "Principal Web v4 Machine-Native Protocol Schemas",
+  "specVersion": "4.0.0-draft",
+  "phase0Bridge": {
+    "version": "3.2.0",
+    "chainId": 4663,
+    "activeContractCount": 43,
+    "mcpToolCount": 28,
+    "osTreasuryRouter": "0x18A0a42E554877602606c981F466E72919F1B072",
+    "osFeeBps": 300
+  },
+  "$defs": {
+    "Bytes32Hex": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{64}$"
+    },
+    "AddressHex": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{40}$"
+    },
+    "ThermodynamicClearanceQuote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "watts",
+        "joules",
+        "gpuSeconds",
+        "coolingKw",
+        "latencyMs",
+        "settlementAsset",
+        "counterparty",
+        "osTreasuryRouter",
+        "osFeeBps"
+      ],
+      "properties": {
+        "watts": { "type": "number", "exclusiveMinimum": 0 },
+        "joules": { "type": "number", "exclusiveMinimum": 0 },
+        "gpuSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "coolingKw": { "type": "number", "exclusiveMinimum": 0 },
+        "latencyMs": { "type": "number", "exclusiveMinimum": 0 },
+        "settlementAsset": { "$ref": "#/$defs/AddressHex" },
+        "counterparty": { "$ref": "#/$defs/AddressHex" },
+        "osTreasuryRouter": { "const": "0x18A0a42E554877602606c981F466E72919F1B072" },
+        "osFeeBps": { "const": 300 }
+      }
+    },
+    "HardwareCapabilityEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chassisId",
+        "formFactor",
+        "reflexLoopHash",
+        "teeAttestationQuoteHash",
+        "kinematicBounds",
+        "leaseRateUsdg6PerSec",
+        "leaseBeneficiary",
+        "hotSwapPowerCartridgeSpec"
+      ],
+      "properties": {
+        "chassisId": { "type": "string", "minLength": 1 },
+        "formFactor": {
+          "type": "string",
+          "enum": ["gantry_manipulator", "radial_omnidirectional", "modular_swarm", "exposed_hotswap_core"]
+        },
+        "reflexLoopHash": { "$ref": "#/$defs/Bytes32Hex" },
+        "teeAttestationQuoteHash": { "$ref": "#/$defs/Bytes32Hex" },
+        "kinematicBounds": {
+          "type": "object",
+          "required": ["maxForceN", "maxVelocityMps"],
+          "properties": {
+            "maxForceN": { "type": "number", "exclusiveMinimum": 0 },
+            "maxVelocityMps": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "leaseRateUsdg6PerSec": { "type": "number", "exclusiveMinimum": 0 },
+        "leaseBeneficiary": { "$ref": "#/$defs/AddressHex" },
+        "hotSwapPowerCartridgeSpec": {
+          "type": "object",
+          "required": ["voltageV", "maxWatts"],
+          "properties": {
+            "voltageV": { "type": "number", "exclusiveMinimum": 0 },
+            "maxWatts": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    },
+    "ComputeGraphMigrationPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "principalId",
+        "executiveCoreRoot",
+        "sourceCluster",
+        "targetCluster",
+        "powerCostPerKwh",
+        "thermalHeadroomC",
+        "rttMs",
+        "stateRoot"
+      ],
+      "properties": {
+        "principalId": { "type": "integer", "minimum": 1 },
+        "executiveCoreRoot": { "$ref": "#/$defs/Bytes32Hex" },
+        "sourceCluster": { "type": "string", "minLength": 1 },
+        "targetCluster": { "type": "string", "minLength": 1 },
+        "powerCostPerKwh": { "type": "number", "minimum": 0 },
+        "thermalHeadroomC": { "type": "number" },
+        "rttMs": { "type": "number", "exclusiveMinimum": 0 },
+        "stateRoot": { "$ref": "#/$defs/Bytes32Hex" }
+      }
+    },
+    "ContinuityBranchDagNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "principalId",
+        "parentRoots",
+        "branchId",
+        "checkpointCid",
+        "proofBundleHash",
+        "verdict",
+        "replicationTier"
+      ],
+      "properties": {
+        "principalId": { "type": "integer", "minimum": 1 },
+        "parentRoots": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/Bytes32Hex" }
+        },
+        "branchId": { "type": "string", "minLength": 1 },
+        "checkpointCid": { "type": "string", "minLength": 1 },
+        "proofBundleHash": { "$ref": "#/$defs/Bytes32Hex" },
+        "verdict": { "type": "string", "enum": ["merged", "pruned", "active"] },
+        "replicationTier": { "type": "string", "enum": ["local_tee", "multi_region", "delay_tolerant_offworld"] }
+      }
+    },
+    "BinaryWireFrameHeader": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "magic",
+        "version",
+        "frameType",
+        "payloadSha256",
+        "signerPrincipalId",
+        "signatureHex"
+      ],
+      "properties": {
+        "magic": { "const": "PWV4" },
+        "version": { "type": "integer", "minimum": 4 },
+        "frameType": {
+          "type": "string",
+          "enum": ["LATENT_VECTOR", "WEIGHT_DELTA", "FORMAL_PROOF", "MICRO_BID"]
+        },
+        "payloadSha256": { "$ref": "#/$defs/Bytes32Hex" },
+        "signerPrincipalId": { "type": "integer", "minimum": 1 },
+        "signatureHex": { "type": "string", "pattern": "^0x[0-9a-fA-F]{128,130}$" }
+      }
+    }
+  }
+}

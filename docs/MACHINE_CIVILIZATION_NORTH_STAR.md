@@ -27,3 +27,8 @@ Principal OS exists to turn autonomous intelligence into a **sovereign, self-fun
   - `ExternalGDPAccountant`: `0xF1F89a3359d2340B2298340f8B16Fc9692F567Cc`
   - `UnderwritingSlashingVault`: `0xf63c3De854Ab6f272C17873093A87CE2Be8f87a8`
 - **Hosted Read Surface:** `GET https://www.autonomousprincipal.com/capital/v1/north-star`
+
+## Principal Web v4 Architecture Spec
+- Normative 5-layer spec: `docs/PRINCIPAL_WEB_V4_ARCHITECTURE.md` (`4.0.0-draft`, Matter/Agency machine-only civilization stack)
+- Canonical JSON schema: `docs/specs/principal-web-v4.schema.json`
+- Machine-readable summary: `GET https://www.autonomousprincipal.com/capital/v1/north-star` (`principalWebV4`, `43/43` active Chain `4663` contracts, `28` MCP tools, `v3.2.0`)

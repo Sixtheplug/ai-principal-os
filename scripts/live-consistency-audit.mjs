@@ -1604,8 +1604,41 @@ async function main() {
   try {
     const lc = (v) => String(v || "").toLowerCase();
     const live = (name) => lc(localDeploy.contracts?.[name]?.address);
+    const REQUIRED_V4_LAYERS = [
+      "substrate_thermodynamic_clearing",
+      "fluid_embodiment_hardware_leases",
+      "shifting_compute_graphs",
+      "dag_branch_merge_continuity",
+      "latent_formal_binary_wire",
+    ];
+    const v4SpecPath = path.join(ROOT, "docs", "PRINCIPAL_WEB_V4_ARCHITECTURE.md");
+    const v4SchemaPath = path.join(ROOT, "docs", "specs", "principal-web-v4.schema.json");
+    let v4LocalOk = false;
+    try {
+      const specTxt = fs.readFileSync(v4SpecPath, "utf8");
+      const schemaTxt = fs.readFileSync(v4SchemaPath, "utf8");
+      const schemaJson = JSON.parse(schemaTxt);
+      const hasRevoked = revokedList.some((r) => specTxt.toLowerCase().includes(r) || schemaTxt.toLowerCase().includes(r));
+      v4LocalOk =
+        specTxt.includes("4.0.0-draft") &&
+        REQUIRED_V4_LAYERS.every((id) => specTxt.includes(id)) &&
+        schemaJson?.specVersion === "4.0.0-draft" &&
+        !hasRevoked;
+    } catch {
+      v4LocalOk = false;
+    }
+    record(
+      "order0073_principal_web_v4_local_spec_and_schema",
+      v4LocalOk,
+      `spec=${fs.existsSync(v4SpecPath)} schema=${fs.existsSync(v4SchemaPath)}`,
+      "high"
+    );
+
     const nsRes = await fetch(`${PROD_BASE}/capital/v1/north-star`);
     const ns = await nsRes.json().catch(() => null);
+    const liveLayerIds = Array.isArray(ns?.principalWebV4?.fiveMachineNativeLayers)
+      ? ns.principalWebV4.fiveMachineNativeLayers.map((l) => l?.id)
+      : [];
     record(
       "order0072_north_star_surface",
       nsRes.status === 200 &&
@@ -1613,9 +1646,11 @@ async function main() {
         ns?.mandate === "MANDATE-00" &&
         ns?.activeContracts === 43 &&
         ns?.onchainVericodingAndCloudLabStatus === "PENDING_ORDER_0073_OVERSIGHT" &&
+        ns?.principalWebV4?.specVersion === "4.0.0-draft" &&
+        REQUIRED_V4_LAYERS.every((id) => liveLayerIds.includes(id)) &&
         lc(ns?.stack?.terminalApex?.pnlRevenueSplitter) === live("PnLRevenueSplitter") &&
         lc(ns?.stack?.terminalApex?.underwritingSlashingVault) === live("UnderwritingSlashingVault"),
-      `status=${nsRes.status} active=${ns?.activeContracts} status=${ns?.onchainVericodingAndCloudLabStatus}`,
+      `status=${nsRes.status} active=${ns?.activeContracts} v4=${ns?.principalWebV4?.specVersion} layers=${liveLayerIds.length}`,
       "critical"
     );
 

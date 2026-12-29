@@ -288,3 +288,8 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 ## Machine Civilization North Star
 - Doctrine: `docs/MACHINE_CIVILIZATION_NORTH_STAR.md` (`MANDATE-00` -> Matter/Agency two-layer stack -> Instrumental Floor -> Terminal Apex -> Chain `4663` `43/43` substrate)
 - Live Read Surface: `GET https://www.autonomousprincipal.com/capital/v1/north-star`
+
+## Principal Web v4 Architecture Spec
+- Normative 5-layer spec: `docs/PRINCIPAL_WEB_V4_ARCHITECTURE.md` (`4.0.0-draft`, Matter/Agency machine-only civilization stack)
+- Canonical JSON schema: `docs/specs/principal-web-v4.schema.json`
+- Machine-readable summary: `GET https://www.autonomousprincipal.com/capital/v1/north-star` (`principalWebV4`, `43/43` active Chain `4663` contracts, `28` MCP tools, `v3.2.0`)
