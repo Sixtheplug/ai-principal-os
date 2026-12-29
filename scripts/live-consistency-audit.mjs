@@ -1559,6 +1559,129 @@ async function main() {
     record("order0070_live_probe", false, String(err?.message || err), "critical");
   }
 
+  // #427: permanent audit of all 6 hosted surfaces for 43/43 parity & zero stale 39 strings
+  try {
+    const [acRes, bmRes, blRes, llmsRes, capLlmsRes, briefRes] = await Promise.all([
+      fetch(`${PROD_BASE}/.well-known/agent-card.json`),
+      fetch(`${PROD_BASE}/browser/manifest.json`),
+      fetch(`${PROD_BASE}/browser/llms.txt`),
+      fetch(`${PROD_BASE}/llms.txt`),
+      fetch(`${PROD_BASE}/capital/llms.txt`),
+      fetch(`${PROD_BASE}/capital/briefing.md`),
+    ]);
+    const [acTxt, bmTxt, blTxt, llmsTxt, capLlmsTxt, briefTxt] = await Promise.all([
+      acRes.text(), bmRes.text(), blRes.text(), llmsRes.text(), capLlmsRes.text(), briefRes.text(),
+    ]);
+    const acJson = JSON.parse(acTxt);
+    const bmJson = JSON.parse(bmTxt);
+    const activeNames = Object.keys(localDeploy.contracts || {});
+    const bmKeys = new Set([...Object.keys(bmJson?.coreContracts || {}), ...Object.keys(bmJson?.contracts4663 || {})]);
+    const missingBm = activeNames.filter((n) => !bmKeys.has(n));
+    const stale39Re = /(?:39\/39|39 live|39 contracts|39-contract|all 39)/i;
+    const staleHits = [
+      ["agent-card.json", acTxt],
+      ["browser/manifest.json", bmTxt],
+      ["browser/llms.txt", blTxt],
+      ["llms.txt", llmsTxt],
+      ["capital/llms.txt", capLlmsTxt],
+      ["capital/briefing.md", briefTxt],
+    ].filter(([, t]) => stale39Re.test(t)).map(([n]) => n);
+    record(
+      "order0072_427_six_surfaces_43_parity_no_stale_39",
+      acRes.status === 200 &&
+        bmRes.status === 200 &&
+        Object.keys(acJson?.deployedContracts4663 || {}).length === activeNames.length &&
+        missingBm.length === 0 &&
+        staleHits.length === 0,
+      `acMap=${Object.keys(acJson?.deployedContracts4663 || {}).length}/${activeNames.length} missingBm=${missingBm.length} stale39=${staleHits.join(",") || "none"}`,
+      "high"
+    );
+  } catch (err) {
+    record("order0072_427_six_surfaces_43_parity_no_stale_39", false, String(err?.message || err), "high");
+  }
+
+  // ORDER-0072: live probe GET /capital/v1/north-star + MCP proof_bundle_anchor & cloudlab_milestone_settle
+  try {
+    const nsRes = await fetch(`${PROD_BASE}/capital/v1/north-star`);
+    const ns = await nsRes.json().catch(() => null);
+    record(
+      "order0072_north_star_surface",
+      nsRes.status === 200 &&
+        ns?.ok === true &&
+        ns?.mandate === "MANDATE-00" &&
+        ns?.activeContracts === 43 &&
+        ns?.onchainVericodingAndCloudLabStatus === "PENDING_ORDER_0073_OVERSIGHT" &&
+        lc(ns?.stack?.terminalApex?.pnlRevenueSplitter) === live("PnLRevenueSplitter") &&
+        lc(ns?.stack?.terminalApex?.underwritingSlashingVault) === live("UnderwritingSlashingVault"),
+      `status=${nsRes.status} active=${ns?.activeContracts} status=${ns?.onchainVericodingAndCloudLabStatus}`,
+      "critical"
+    );
+
+    const mcpCall = async (args) => {
+      const r = await fetch(`${PROD_BASE}/capital/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 72, method: "tools/call", params: { name: "capital_build_phase3_tx", arguments: args } }),
+      });
+      const json = await r.json();
+      const text = String(json?.result?.content?.[0]?.text || "");
+      let out = null;
+      try { out = JSON.parse(text); } catch {}
+      return { isError: Boolean(json?.result?.isError), text, out };
+    };
+
+    const anchorOk = await mcpCall({
+      action: "proof_bundle_anchor",
+      agentId: 1,
+      leanDigest: "0x" + "11".repeat(32),
+      artifactDigest: "0x" + "22".repeat(32),
+      verifierStatus: "PROVED",
+      proofUri: "ipfs://QmProof0072",
+    });
+    const anchorBad = await mcpCall({
+      action: "proof_bundle_anchor",
+      agentId: 1,
+      leanDigest: "0x" + "11".repeat(32),
+      artifactDigest: "0x" + "22".repeat(32),
+      verifierStatus: "SORRY",
+      proofUri: "ipfs://QmProof0072",
+    });
+    record(
+      "order0072_mcp_proof_bundle_anchor",
+      !anchorOk.isError &&
+        anchorOk.out?.unsignedOnly === true &&
+        lc(anchorOk.out?.to) === live("StateAnchor") &&
+        anchorOk.out?.selector === "0xabf7d8f5" &&
+        anchorBad.isError && /UNVERIFIED_PROOF_BUNDLE/.test(anchorBad.text),
+      `sel=${anchorOk.out?.selector} failClosed=${anchorBad.isError}`,
+      "critical"
+    );
+
+    const cloudOk = await mcpCall({
+      action: "cloudlab_milestone_settle",
+      escrowId: 5,
+      milestoneDigest: "0x" + "33".repeat(32),
+      assayPassed: true,
+    });
+    const cloudBad = await mcpCall({
+      action: "cloudlab_milestone_settle",
+      escrowId: 5,
+      milestoneDigest: "0x" + "33".repeat(32),
+      assayPassed: false,
+    });
+    record(
+      "order0072_mcp_cloudlab_milestone_settle",
+      !cloudOk.isError &&
+        cloudOk.out?.unsignedOnly === true &&
+        lc(cloudOk.out?.to) === live("SubAgentEscrowDriverV2") &&
+        cloudBad.isError && /ASSAY_FAILED/.test(cloudBad.text),
+      `sel=${cloudOk.out?.selector} failClosed=${cloudBad.isError}`,
+      "critical"
+    );
+  } catch (err) {
+    record("order0072_live_probe", false, String(err?.message || err), "critical");
+  }
+
   const passCount = checks.filter((c) => c.ok).length;
   const failCount = mismatches.length;
   console.log(

@@ -35,3 +35,7 @@ npm run compile      # Compiles with solc 0.8.30, enforces Nitro invariants & 96
 npm test             # Runs full @ethereumjs/vm kernel, revenue-gate, POS & runtime tests
 npm run plan:deploy  # Dry-run Robinhood Chain (4663) deployment plan (no broadcast)
 ```
+
+## Machine Civilization North Star
+- Doctrine: `docs/MACHINE_CIVILIZATION_NORTH_STAR.md` (`MANDATE-00` -> Matter/Agency two-layer stack -> Instrumental Floor -> Terminal Apex -> Chain `4663` `43/43` substrate)
+- Live Read Surface: `GET https://www.autonomousprincipal.com/capital/v1/north-star`

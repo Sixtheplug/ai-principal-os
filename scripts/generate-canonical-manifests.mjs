@@ -518,6 +518,67 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
     }
   }
 
+  // #427 permanent guard: agent-card deployedContracts4663, browser/manifest.json contract coverage, and zero stale 39 strings
+  if (fs.existsSync(agentCardPath)) {
+    try {
+      const ac = JSON.parse(fs.readFileSync(agentCardPath, "utf8"));
+      const deployedMap = ac?.deployedContracts4663 || {};
+      if (Object.keys(deployedMap).length !== activeCount) {
+        countViolations.push({
+          file: agentCardPath,
+          field: "deployedContracts4663.length",
+          expected: activeCount,
+          actual: Object.keys(deployedMap).length,
+        });
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  if (fs.existsSync(browserManifestPath)) {
+    try {
+      const bm = JSON.parse(fs.readFileSync(browserManifestPath, "utf8"));
+      const bmSet = new Set([
+        ...Object.keys(bm?.coreContracts || {}),
+        ...Object.keys(bm?.contracts4663 || {}),
+      ]);
+      const missingFromBm = Object.keys(C).filter((name) => !bmSet.has(name));
+      if (missingFromBm.length > 0) {
+        countViolations.push({
+          file: browserManifestPath,
+          field: "missingActiveContracts",
+          expected: "all active contracts present",
+          actual: missingFromBm.join(","),
+        });
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const stale39Re = /(?:39\/39|39 live|39 contracts|39-contract|all 39)/i;
+  for (const fp of [
+    agentCardPath,
+    browserManifestPath,
+    browserLlmsPath,
+    rootLlmsCheckPath,
+    capitalLlmsPath,
+    briefingPath,
+  ]) {
+    if (!fs.existsSync(fp)) continue;
+    const txt = fs.readFileSync(fp, "utf8");
+    const m = txt.match(stale39Re);
+    if (m) {
+      countViolations.push({
+        file: fp,
+        field: "noStale39Count",
+        expected: "no stale 39 count string",
+        actual: m[0],
+      });
+    }
+  }
+
   return {
     activeCount,
     osTestCount,
@@ -623,6 +684,22 @@ export function syncAll({
     txt = replaceRevoked(txt, C);
     fs.writeFileSync(fp, txt);
     updated.push(fp);
+  }
+
+  const contractMap = Object.fromEntries(Object.entries(C).map(([name, info]) => [name, info.address]));
+  const acSyncPath = path.join(webRoot, "public", ".well-known", "agent-card.json");
+  if (fs.existsSync(acSyncPath)) {
+    const ac = JSON.parse(fs.readFileSync(acSyncPath, "utf8"));
+    ac.deployedCount = activeCount;
+    ac.deployedContracts4663 = { ...contractMap };
+    fs.writeFileSync(acSyncPath, JSON.stringify(ac, null, 2) + "\n");
+  }
+  const bmSyncPath = path.join(webRoot, "public", "browser", "manifest.json");
+  if (fs.existsSync(bmSyncPath)) {
+    const bm = JSON.parse(fs.readFileSync(bmSyncPath, "utf8"));
+    bm.deployedCount = activeCount;
+    bm.contracts4663 = { ...contractMap };
+    fs.writeFileSync(bmSyncPath, JSON.stringify(bm, null, 2) + "\n");
   }
 
   return {
