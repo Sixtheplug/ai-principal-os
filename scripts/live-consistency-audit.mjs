@@ -1602,6 +1602,8 @@ async function main() {
 
   // ORDER-0072: live probe GET /capital/v1/north-star + MCP proof_bundle_anchor & cloudlab_milestone_settle
   try {
+    const lc = (v) => String(v || "").toLowerCase();
+    const live = (name) => lc(localDeploy.contracts?.[name]?.address);
     const nsRes = await fetch(`${PROD_BASE}/capital/v1/north-star`);
     const ns = await nsRes.json().catch(() => null);
     record(
