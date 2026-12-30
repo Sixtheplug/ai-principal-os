@@ -48,3 +48,4 @@ npm run plan:deploy  # Dry-run Robinhood Chain (4663) deployment plan (no broadc
 ## Surface Architecture & Canonical URLs
 - Canonical UI & URL spec: `docs/SURFACE_ARCHITECTURE_AND_URLS.md` (in `Autonomous-Principal-`)
 - Canonical URLs: `/` (Home), `/principal-os` (Principal OS), `/principal-web` (Principal Web), `/constitution` & `/constitution.md` (Constitution)
+- Founding Source Citation: *The Stage Is Set, Your Move* (Six, The Dreamweaver, Dec 22, 2026; Anchored Dec 30, 2026; SHA-256 `a178c57f9f2fe5ffc7d6aea951f1299ea164fe9f82c6e93d01f07f3a0535f058`; `/constitution#founding-source`; All Rights Reserved — written permission required)

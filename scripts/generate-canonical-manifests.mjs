@@ -360,11 +360,12 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
   const briefingPath = path.join(webRoot, "public", "capital", "briefing.md");
   if (fs.existsSync(briefingPath)) {
     const txt = fs.readFileSync(briefingPath, "utf8");
-    if (txt.includes("## 6. `revokedOrDeprecatedAddressesDoNotUse`") && !txt.includes("105`-entry")) {
+    const revokedCount = Object.values(JSON.parse(fs.readFileSync(path.join(osRoot, "deployments", "robinhood-mainnet-4663-active.json"), "utf8")).revokedOrDeprecatedAddressesDoNotUse || []).length;
+    if (txt.includes("## 6. `revokedOrDeprecatedAddressesDoNotUse`") && !txt.includes(`${revokedCount}\`-entry`)) {
       countViolations.push({
         file: briefingPath,
-        field: "briefingSection6Authoritative105",
-        expected: "105-entry authoritative denylist note",
+        field: "briefingSection6AuthoritativeDenylist",
+        expected: `${revokedCount}-entry authoritative denylist note`,
       });
     }
     const denylistNote = (txt.split(/\r?\n/).find((line) => line.includes("Authoritative Denylist")) || "");
@@ -390,6 +391,18 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
         field: "briefingSection6TrackBDenylist",
         expected: "superseded ORDER-0064 Track B addresses only",
       });
+    }
+    const staleDenylistRe = /\b(\d{2,3})\s*(?:unique addresses|-entry denylist|-entry revoked-address)\b/gi;
+    for (const [fPath, fTxt] of [
+      [briefingPath, fs.readFileSync(briefingPath, "utf8")],
+      [path.join(webRoot, "public", "capital", "llms.txt"), fs.existsSync(path.join(webRoot, "public", "capital", "llms.txt")) ? fs.readFileSync(path.join(webRoot, "public", "capital", "llms.txt"), "utf8") : ""],
+    ]) {
+      for (const m of String(fTxt).matchAll(staleDenylistRe)) {
+        const n = Number(m[1]);
+        if (Number.isFinite(n) && n !== revokedCount) {
+          countViolations.push({ file: fPath, field: "denylistCount", expected: String(revokedCount), actual: String(n) });
+        }
+      }
     }
   }
 

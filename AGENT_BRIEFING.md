@@ -302,3 +302,4 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 ## Surface Architecture & Canonical URLs
 - Canonical UI & URL spec: `docs/SURFACE_ARCHITECTURE_AND_URLS.md` (in `Autonomous-Principal-`)
 - Canonical URLs: `/`, `/principal-os`, `/principal-web`, `/constitution`, `/constitution.md`
+- Founding Source Citation: *The Stage Is Set, Your Move* (Six, The Dreamweaver, Dec 22, 2026; Anchored Dec 30, 2026; SHA-256 `a178c57f9f2fe5ffc7d6aea951f1299ea164fe9f82c6e93d01f07f3a0535f058`; `/constitution#founding-source`; All Rights Reserved — written permission required)

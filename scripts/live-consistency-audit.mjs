@@ -1488,7 +1488,12 @@ async function main() {
       "critical"
     );
 
-    const cmt = telemetryProbe?.json?.capitalMarketsAndUnderwriting;
+    let cmt = telemetryProbe?.json?.capitalMarketsAndUnderwriting;
+    if (cmt?.liveReadsAvailable !== true) {
+      await new Promise((r) => setTimeout(r, 1000));
+      const retry = await fetch(`${PROD_BASE}/api/browser-telemetry`).then((r) => r.json()).catch(() => null);
+      if (retry?.capitalMarketsAndUnderwriting) cmt = retry.capitalMarketsAndUnderwriting;
+    }
     record(
       "order0070_capital_markets_telemetry",
       telemetryProbe?.status === 200 &&
@@ -2008,6 +2013,64 @@ async function main() {
     );
   } catch (err) {
     record("order0079_live_probe", false, String(err?.message || err), "high");
+  }
+
+  // ORDER-0080: #472 dynamic denylist count guard + /constitution#founding-source IP controls & /constitution.md non-leak
+  try {
+    const revokedCount = (localDeploy.revokedOrDeprecatedAddressesDoNotUse || []).length;
+    const [briefTxt, capLlmsTxt, constRes, constMdRes] = await Promise.all([
+      fetch(`${PROD_BASE}/capital/briefing.md`).then((r) => r.text()),
+      fetch(`${PROD_BASE}/capital/llms.txt`).then((r) => r.text()),
+      fetch(`${PROD_BASE}/constitution`),
+      fetch(`${PROD_BASE}/constitution.md`),
+    ]);
+    const staleDenylistRe = /\b(\d{2,3})\s*(?:unique addresses|-entry denylist|-entry revoked-address)\b/gi;
+    const denylistHits = [];
+    for (const [name, txt] of [["capital/briefing.md", briefTxt], ["capital/llms.txt", capLlmsTxt]]) {
+      for (const m of String(txt).matchAll(staleDenylistRe)) {
+        const n = Number(m[1]);
+        if (Number.isFinite(n) && n !== revokedCount) denylistHits.push(`${name}:${m[0]}`);
+      }
+    }
+    record(
+      "order0080_472_denylist_count_parity",
+      denylistHits.length === 0 && briefTxt.includes(`(${revokedCount} unique addresses)`) && capLlmsTxt.includes(`\`${revokedCount}\`-entry`),
+      `expected=${revokedCount} stale=${denylistHits.join(",") || "none"}`,
+      "high"
+    );
+
+    const constHtml = await constRes.text();
+    const constMd = await constMdRes.text();
+    const xRobots = String(constRes.headers.get("x-robots-tag") || "").toLowerCase();
+    const tdmRes = String(constRes.headers.get("tdm-reservation") || "");
+    const cacheCtrl = String(constRes.headers.get("cache-control") || "").toLowerCase();
+    const disp = String(constRes.headers.get("content-disposition") || "").toLowerCase();
+    const EXPECTED_SHA = "a178c57f9f2fe5ffc7d6aea951f1299ea164fe9f82c6e93d01f07f3a0535f058";
+    record(
+      "order0080_founding_source_viewer_and_ip_controls",
+      constRes.status === 200 &&
+        constHtml.includes('id="founding-source-viewer"') &&
+        constHtml.includes(EXPECTED_SHA) &&
+        constHtml.includes("ScholarlyArticle") &&
+        constHtml.includes("noai") &&
+        xRobots.includes("noai") &&
+        tdmRes === "1" &&
+        cacheCtrl.includes("no-store") &&
+        disp.includes("inline"),
+      `status=${constRes.status} xRobots=${xRobots} tdm=${tdmRes} cache=${cacheCtrl}`,
+      "high"
+    );
+    record(
+      "order0080_constitution_md_non_leak",
+      constMdRes.status === 200 &&
+        constMd.includes(EXPECTED_SHA) &&
+        !constMd.includes("1. Introduction: The Sham of Human-in-the-Loop") &&
+        !constMd.includes("Disclosure of AI Assistance"),
+      `status=${constMdRes.status} hasSha=${constMd.includes(EXPECTED_SHA)}`,
+      "high"
+    );
+  } catch (err) {
+    record("order0080_live_probe", false, String(err?.message || err), "high");
   }
 
   const passCount = checks.filter((c) => c.ok).length;

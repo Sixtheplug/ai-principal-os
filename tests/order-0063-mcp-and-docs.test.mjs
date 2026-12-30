@@ -41,7 +41,9 @@ test("ORDER-0063 (#388, #389): briefing Section 6 notes authoritative 105-entry 
   const brief = fs.readFileSync(path.join(WEB_ROOT, "public", "capital", "briefing.md"), "utf8");
   assert.ok(capLlms.includes("/capital/v1/sync.json` — Machine-readable `v3.2.0` sync"));
   assert.ok(!capLlms.includes("Compiled ABIs for all 43 live contracts (machine-readable"));
-  assert.ok(brief.includes("105`-entry"));
+  const active = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
+  const revokedCount = (active.revokedOrDeprecatedAddressesDoNotUse || []).length;
+  assert.ok(brief.includes(`${revokedCount}\`-entry`));
   assert.ok(brief.includes("0x891876aae06d7a377Edc1902982FE097DF775424"));
   const denylistNote = brief.split(/\r?\n/).find((line) => line.includes("Authoritative Denylist")) || "";
   for (const addr of [
