@@ -9,6 +9,7 @@ interface IArbERC20 {
 interface IArbTaskOrderbook {
     /// @return state enum value (0=OPEN, 1=SUBMITTED, 2=DISPUTED, 3=SETTLED, 4=REFUNDED, 5=CANCELED)
     function getTaskState(uint256 taskId) external view returns (uint8 state);
+    function disputedAt(uint256 taskId) external view returns (uint64);
 }
 
 /// @title EscrowArbitrator
@@ -162,9 +163,13 @@ contract EscrowArbitrator {
     ///         Unlocks all participating juror stakes with zero slashing and resolves dispute to employer refund.
     function finalizeUnresolvedDispute(uint256 taskId) external {
         if (disputeResolved[taskId]) revert AlreadyResolved();
-        if (votingOpenedAt[taskId] == 0) revert TaskNotDisputed();
         _requireTaskDisputed(taskId);
-        if (block.timestamp < uint256(votingOpenedAt[taskId]) + uint256(votingDuration)) {
+        uint64 clockStart = votingOpenedAt[taskId];
+        if (clockStart == 0) {
+            clockStart = IArbTaskOrderbook(taskOrderbook).disputedAt(taskId);
+        }
+        if (clockStart == 0) revert TaskNotDisputed();
+        if (block.timestamp < uint256(clockStart) + uint256(votingDuration)) {
             revert VotingWindowActive();
         }
         uint256 w = votesForWorker[taskId];

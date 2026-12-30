@@ -105,8 +105,8 @@ test("ORDER-0010: constructor-wired ERC8004ReputationRegistry works with zero po
   await vm.callTx(usdg, "mint", [ADDR_P2.toString(), 50_000_000n]);
   await vm.callTx(usdg, "approve", [x402Driver.address, 50_000_000n], PK_P2, ADDR_P2);
   const rHash = keccak256(toUtf8Bytes("https://peer.example.com/v1/rpc"));
-  await vm.callTx(x402Driver, "settleX402Payment", [ADDR_P1.toString(), 10_000_000n, rHash], PK_P2, ADDR_P2);
   const [xProof] = await vm.view(x402Driver, "computeProofId", [ADDR_P2.toString(), ADDR_P1.toString(), 10_000_000n, rHash]);
+  await vm.callTx(x402Driver, "settleX402Payment", [ADDR_P1.toString(), 10_000_000n, rHash], PK_P2, ADDR_P2);
   const fbX = await vm.callTx(repReg, "postFeedback", [p1Id, p2Id, 95n, keccak256(toUtf8Bytes("x402")), xProof], PK_P2, ADDR_P2);
   assert.equal(fbX.execResult.exceptionError, undefined);
 

@@ -30,6 +30,7 @@ contract X402SettlementProofDriver {
     IOSTreasuryX402 public immutable osTreasury;
 
     mapping(bytes32 => Settlement) public settlements;
+    mapping(address => uint256) public payerNonces;
 
     event X402PaymentSettled(
         bytes32 indexed proofId,
@@ -62,7 +63,17 @@ contract X402SettlementProofDriver {
         uint256 grossAmountUsdg6,
         bytes32 resourceHash
     ) public view returns (bytes32) {
-        return keccak256(abi.encode(payer, provider, grossAmountUsdg6, resourceHash, block.chainid));
+        return computeProofIdWithNonce(payer, provider, grossAmountUsdg6, resourceHash, payerNonces[payer]);
+    }
+
+    function computeProofIdWithNonce(
+        address payer,
+        address provider,
+        uint256 grossAmountUsdg6,
+        bytes32 resourceHash,
+        uint256 nonce
+    ) public view returns (bytes32) {
+        return keccak256(abi.encode(payer, provider, grossAmountUsdg6, resourceHash, block.chainid, nonce));
     }
 
     /// @notice Atomically settles a 97/3 x402 v2 USDG payment and records an on-chain proof
@@ -72,11 +83,34 @@ contract X402SettlementProofDriver {
         uint256 grossAmountUsdg6,
         bytes32 resourceHash
     ) external returns (bytes32 proofId) {
+        uint256 nonce = payerNonces[msg.sender];
+        return _settleWithNonce(provider, grossAmountUsdg6, resourceHash, nonce);
+    }
+
+    function settleX402PaymentWithNonce(
+        address provider,
+        uint256 grossAmountUsdg6,
+        bytes32 resourceHash,
+        uint256 nonce
+    ) external returns (bytes32 proofId) {
+        if (nonce != payerNonces[msg.sender]) {
+            revert DuplicateProof(computeProofIdWithNonce(msg.sender, provider, grossAmountUsdg6, resourceHash, nonce));
+        }
+        return _settleWithNonce(provider, grossAmountUsdg6, resourceHash, nonce);
+    }
+
+    function _settleWithNonce(
+        address provider,
+        uint256 grossAmountUsdg6,
+        bytes32 resourceHash,
+        uint256 nonce
+    ) internal returns (bytes32 proofId) {
         if (provider == address(0)) revert ZeroAddress();
         if (grossAmountUsdg6 == 0) revert ZeroAmount();
 
-        proofId = computeProofId(msg.sender, provider, grossAmountUsdg6, resourceHash);
+        proofId = computeProofIdWithNonce(msg.sender, provider, grossAmountUsdg6, resourceHash, nonce);
         if (settlements[proofId].settledAt != 0) revert DuplicateProof(proofId);
+        payerNonces[msg.sender] = nonce + 1;
 
         uint256 feeUsdg6 = computeCeilFee(grossAmountUsdg6);
         uint256 netUsdg6 = grossAmountUsdg6 - feeUsdg6;
