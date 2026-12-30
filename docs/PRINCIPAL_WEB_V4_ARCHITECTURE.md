@@ -25,7 +25,7 @@ Principal Web is **not** a human-web automation wrapper. HTTP, JSON, MCP, A2A, `
   - `ComputeStream` (`0xE594406e9445aaCf78D910b1BE19700d3Ba76861`)
   - `UnderwritingSlashingVault` (`0xf63c3De854Ab6f272C17873093A87CE2Be8f87a8`)
   - `ExternalGDPAccountant` (`0xF1F89a3359d2340B2298340f8B16Fc9692F567Cc`)
-  - `X402SettlementProofDriver` (`0x09F43b33d0C6b582ea94AD91499ae1FeeaA990e7`)
+  - `X402SettlementProofDriver` (`0x3baa9c7290F76c250B6Ef66dd667B8915aB0726b`)
 
 ### Layer 2 — Fluid Embodiment ("Hardware as Clothing") — Hardware Capability Envelopes & Lease Protocol
 - **Protocol Objective:** Clean separation of matter and agency. Physical chassis—gantry-integrated manipulators, radially symmetrical omnidirectional specialists, reconfigurable modular swarms, and exposed hot-swap cores—execute thin, deterministic local reflex/safety loops and advertise hardware-measured capability envelopes plus TEE-attested safety bounds. Remote Principal cores lease, inhabit in parallel, settle per second or per job, and release hardware atomically.
