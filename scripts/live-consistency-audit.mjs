@@ -2080,15 +2080,16 @@ async function main() {
       "high"
     );
 
-    const [pOsRes, pWebRes] = await Promise.all([
+    const [homePageRes, pOsRes, pWebRes] = await Promise.all([
+      fetch(`${PROD_BASE}/`),
       fetch(`${PROD_BASE}/principal-os`),
       fetch(`${PROD_BASE}/principal-web`),
     ]);
-    const [pOsHtml, pWebHtml] = await Promise.all([pOsRes.text(), pWebRes.text()]);
+    const [homePageHtml, pOsHtml, pWebHtml] = await Promise.all([homePageRes.text(), pOsRes.text(), pWebRes.text()]);
     const staticDenylistRe = /\b(\d{2,3})(?:\/\1\s*(?:Denylist|denylist|revoked)|-address\s+(?:cross-repo\s+)?denylist|\s+denylist\b)/g;
     const staticHits = [];
     for (const [pName, pTxt] of [
-      ["/", homeTxt],
+      ["/", homePageHtml],
       ["/principal-os", pOsHtml],
       ["/principal-web", pWebHtml],
       ["/constitution", constHtml],
