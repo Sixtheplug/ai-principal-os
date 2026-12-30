@@ -1161,12 +1161,13 @@ async function main() {
       `status=${capLlmsRes.status} hasSyncDesc=${capLlmsTxt.includes("/capital/v1/sync.json` — Machine-readable `v3.2.0` sync")} spliced=${capLlmsTxt.includes("Compiled ABIs for all 48 live contracts (machine-readable")}`,
       "medium"
     );
+    const expectedRevokedCount = (localDeploy.revokedOrDeprecatedAddressesDoNotUse || []).length;
     record(
       "order0063_briefing_section6_authoritative_105_denylist",
       briefRes.status === 200 &&
-        briefTxt.includes("105`-entry") &&
+        briefTxt.includes(`${expectedRevokedCount}\`-entry`) &&
         briefTxt.includes("0x891876aae06d7a377Edc1902982FE097DF775424"),
-      `status=${briefRes.status} has105=${briefTxt.includes("105`-entry")} has8918=${briefTxt.includes("0x891876aae06d7a377Edc1902982FE097DF775424")}`,
+      `status=${briefRes.status} expected=${expectedRevokedCount} hasExpected=${briefTxt.includes(`${expectedRevokedCount}\`-entry`)} has8918=${briefTxt.includes("0x891876aae06d7a377Edc1902982FE097DF775424")}`,
       "medium"
     );
   } catch (err) {
@@ -2034,7 +2035,7 @@ async function main() {
     }
     record(
       "order0080_472_denylist_count_parity",
-      denylistHits.length === 0 && briefTxt.includes(`(${revokedCount} unique addresses)`) && capLlmsTxt.includes(`\`${revokedCount}\`-entry`),
+      denylistHits.length === 0 && briefTxt.includes(`(\`${revokedCount}\` unique addresses)`) && capLlmsTxt.includes(`\`${revokedCount}\`-entry`),
       `expected=${revokedCount} stale=${denylistHits.join(",") || "none"}`,
       "high"
     );
