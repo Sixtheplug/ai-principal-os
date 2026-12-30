@@ -2109,28 +2109,49 @@ async function main() {
         if (Number.isFinite(n) && n !== revokedCount) staticHits.push(`${pName}:${m[0]}`);
       }
     }
-    const byteChecks = ["EscrowArbitrator", "TaskOrderbook", "ReplicationBountyMarket", "X402SettlementProofDriver"].map((cName) => {
-      const b = localDeploy.contracts?.[cName]?.deployedBytes;
-      return [cName, b, b ? briefTxt.includes(`${b} B`) : true];
-    });
+    const activeAddrToName = new Map(
+      Object.entries(localDeploy.contracts || {}).map(([n, info]) => [String(info?.address || "").toLowerCase(), n])
+    );
+    const extractBriefingByteRows = (mdText) => {
+      const rows = [];
+      for (const line of String(mdText || "").split("\n")) {
+        const addrM = line.match(/0x[0-9a-fA-F]{40}/);
+        const bytesM = line.match(/\|\s*`?(\d+)\s+B`?\s*\|/);
+        if (!addrM || !bytesM) continue;
+        const addrLower = addrM[0].toLowerCase();
+        const cName = activeAddrToName.get(addrLower);
+        if (cName) rows.push({ name: cName, address: addrM[0], docBytes: Number(bytesM[1]) });
+      }
+      return rows;
+    };
+    const pubByteRows = extractBriefingByteRows(briefTxt);
     const agentBriefLocalPath = path.join(ROOT, "AGENT_BRIEFING.md");
     const agentBriefLocal = fs.existsSync(agentBriefLocalPath) ? fs.readFileSync(agentBriefLocalPath, "utf8") : "";
-    const agentByteChecks = await Promise.all(
-      ["EscrowArbitrator", "TaskOrderbook", "ResearchSandboxRegistry", "ReplicationBountyMarket", "UnderwritingSlashingVault"].map(async (cName) => {
-        const cAddr = localDeploy.contracts?.[cName]?.address;
-        const codeHex = cAddr ? await rpcCall("eth_getCode", [cAddr, "latest"]) : "0x";
+    const agentByteRows = extractBriefingByteRows(agentBriefLocal);
+    const uniqueAddrs = [...new Set([...pubByteRows, ...agentByteRows].map((r) => r.address.toLowerCase()))];
+    const liveBytesMap = new Map();
+    await Promise.all(
+      uniqueAddrs.map(async (aLower) => {
+        const codeHex = await rpcCall("eth_getCode", [aLower, "latest"]).catch(() => "0x");
         const liveBytes = typeof codeHex === "string" && codeHex.startsWith("0x") ? (codeHex.length - 2) / 2 : 0;
-        return [cName, liveBytes, liveBytes > 0 && (!agentBriefLocal || agentBriefLocal.includes(`${liveBytes} B`))];
+        liveBytesMap.set(aLower, liveBytes);
       })
     );
+    const pubByteDrifts = pubByteRows
+      .filter((r) => liveBytesMap.get(r.address.toLowerCase()) !== r.docBytes)
+      .map((r) => `${r.name}:${r.docBytes}!=${liveBytesMap.get(r.address.toLowerCase())}`);
+    const agentByteDrifts = agentByteRows
+      .filter((r) => liveBytesMap.get(r.address.toLowerCase()) !== r.docBytes)
+      .map((r) => `${r.name}:${r.docBytes}!=${liveBytesMap.get(r.address.toLowerCase())}`);
     record(
       "order0081_static_pages_and_briefing_bytes_parity",
       pOsRes.status === 200 &&
         pWebRes.status === 200 &&
         staticHits.length === 0 &&
-        byteChecks.every(([, , ok]) => ok) &&
-        agentByteChecks.every(([, , ok]) => ok),
-      `stale=${staticHits.join(",") || "none"} bytes=${byteChecks.map(([n, b, ok]) => `${n}:${b}:${ok}`).join(",")} agentBytes=${agentByteChecks.map(([n, b, ok]) => `${n}:${b}:${ok}`).join(",")}`,
+        pubByteRows.length >= 20 &&
+        pubByteDrifts.length === 0 &&
+        (!agentBriefLocal || (agentByteRows.length >= 20 && agentByteDrifts.length === 0)),
+      `stale=${staticHits.join(",") || "none"} pubRows=${pubByteRows.length} pubDrifts=${pubByteDrifts.join(",") || "none"} agentRows=${agentByteRows.length} agentDrifts=${agentByteDrifts.join(",") || "none"}`,
       "high"
     );
 
@@ -2213,6 +2234,88 @@ async function main() {
       "order0084_reputation_escrow_driver_zero",
       liveEscrowV1 === "0x0000000000000000000000000000000000000000" && expectedEscrowV1 === "0x0000000000000000000000000000000000000000",
       `live=${liveEscrowV1} activeJson=${expectedEscrowV1}`,
+      "high"
+    );
+
+    // ORDER-0085 Task 3: Live 48-contract on-chain dependency-pointer scanner
+    const depGetters = [
+      ["escrowDriverV2", "0x97f2cd0f"],
+      ["x402Driver", "0xfa1a0a22"],
+      ["x402ProofDriver", "0xee091d10"],
+      ["escrowArbitrator", "0xdf2c1fd0"],
+      ["arbitrator", "0x6cc6cde1"],
+      ["taskOrderbook", "0xf57dc73b"],
+      ["reputationRegistry", "0xc8db44e3"],
+      ["proofRegistry", "0xaf1bd827"],
+      ["identityRegistry", "0x134e18f4"],
+      ["treasuryRouter", "0x19600140"],
+    ];
+    const knownPendingPointers = new Map([
+      ["AtomicSubcontractEscrow.escrowDriverV2", "https://github.com/Sixtheplug/ai-principal-os/issues/524"],
+      ["ExternalGDPAccountant.escrowDriverV2", "https://github.com/Sixtheplug/ai-principal-os/issues/525"],
+      ["ExternalGDPAccountant.x402Driver", "https://github.com/Sixtheplug/ai-principal-os/issues/526"],
+      ["CloudLabMilestoneEscrow.escrowArbitrator", "https://github.com/Sixtheplug/ai-principal-os/issues/527"],
+      ["SubAgentEscrowDriver.identityRegistry", "legacy_v1_historical_exit_only"],
+      ["AgentReferralRouter.x402ProofDriver", "legacy_order0052_pending_followup"],
+    ]);
+    const pointerCalls = [];
+    for (const [cName, cInfo] of Object.entries(localDeploy.contracts || {})) {
+      if (!cInfo?.address) continue;
+      for (const [gName, sel] of depGetters) {
+        pointerCalls.push({ cName, addr: cInfo.address, gName, sel });
+      }
+    }
+    const unexpectedRevokedPointers = [];
+    const trackedPendingPointers = [];
+    for (let i = 0; i < pointerCalls.length; i += 40) {
+      const chunk = pointerCalls.slice(i, i + 40);
+      const res = await fetch(RPC_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(
+          chunk.map((c, idx) => ({ jsonrpc: "2.0", id: idx + 1, method: "eth_call", params: [{ to: c.addr, data: c.sel }, "latest"] }))
+        ),
+      });
+      if (!res.ok) throw new Error(`RPC batch HTTP ${res.status}`);
+      const resArr = await res.json();
+      for (const item of Array.isArray(resArr) ? resArr : []) {
+        const call = chunk[(item?.id || 0) - 1];
+        if (!call || typeof item?.result !== "string" || !/^0x0{24}[0-9a-fA-F]{40}$/.test(item.result)) continue;
+        const ptr = `0x${item.result.slice(26, 66)}`.toLowerCase();
+        if (nestedRevokedSet.has(ptr)) {
+          const key = `${call.cName}.${call.gName}`;
+          if (knownPendingPointers.has(key)) {
+            trackedPendingPointers.push({ key, ptr, ref: knownPendingPointers.get(key) });
+            pendingCutovers.push({ id: `revoked_pointer_${key}`, status: "PENDING_ORDER_0086", detail: `${key}=${ptr} (${knownPendingPointers.get(key)})` });
+          } else {
+            unexpectedRevokedPointers.push(`${key}=${ptr}`);
+          }
+        }
+      }
+    }
+    record(
+      "order0085_onchain_pointer_scanner",
+      pointerCalls.length >= 400 && unexpectedRevokedPointers.length === 0,
+      `calls=${pointerCalls.length} trackedPending=${trackedPendingPointers.length} unexpected=${unexpectedRevokedPointers.join(",") || "none"}`,
+      "critical"
+    );
+
+    const [cmAdvRes, nsAdvRes] = await Promise.all([
+      fetch(`${PROD_BASE}/capital/v1/capital-markets`).then((r) => r.json()).catch(() => null),
+      fetch(`${PROD_BASE}/capital/v1/north-star`).then((r) => r.json()).catch(() => null),
+    ]);
+    const cmAdvOk =
+      cmAdvRes?.securityAdvisory?.status === "PENDING_ORDER_0086_HARDENING" &&
+      Array.isArray(cmAdvRes?.securityAdvisory?.revokedPointerCutovers) &&
+      cmAdvRes.securityAdvisory.revokedPointerCutovers.length === 4;
+    const nsAdvOk =
+      nsAdvRes?.securityAdvisory?.status === "PENDING_ORDER_0086_HARDENING" &&
+      Array.isArray(nsAdvRes?.securityAdvisory?.revokedPointerCutovers) &&
+      nsAdvRes.securityAdvisory.revokedPointerCutovers.length === 4;
+    record(
+      "order0085_security_advisory_endpoints",
+      Boolean(cmAdvOk && nsAdvOk),
+      `capitalMarkets=${Boolean(cmAdvOk)} northStar=${Boolean(nsAdvOk)}`,
       "high"
     );
   } catch (err) {

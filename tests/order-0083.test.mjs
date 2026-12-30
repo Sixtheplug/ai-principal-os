@@ -71,7 +71,9 @@ test("ORDER-0083 (web #493, #494): sync.json note is dynamic 48/48 & 115/115 and
   assert.ok(note.includes("115/115 denylist parity"), note);
   assert.ok(!/\b(?:38|39|43)\/\1\s+contracts/i.test(note));
 
+  const bCount = String(syncOut?.browserTestSuite || "").split("/")[0];
+  assert.ok(/^\d+$/.test(bCount) && Number(bCount) >= 156, `invalid browserTestSuite: ${syncOut?.browserTestSuite}`);
   const pWebHtml = fs.readFileSync(path.join(WEB_ROOT, "public", "principal-web", "index.html"), "utf8");
-  assert.ok(pWebHtml.includes("156/156 Browser Tests"));
-  assert.ok(pWebHtml.includes("156/156 Pass"));
+  assert.ok(pWebHtml.includes(`${bCount}/${bCount} Browser Tests`));
+  assert.ok(pWebHtml.includes(`${bCount}/${bCount} Pass`));
 });
