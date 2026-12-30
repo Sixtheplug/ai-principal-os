@@ -1073,10 +1073,18 @@ async function main() {
       `status=${brLlmsRes.status} has28=${brLlmsTxt.includes("(`28` tools)")} has27=${brLlmsTxt.includes("(`27` tools)")}`,
       "medium"
     );
+    const activeCnt = Object.keys(localDeploy.contracts || {}).length;
     record(
       "order0061_sync_note_denylist_parity",
-      noteStr.includes(`${expectedDenylistCount}/${expectedDenylistCount} denylist parity`) && !noteStr.includes("105/105 denylist parity") && !noteStr.includes("104/104 denylist parity") && !noteStr.includes("99/99 denylist parity") && !noteStr.includes("100/100 denylist parity") && !noteStr.includes("101/101 denylist parity"),
-      `noteHasExpected=${noteStr.includes(`${expectedDenylistCount}/${expectedDenylistCount} denylist parity`)} expected=${expectedDenylistCount}`,
+      noteStr.includes(`${activeCnt}/${activeCnt} contracts`) &&
+        noteStr.includes(`${expectedDenylistCount}/${expectedDenylistCount} denylist parity`) &&
+        !/(?:38\/38|39\/39|43\/43)\s+contracts/i.test(noteStr) &&
+        !noteStr.includes("105/105 denylist parity") &&
+        !noteStr.includes("104/104 denylist parity") &&
+        !noteStr.includes("99/99 denylist parity") &&
+        !noteStr.includes("100/100 denylist parity") &&
+        !noteStr.includes("101/101 denylist parity"),
+      `noteHasActive=${noteStr.includes(`${activeCnt}/${activeCnt} contracts`)} noteHasDenylist=${noteStr.includes(`${expectedDenylistCount}/${expectedDenylistCount} denylist parity`)} expected=${activeCnt}/${expectedDenylistCount}`,
       "medium"
     );
     const dcapNote = String(syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_note || "");
@@ -2105,14 +2113,75 @@ async function main() {
       const b = localDeploy.contracts?.[cName]?.deployedBytes;
       return [cName, b, b ? briefTxt.includes(`${b} B`) : true];
     });
+    const agentBriefLocalPath = path.join(ROOT, "AGENT_BRIEFING.md");
+    const agentBriefLocal = fs.existsSync(agentBriefLocalPath) ? fs.readFileSync(agentBriefLocalPath, "utf8") : "";
+    const agentByteChecks = await Promise.all(
+      ["EscrowArbitrator", "TaskOrderbook", "ResearchSandboxRegistry", "ReplicationBountyMarket", "UnderwritingSlashingVault"].map(async (cName) => {
+        const cAddr = localDeploy.contracts?.[cName]?.address;
+        const codeHex = cAddr ? await rpcCall("eth_getCode", [cAddr, "latest"]) : "0x";
+        const liveBytes = typeof codeHex === "string" && codeHex.startsWith("0x") ? (codeHex.length - 2) / 2 : 0;
+        return [cName, liveBytes, liveBytes > 0 && (!agentBriefLocal || agentBriefLocal.includes(`${liveBytes} B`))];
+      })
+    );
     record(
       "order0081_static_pages_and_briefing_bytes_parity",
       pOsRes.status === 200 &&
         pWebRes.status === 200 &&
         staticHits.length === 0 &&
-        byteChecks.every(([, , ok]) => ok),
-      `stale=${staticHits.join(",") || "none"} bytes=${byteChecks.map(([n, b, ok]) => `${n}:${b}:${ok}`).join(",")}`,
+        byteChecks.every(([, , ok]) => ok) &&
+        agentByteChecks.every(([, , ok]) => ok),
+      `stale=${staticHits.join(",") || "none"} bytes=${byteChecks.map(([n, b, ok]) => `${n}:${b}:${ok}`).join(",")} agentBytes=${agentByteChecks.map(([n, b, ok]) => `${n}:${b}:${ok}`).join(",")}`,
       "high"
+    );
+
+    const expectedBrowserTestCount = Number(String(syncJson?.browserTestSuite || "").split("/")[0]) || 156;
+    record(
+      "order0083_principal_web_browser_test_count",
+      pWebHtml.includes(`${expectedBrowserTestCount}/${expectedBrowserTestCount} Browser Tests`) &&
+        pWebHtml.includes(`${expectedBrowserTestCount}/${expectedBrowserTestCount} Pass`),
+      `expected=${expectedBrowserTestCount}/${expectedBrowserTestCount}`,
+      "high"
+    );
+
+    const nestedRevokedSet = new Set(
+      (localDeploy.revokedOrDeprecatedAddressesDoNotUse || []).map((x) =>
+        String(typeof x === "string" ? x : x?.address || "").toLowerCase()
+      )
+    );
+    const histKeys = new Set(["replacesV310", "replacesV311", "replacesV311Hybrid", "constructorArgs"]);
+    const nestedRevokedHits = [];
+    const scanNested = (node, pStr) => {
+      if (typeof node === "string") {
+        for (const m of node.matchAll(/0x[0-9a-fA-F]{40}/g)) {
+          if (nestedRevokedSet.has(m[0].toLowerCase())) nestedRevokedHits.push(`${pStr}=${m[0]}`);
+        }
+      } else if (Array.isArray(node)) {
+        node.forEach((v, idx) => scanNested(v, `${pStr}[${idx}]`));
+      } else if (node && typeof node === "object") {
+        for (const [k, v] of Object.entries(node)) {
+          if (histKeys.has(k)) continue;
+          scanNested(v, `${pStr}.${k}`);
+        }
+      }
+    };
+    scanNested(localDeploy.contracts, "contracts");
+    record(
+      "order0083_active_json_nested_zero_revoked",
+      nestedRevokedHits.length === 0,
+      `hits=${nestedRevokedHits.join(",") || "none"}`,
+      "critical"
+    );
+
+    const northStarPath = path.join(ROOT, "docs", "MACHINE_CIVILIZATION_NORTH_STAR.md");
+    const northStarTxt = fs.existsSync(northStarPath) ? fs.readFileSync(northStarPath, "utf8") : "";
+    const activeCountLocal = Object.keys(localDeploy.contracts || {}).length;
+    record(
+      "order0083_north_star_parity",
+      northStarTxt.includes(`\`${activeCountLocal}/${activeCountLocal}\``) &&
+        northStarTxt.includes(`\`${revokedCount}/${revokedCount}\``) &&
+        !/\b(?:38|39|43)[-\/](?:contract|38|39|43)\b/i.test(northStarTxt),
+      `active=${activeCountLocal} revoked=${revokedCount}`,
+      "medium"
     );
   } catch (err) {
     record("order0080_live_probe", false, String(err?.message || err), "high");

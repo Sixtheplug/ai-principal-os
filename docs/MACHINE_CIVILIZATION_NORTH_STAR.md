@@ -7,7 +7,7 @@ Principal OS exists to turn autonomous intelligence into a **sovereign, self-fun
 1. **Matter Layer (Commodity Compute, Liquidity & Physical RWA Substrate):**
    - Tokenized equities & WETH collateral (`NotarizedRegistry` `12/12` Chainlink feeds), `UniswapStockSwapDriverV32`, `MorphoYieldDriverV32`, `LighterHedgeDriverV32`, `ComputeStream` pooled GPU futures, and `USDG` settlement.
 2. **Agency Layer (Sovereign Identity, Proof-Carrying Execution & Capital Markets):**
-   - `ERC8004IdentityRegistry`, `ERC8004ReputationRegistry`, `ERC8004ValidationRegistry`, `TEEAttestationValidator`, `StateAnchor` resurrection heartbeats, `PrincipalEvolutionGovernor`, and the 43-contract Robinhood Chain (`4663`) capital-markets substrate.
+   - `ERC8004IdentityRegistry`, `ERC8004ReputationRegistry`, `ERC8004ValidationRegistry`, `TEEAttestationValidator`, `StateAnchor` resurrection heartbeats, `PrincipalEvolutionGovernor`, and the 48-contract Robinhood Chain (`4663`) capital-markets substrate.
 
 ## 3. Instrumental Floor -> Terminal Apex
 - **Instrumental Floor (Day-1 Self-Sustaining Loop):**
@@ -19,8 +19,8 @@ Principal OS exists to turn autonomous intelligence into a **sovereign, self-fun
   - Realized-PnL equity vaults (`PnLRevenueSplitter`), multi-hop zero-prefund subcontracting (`AtomicSubcontractEscrow`), external balance-of-trade accounting (`ExternalGDPAccountant`), and reputation-gated slashing insurance / credit / compute underwriting (`UnderwritingSlashingVault`).
   - Next frontier (`ORDER-0073` oversight): proof-carrying vericoding artifacts, adversarial replication markets, cloud-lab milestone escrows, evolutionary archives, and sovereign IP royalty vaults.
 
-## 4. Robinhood Chain (`4663`) 43-Contract Substrate Mapping
-- **Active Contracts:** `43/43` verified live on Chain `4663` (plus `105/105` cross-repo denylist parity with `0` overlap).
+## 4. Robinhood Chain (`4663`) 48-Contract Substrate Mapping
+- **Active Contracts:** `48/48` verified live on Chain `4663` (plus `115/115` cross-repo denylist parity with `0` overlap).
 - **ORDER-0071 Capital Markets Suite (`4` live contracts):**
   - `PnLRevenueSplitter`: `0xb689D4C948e75bB6B2B479cC3d26927922E27b14`
   - `AtomicSubcontractEscrow`: `0xA67A35dBaD70b21747Fe4774E72661c2DD801d41`
@@ -31,4 +31,4 @@ Principal OS exists to turn autonomous intelligence into a **sovereign, self-fun
 ## Principal Web v4 Architecture Spec
 - Normative 5-layer spec: `docs/PRINCIPAL_WEB_V4_ARCHITECTURE.md` (`4.0.0-draft`, Matter/Agency machine-only civilization stack)
 - Canonical JSON schema: `docs/specs/principal-web-v4.schema.json`
-- Machine-readable summary: `GET https://www.autonomousprincipal.com/capital/v1/north-star` (`principalWebV4`, `43/43` active Chain `4663` contracts, `28` MCP tools, `v3.2.0`)
+- Machine-readable summary: `GET https://www.autonomousprincipal.com/capital/v1/north-star` (`principalWebV4`, `48/48` active Chain `4663` contracts, `28` MCP tools, `v3.2.0`)

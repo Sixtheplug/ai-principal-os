@@ -405,22 +405,61 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
       }
     }
     const activeManifest = JSON.parse(fs.readFileSync(path.join(osRoot, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
+    const revokedAddrSet = new Set(
+      (activeManifest.revokedOrDeprecatedAddressesDoNotUse || []).map((x) =>
+        String(typeof x === "string" ? x : x?.address || "").toLowerCase()
+      )
+    );
+    const HIST_KEYS = new Set(["replacesV310", "replacesV311", "replacesV311Hybrid", "constructorArgs"]);
+    function scanNestedActive(node, keyPath) {
+      if (typeof node === "string") {
+        for (const m of node.matchAll(/0x[0-9a-fA-F]{40}/g)) {
+          if (revokedAddrSet.has(m[0].toLowerCase())) {
+            violations.push({
+              file: path.join(osRoot, "deployments", "robinhood-mainnet-4663-active.json"),
+              section: keyPath,
+              address: m[0],
+              kind: "nested_revoked_in_active_contracts",
+            });
+          }
+        }
+      } else if (Array.isArray(node)) {
+        node.forEach((v, idx) => scanNestedActive(v, `${keyPath}[${idx}]`));
+      } else if (node && typeof node === "object") {
+        for (const [k, v] of Object.entries(node)) {
+          if (HIST_KEYS.has(k)) continue;
+          scanNestedActive(v, `${keyPath}.${k}`);
+        }
+      }
+    }
+    scanNestedActive(activeManifest.contracts, "contracts");
+
+    const agentBriefPath = path.join(osRoot, "AGENT_BRIEFING.md");
+    const agentBriefTxt = fs.existsSync(agentBriefPath) ? fs.readFileSync(agentBriefPath, "utf8") : "";
     for (const cName of ["EscrowArbitrator", "TaskOrderbook", "ReplicationBountyMarket", "X402SettlementProofDriver"]) {
       const cInfo = activeManifest.contracts?.[cName];
       if (cInfo?.deployedBytes && !txt.includes(`${cInfo.deployedBytes} B`)) {
         countViolations.push({ file: briefingPath, field: `${cName}.deployedBytes`, expected: `${cInfo.deployedBytes} B` });
       }
     }
+    for (const cName of ["EscrowArbitrator", "TaskOrderbook", "ResearchSandboxRegistry", "ReplicationBountyMarket", "UnderwritingSlashingVault"]) {
+      const cInfo = activeManifest.contracts?.[cName];
+      if (cInfo?.deployedBytes && agentBriefTxt && !agentBriefTxt.includes(`${cInfo.deployedBytes} B`)) {
+        countViolations.push({ file: agentBriefPath, field: `${cName}.deployedBytes`, expected: `${cInfo.deployedBytes} B` });
+      }
+    }
+
     const staticAndRepoDocs = [
       path.join(webRoot, "public", "index.html"),
       path.join(webRoot, "public", "principal-os", "index.html"),
       path.join(webRoot, "public", "principal-web", "index.html"),
       path.join(webRoot, "public", "constitution", "index.html"),
       path.join(webRoot, "public", "constitution.md"),
-      path.join(osRoot, "AGENT_BRIEFING.md"),
+      agentBriefPath,
       path.join(osRoot, "docs", "PRINCIPAL_WEB_V4_ARCHITECTURE.md"),
+      path.join(osRoot, "docs", "MACHINE_CIVILIZATION_NORTH_STAR.md"),
     ];
-    const staticDenylistRe = /\b(\d{2,3})(?:\/\1\s*(?:Denylist|denylist|revoked)|-address\s+(?:cross-repo\s+)?denylist|\s+denylist\b|`-denylist|`-entry|`\s+unique addresses)/g;
+    const staticDenylistRe = /\b(\d{2,3})(?:\/\1\s*(?:Denylist|denylist|revoked|cross-repo denylist)|-address\s+(?:cross-repo\s+)?denylist|\s+denylist\b|`-denylist|`-entry|`\s+unique addresses)/g;
     for (const docPath of staticAndRepoDocs) {
       if (!fs.existsSync(docPath)) continue;
       const dTxt = fs.readFileSync(docPath, "utf8");
@@ -436,6 +475,20 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
       const v4Txt = fs.readFileSync(v4SpecPath, "utf8");
       if (!v4Txt.includes(`\`${activeCount}/${activeCount}\` active contracts`) || !v4Txt.includes(`\`${revokedCount}/${revokedCount}\` cross-repo denylist`)) {
         countViolations.push({ file: v4SpecPath, field: "v4ActiveAndDenylistParity", expected: `${activeCount}/${activeCount} active & ${revokedCount}/${revokedCount} denylist` });
+      }
+    }
+    const northStarPath = path.join(osRoot, "docs", "MACHINE_CIVILIZATION_NORTH_STAR.md");
+    if (fs.existsSync(northStarPath)) {
+      const nsTxt = fs.readFileSync(northStarPath, "utf8");
+      if (!nsTxt.includes(`\`${activeCount}/${activeCount}\``) || !nsTxt.includes(`\`${revokedCount}/${revokedCount}\``) || /\b(?:38|39|43)[-\/](?:contract|38|39|43)\b/i.test(nsTxt)) {
+        countViolations.push({ file: northStarPath, field: "northStarActiveAndDenylistParity", expected: `${activeCount}/${activeCount} & ${revokedCount}/${revokedCount}` });
+      }
+    }
+    const pWebPath = path.join(webRoot, "public", "principal-web", "index.html");
+    if (fs.existsSync(pWebPath)) {
+      const pWebTxt = fs.readFileSync(pWebPath, "utf8");
+      if (!pWebTxt.includes(`${browserTestCount}/${browserTestCount} Browser Tests`) || !pWebTxt.includes(`${browserTestCount}/${browserTestCount} Pass`)) {
+        countViolations.push({ file: pWebPath, field: "principalWebBrowserTestCount", expected: `${browserTestCount}/${browserTestCount}` });
       }
     }
   }

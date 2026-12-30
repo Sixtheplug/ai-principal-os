@@ -22,7 +22,7 @@ test("ORDER-0072: Machine Civilization North Star doctrine exists and maps 43-co
     "Agency Layer",
     "Instrumental Floor",
     "Terminal Apex",
-    "43/43",
+    `${Object.keys(active.contracts).length}/${Object.keys(active.contracts).length}`,
     active.contracts.PnLRevenueSplitter.address,
     active.contracts.AtomicSubcontractEscrow.address,
     active.contracts.ExternalGDPAccountant.address,

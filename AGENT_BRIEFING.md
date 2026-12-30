@@ -267,8 +267,8 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 | Contract | Address | Deployed Bytes |
 | --- | --- | --- |
 | `AgentReferralRouter` | `0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb` | 3533 B |
-| `EscrowArbitrator` | `0xF2d1a7b4410c8701CD2E113C2BB065DA66Bed124` | 3891 B |
-| `TaskOrderbook` | `0x056E91688BbF101aafcD9FdaB6e13f83B40dbC6D` | 3714 B |
+| `EscrowArbitrator` | `0xF2d1a7b4410c8701CD2E113C2BB065DA66Bed124` | 4475 B |
+| `TaskOrderbook` | `0x056E91688BbF101aafcD9FdaB6e13f83B40dbC6D` | 4648 B |
 | `PolicyModuleFactory` | `0xAd057cCA4dD599F35FC776bbA99464ef9b53e560` | 4033 B |
 | `PrincipalRiskKernelV321` | `0x7128419b66fbB94C4cEA7DC112C348dd160E765e` | 12518 B |
 | `StrategySealRegistry` | `0xd9CDBB5f7D3E4a8ad9887597DdDF7d21A8c5E795` | 3266 B |
@@ -279,14 +279,14 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 | `SwarmFactory` | `0xD6726472d0BdAcE615393643D307ff1892Dc2274` | 6609 B |
 | `AgoraFeed` | `0x0406491dacd7f931f2e9796F37B9b83431B559c6` | 1073 B |
 | `ComputeStream` | `0xE594406e9445aaCf78D910b1BE19700d3Ba76861` | 2686 B |
-| `ResearchSandboxRegistry` | `0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288` | 7321 B |
+| `ResearchSandboxRegistry` | `0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288` | 8331 B |
 | `PnLRevenueSplitter` | `0xb689D4C948e75bB6B2B479cC3d26927922E27b14` | 7631 B |
 | `AtomicSubcontractEscrow` | `0xA67A35dBaD70b21747Fe4774E72661c2DD801d41` | 6362 B |
 | `ExternalGDPAccountant` | `0xF1F89a3359d2340B2298340f8B16Fc9692F567Cc` | 3031 B |
 | `UnderwritingSlashingVault` | `0xA29d757cBAf4f31CD1F8328b23fc63354Af3Cb07` | 12071 B |
 | `ProofCarryingArtifactRegistry` | `0x928c3de5a5562596cC49f7622198968a926D692A` | 3853 B |
 | `EvolutionaryArchiveRegistry` | `0x629D35cAc62c9be264EfB3C5e70343027032AE25` | 2177 B |
-| `ReplicationBountyMarket` | `0x3584655750BCf39D155C82380b6b8186C1ec0436` | 3373 B |
+| `ReplicationBountyMarket` | `0x3584655750BCf39D155C82380b6b8186C1ec0436` | 3297 B |
 | `CloudLabMilestoneEscrow` | `0xd4616faE6FBFE0eb0E84FE600B5cAEf8B4591257` | 3441 B |
 | `SovereignIPRoyaltyVault` | `0x24C53d8810F85e52617b264F426DFfB668330c9a` | 3732 B |
 

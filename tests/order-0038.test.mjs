@@ -33,7 +33,7 @@ test("ORDER-0038: _contracts.mjs exposes exact 25/25 byte lengths and provenance
   if (!fs.existsSync(contractsPath)) return t.skip("standalone checkout without ../Autonomous-Principal-");
   const { DEPLOYED_4663 } = await import(contractsPath);
   const expectedBytes = {
-    ERC8004ReputationRegistry: 3269,
+    ERC8004ReputationRegistry: 3701,
     TEEAttestationValidator: 4697,
     PrincipalAccountFactory: 2836,
     PrincipalEvolutionGovernor: 11841,
