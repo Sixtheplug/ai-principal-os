@@ -1592,7 +1592,15 @@ async function main() {
     const activeNames = Object.keys(localDeploy.contracts || {});
     const bmKeys = new Set([...Object.keys(bmJson?.coreContracts || {}), ...Object.keys(bmJson?.contracts4663 || {})]);
     const missingBm = activeNames.filter((n) => !bmKeys.has(n));
-    const stale39Re = /(?:39\/39|39 live|39 contracts|39-contract|all 39)/i;
+    const staleCountRe = /\b(\d{2})\/\1\b|\b(\d{2})\s+(?:live\s+contracts|active\s+contracts|contracts\s+live|live\s+deployed)\b|\b(\d{2})-contract\b|\ball\s+(\d{2})\s+(?:live|active|contracts)\b/gi;
+    const findStale = (t) => {
+      const hits = [];
+      for (const m of String(t || "").matchAll(staleCountRe)) {
+        const n = Number(m[1] || m[2] || m[3] || m[4]);
+        if (Number.isFinite(n) && n >= 20 && n !== activeNames.length) hits.push(m[0]);
+      }
+      return hits;
+    };
     const staleHits = [
       ["agent-card.json", acTxt],
       ["browser/manifest.json", bmTxt],
@@ -1600,7 +1608,7 @@ async function main() {
       ["llms.txt", llmsTxt],
       ["capital/llms.txt", capLlmsTxt],
       ["capital/briefing.md", briefTxt],
-    ].filter(([, t]) => stale39Re.test(t)).map(([n]) => n);
+    ].filter(([, t]) => findStale(t).length > 0).map(([n]) => n);
     record(
       "order0072_427_six_surfaces_43_parity_no_stale_39",
       acRes.status === 200 &&
@@ -1608,7 +1616,7 @@ async function main() {
         Object.keys(acJson?.deployedContracts4663 || {}).length === activeNames.length &&
         missingBm.length === 0 &&
         staleHits.length === 0,
-      `acMap=${Object.keys(acJson?.deployedContracts4663 || {}).length}/${activeNames.length} missingBm=${missingBm.length} stale39=${staleHits.join(",") || "none"}`,
+      `acMap=${Object.keys(acJson?.deployedContracts4663 || {}).length}/${activeNames.length} missingBm=${missingBm.length} staleCounts=${staleHits.join(",") || "none"}`,
       "high"
     );
   } catch (err) {
@@ -1835,6 +1843,113 @@ async function main() {
     );
   } catch (err) {
     record("order0074_live_probe", false, String(err?.message || err), "critical");
+  }
+
+  // ORDER-0077: #468 warning + MCP guard, #454 AgoraFeed domain separation, #456 substrate readStatus, #457/#458 schema fields
+  try {
+    const schemaJson = JSON.parse(fs.readFileSync(path.join(ROOT, "docs", "specs", "principal-web-v4.schema.json"), "utf8"));
+    const tdReq = schemaJson?.$defs?.ThermodynamicClearanceQuote?.required || [];
+    const cgReq = schemaJson?.$defs?.ComputeGraphMigrationPlan?.required || [];
+    const dagReq = schemaJson?.$defs?.ContinuityBranchDagNode?.required || [];
+    const wfReq = schemaJson?.$defs?.BinaryWireFrameHeader?.required || [];
+    record(
+      "order0077_v4_schema_hardening_457_458",
+      tdReq.includes("durationSec") &&
+        ["fencingToken", "leaseEpoch", "maxMigrationCostUsdg6", "expiresAt", "authProof"].every((k) => cgReq.includes(k)) &&
+        dagReq.includes("nodeRoot") &&
+        (schemaJson?.$defs?.ContinuityBranchDagNode?.properties?.parentRoots?.minItems === 0) &&
+        ["signerKeyEpoch", "signerAddress", "nonce", "issuedAt", "expiresAt"].every((k) => wfReq.includes(k)),
+      `td=${tdReq.includes("durationSec")} cg=${cgReq.length} dag=${dagReq.includes("nodeRoot")} wf=${wfReq.length}`,
+      "high"
+    );
+
+    const nsRes = await fetch(`${PROD_BASE}/capital/v1/north-star`);
+    const ns = await nsRes.json().catch(() => null);
+    record(
+      "order0077_north_star_468_warning",
+      nsRes.status === 200 &&
+        ns?.replicationBountyMarketUnsafe === true &&
+        typeof ns?.replicationBountyMarketWarning === "string" &&
+        ns.replicationBountyMarketWarning.includes("0xe5Cc"),
+      `unsafe=${ns?.replicationBountyMarketUnsafe}`,
+      "critical"
+    );
+
+    const subRes = await fetch(`${PROD_BASE}/capital/v1/substrate.json`);
+    const sub = await subRes.json().catch(() => null);
+    record(
+      "order0077_substrate_read_status_456",
+      subRes.status === 200 &&
+        typeof sub?.liveChainReads === "boolean" &&
+        Array.isArray(sub?.principals) &&
+        sub.principals.every((p) => p.readStatus === "ok" || p.readStatus === "unknown"),
+      `liveChainReads=${sub?.liveChainReads} statuses=${(sub?.principals || []).map((p) => p.readStatus).join(",")}`,
+      "critical"
+    );
+
+    const mcpTool = async (args) => {
+      const r = await fetch(`${PROD_BASE}/capital/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 77, method: "tools/call", params: { name: "capital_build_phase3_tx", arguments: args } }),
+      });
+      const json = await r.json();
+      const text = json?.result?.content?.[0]?.text || "";
+      let out = json?.result?.structuredContent || null;
+      if (!out && text) { try { out = JSON.parse(text); } catch {} }
+      return { isError: Boolean(json?.result?.isError), text, out };
+    };
+
+    const badBounty = await mcpTool({ action: "createBounty", target: "0xe5ccb453f8ec06a720ca4d3eaa84b4b85f0f34e2" });
+    record(
+      "order0077_mcp_468_bounty_guard",
+      badBounty.isError && /REPLICATION_BOUNTY_MARKET_UNSAFE/.test(badBounty.text),
+      `failClosed=${badBounty.isError}`,
+      "critical"
+    );
+
+    const okProof = await mcpTool({
+      action: "proof_bundle_anchor",
+      agentId: 1,
+      leanDigest: "0x" + "11".repeat(32),
+      artifactDigest: "0x" + "22".repeat(32),
+      verifierStatus: "PROVED",
+      proofUri: "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
+    });
+    const okResearch = await mcpTool({
+      action: "research_anchor_digest",
+      agentId: 1,
+      digest: "0x" + "22".repeat(32),
+      codeHash: "0x" + "11".repeat(32),
+      memoryCid: "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
+    });
+    const badUri = await mcpTool({
+      action: "proof_bundle_anchor",
+      agentId: 1,
+      leanDigest: "0x" + "11".repeat(32),
+      artifactDigest: "0x" + "22".repeat(32),
+      verifierStatus: "PROVED",
+      proofUri: "ipfs://" + "a".repeat(130),
+    });
+    const badStateAnchor = await mcpTool({
+      action: "research_anchor_digest",
+      agentId: 1,
+      digest: "0x" + "22".repeat(32),
+      stateAnchorTarget: "0x01fA3743124aDd44A8E4Ccd2b1c053454Dd2A60C",
+    });
+    record(
+      "order0077_mcp_454_agora_hardening",
+      !okProof.isError && !okResearch.isError &&
+        okProof.out?.preflight?.kind === 2 &&
+        okResearch.out?.preflight?.kind === 1 &&
+        okProof.out?.preflight?.contentHash !== okResearch.out?.preflight?.contentHash &&
+        badUri.isError && /AGORA_URI_TOO_LONG/.test(badUri.text) &&
+        badStateAnchor.isError && /STATE_ANCHOR_CLOBBER_FORBIDDEN/.test(badStateAnchor.text),
+      `proofKind=${okProof.out?.preflight?.kind} researchKind=${okResearch.out?.preflight?.kind}`,
+      "critical"
+    );
+  } catch (err) {
+    record("order0077_live_probe", false, String(err?.message || err), "critical");
   }
 
   const passCount = checks.filter((c) => c.ok).length;

@@ -25,6 +25,7 @@
       "additionalProperties": false,
       "required": [
         "watts",
+        "durationSec",
         "joules",
         "gpuSeconds",
         "coolingKw",
@@ -36,6 +37,7 @@
       ],
       "properties": {
         "watts": { "type": "number", "exclusiveMinimum": 0 },
+        "durationSec": { "type": "number", "exclusiveMinimum": 0 },
         "joules": { "type": "number", "exclusiveMinimum": 0 },
         "gpuSeconds": { "type": "number", "exclusiveMinimum": 0 },
         "coolingKw": { "type": "number", "exclusiveMinimum": 0 },
@@ -98,7 +100,12 @@
         "powerCostPerKwh",
         "thermalHeadroomC",
         "rttMs",
-        "stateRoot"
+        "stateRoot",
+        "fencingToken",
+        "leaseEpoch",
+        "maxMigrationCostUsdg6",
+        "expiresAt",
+        "authProof"
       ],
       "properties": {
         "principalId": { "type": "integer", "minimum": 1 },
@@ -108,7 +115,13 @@
         "powerCostPerKwh": { "type": "number", "minimum": 0 },
         "thermalHeadroomC": { "type": "number" },
         "rttMs": { "type": "number", "exclusiveMinimum": 0 },
-        "stateRoot": { "$ref": "#/$defs/Bytes32Hex" }
+        "stateRoot": { "$ref": "#/$defs/Bytes32Hex" },
+        "fencingToken": { "type": "integer", "minimum": 1 },
+        "leaseEpoch": { "type": "integer", "minimum": 1 },
+        "maxMigrationCostUsdg6": { "type": "integer", "minimum": 0 },
+        "expiresAt": { "type": "integer", "minimum": 1 },
+        "authProof": { "type": "string", "minLength": 10 },
+        "telemetry": { "type": "object" }
       }
     },
     "ContinuityBranchDagNode": {
@@ -116,6 +129,7 @@
       "additionalProperties": false,
       "required": [
         "principalId",
+        "nodeRoot",
         "parentRoots",
         "branchId",
         "checkpointCid",
@@ -125,13 +139,16 @@
       ],
       "properties": {
         "principalId": { "type": "integer", "minimum": 1 },
+        "nodeRoot": { "$ref": "#/$defs/Bytes32Hex" },
         "parentRoots": {
           "type": "array",
-          "minItems": 1,
+          "minItems": 0,
+          "uniqueItems": true,
           "items": { "$ref": "#/$defs/Bytes32Hex" }
         },
         "branchId": { "type": "string", "minLength": 1 },
         "checkpointCid": { "type": "string", "minLength": 1 },
+        "snapshotCid": { "type": "string", "minLength": 1 },
         "proofBundleHash": { "$ref": "#/$defs/Bytes32Hex" },
         "verdict": { "type": "string", "enum": ["merged", "pruned", "active"] },
         "replicationTier": { "type": "string", "enum": ["local_tee", "multi_region", "delay_tolerant_offworld"] }
@@ -146,6 +163,11 @@
         "frameType",
         "payloadSha256",
         "signerPrincipalId",
+        "signerKeyEpoch",
+        "signerAddress",
+        "nonce",
+        "issuedAt",
+        "expiresAt",
         "signatureHex"
       ],
       "properties": {
@@ -157,6 +179,11 @@
         },
         "payloadSha256": { "$ref": "#/$defs/Bytes32Hex" },
         "signerPrincipalId": { "type": "integer", "minimum": 1 },
+        "signerKeyEpoch": { "type": "integer", "minimum": 1 },
+        "signerAddress": { "$ref": "#/$defs/AddressHex" },
+        "nonce": { "type": "integer", "minimum": 0 },
+        "issuedAt": { "type": "integer", "minimum": 1 },
+        "expiresAt": { "type": "integer", "minimum": 1 },
         "signatureHex": { "type": "string", "pattern": "^0x[0-9a-fA-F]{128,130}$" }
       }
     }

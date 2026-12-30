@@ -557,7 +557,7 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
     }
   }
 
-  const stale39Re = /(?:39\/39|39 live|39 contracts|39-contract|all 39)/i;
+  const staleCountRe = /\b(\d{2})\/\1\b|\b(\d{2})\s+(?:live\s+contracts|active\s+contracts|contracts\s+live|live\s+deployed)\b|\b(\d{2})-contract\b|\ball\s+(\d{2})\s+(?:live|active|contracts)\b/gi;
   for (const fp of [
     agentCardPath,
     browserManifestPath,
@@ -568,14 +568,16 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
   ]) {
     if (!fs.existsSync(fp)) continue;
     const txt = fs.readFileSync(fp, "utf8");
-    const m = txt.match(stale39Re);
-    if (m) {
-      countViolations.push({
-        file: fp,
-        field: "noStale39Count",
-        expected: "no stale 39 count string",
-        actual: m[0],
-      });
+    for (const m of txt.matchAll(staleCountRe)) {
+      const n = Number(m[1] || m[2] || m[3] || m[4]);
+      if (Number.isFinite(n) && n >= 20 && n !== activeCount) {
+        countViolations.push({
+          file: fp,
+          field: "dynamicActiveContractCount",
+          expected: `${activeCount}/${activeCount}`,
+          actual: m[0],
+        });
+      }
     }
   }
 
