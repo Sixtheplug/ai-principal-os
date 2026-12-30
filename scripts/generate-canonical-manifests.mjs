@@ -404,6 +404,40 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
         }
       }
     }
+    const activeManifest = JSON.parse(fs.readFileSync(path.join(osRoot, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
+    for (const cName of ["EscrowArbitrator", "TaskOrderbook", "ReplicationBountyMarket", "X402SettlementProofDriver"]) {
+      const cInfo = activeManifest.contracts?.[cName];
+      if (cInfo?.deployedBytes && !txt.includes(`${cInfo.deployedBytes} B`)) {
+        countViolations.push({ file: briefingPath, field: `${cName}.deployedBytes`, expected: `${cInfo.deployedBytes} B` });
+      }
+    }
+    const staticAndRepoDocs = [
+      path.join(webRoot, "public", "index.html"),
+      path.join(webRoot, "public", "principal-os", "index.html"),
+      path.join(webRoot, "public", "principal-web", "index.html"),
+      path.join(webRoot, "public", "constitution", "index.html"),
+      path.join(webRoot, "public", "constitution.md"),
+      path.join(osRoot, "AGENT_BRIEFING.md"),
+      path.join(osRoot, "docs", "PRINCIPAL_WEB_V4_ARCHITECTURE.md"),
+    ];
+    const staticDenylistRe = /\b(\d{2,3})(?:\/\1\s*(?:Denylist|denylist|revoked)|-address\s+(?:cross-repo\s+)?denylist|\s+denylist\b|`-denylist|`-entry|`\s+unique addresses)/g;
+    for (const docPath of staticAndRepoDocs) {
+      if (!fs.existsSync(docPath)) continue;
+      const dTxt = fs.readFileSync(docPath, "utf8");
+      for (const m of dTxt.matchAll(staticDenylistRe)) {
+        const n = Number(m[1]);
+        if (Number.isFinite(n) && n !== revokedCount) {
+          countViolations.push({ file: docPath, field: "staticDenylistCount", expected: String(revokedCount), actual: String(n) });
+        }
+      }
+    }
+    const v4SpecPath = path.join(osRoot, "docs", "PRINCIPAL_WEB_V4_ARCHITECTURE.md");
+    if (fs.existsSync(v4SpecPath)) {
+      const v4Txt = fs.readFileSync(v4SpecPath, "utf8");
+      if (!v4Txt.includes(`\`${activeCount}/${activeCount}\` active contracts`) || !v4Txt.includes(`\`${revokedCount}/${revokedCount}\` cross-repo denylist`)) {
+        countViolations.push({ file: v4SpecPath, field: "v4ActiveAndDenylistParity", expected: `${activeCount}/${activeCount} active & ${revokedCount}/${revokedCount} denylist` });
+      }
+    }
   }
 
   const indexPath = path.join(webRoot, "public", "index.html");

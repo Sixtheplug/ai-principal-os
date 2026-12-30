@@ -1002,7 +1002,7 @@ async function main() {
     const uniqueLiveRevoked = revAddrs.size;
     const expectedDenylistCount = (localDeploy.revokedOrDeprecatedAddressesDoNotUse || []).length;
     record(
-      "order0060_sync_dcap_aligned_and_105_denylist_parity",
+      "order0060_sync_dcap_aligned_and_denylist_parity",
       syncJson?.v32SidecarPendingHardening?.status === "PROMOTED_ACTIVE_V320" &&
         syncJson?.v32SidecarPendingHardening?.order === "ORDER-0056" &&
         syncJson?.v32SidecarPendingHardening?.activeInV312Count === true &&
@@ -1073,7 +1073,7 @@ async function main() {
       "medium"
     );
     record(
-      "order0061_sync_note_105_denylist_parity",
+      "order0061_sync_note_denylist_parity",
       noteStr.includes(`${expectedDenylistCount}/${expectedDenylistCount} denylist parity`) && !noteStr.includes("105/105 denylist parity") && !noteStr.includes("104/104 denylist parity") && !noteStr.includes("99/99 denylist parity") && !noteStr.includes("100/100 denylist parity") && !noteStr.includes("101/101 denylist parity"),
       `noteHasExpected=${noteStr.includes(`${expectedDenylistCount}/${expectedDenylistCount} denylist parity`)} expected=${expectedDenylistCount}`,
       "medium"
@@ -1173,7 +1173,7 @@ async function main() {
     );
     const expectedRevokedCount = (localDeploy.revokedOrDeprecatedAddressesDoNotUse || []).length;
     record(
-      "order0063_briefing_section6_authoritative_105_denylist",
+      "order0063_briefing_section6_authoritative_denylist",
       briefRes.status === 200 &&
         briefTxt.includes(`${expectedRevokedCount}\`-entry`) &&
         briefTxt.includes("0x891876aae06d7a377Edc1902982FE097DF775424"),
@@ -2077,6 +2077,39 @@ async function main() {
         !constMd.includes("1. Introduction: The Sham of Human-in-the-Loop") &&
         !constMd.includes("Disclosure of AI Assistance"),
       `status=${constMdRes.status} hasSha=${constMd.includes(EXPECTED_SHA)}`,
+      "high"
+    );
+
+    const [pOsRes, pWebRes] = await Promise.all([
+      fetch(`${PROD_BASE}/principal-os`),
+      fetch(`${PROD_BASE}/principal-web`),
+    ]);
+    const [pOsHtml, pWebHtml] = await Promise.all([pOsRes.text(), pWebRes.text()]);
+    const staticDenylistRe = /\b(\d{2,3})(?:\/\1\s*(?:Denylist|denylist|revoked)|-address\s+(?:cross-repo\s+)?denylist|\s+denylist\b)/g;
+    const staticHits = [];
+    for (const [pName, pTxt] of [
+      ["/", homeTxt],
+      ["/principal-os", pOsHtml],
+      ["/principal-web", pWebHtml],
+      ["/constitution", constHtml],
+      ["/constitution.md", constMd],
+    ]) {
+      for (const m of String(pTxt).matchAll(staticDenylistRe)) {
+        const n = Number(m[1]);
+        if (Number.isFinite(n) && n !== revokedCount) staticHits.push(`${pName}:${m[0]}`);
+      }
+    }
+    const byteChecks = ["EscrowArbitrator", "TaskOrderbook", "ReplicationBountyMarket", "X402SettlementProofDriver"].map((cName) => {
+      const b = localDeploy.contracts?.[cName]?.deployedBytes;
+      return [cName, b, b ? briefTxt.includes(`${b} B`) : true];
+    });
+    record(
+      "order0081_static_pages_and_briefing_bytes_parity",
+      pOsRes.status === 200 &&
+        pWebRes.status === 200 &&
+        staticHits.length === 0 &&
+        byteChecks.every(([, , ok]) => ok),
+      `stale=${staticHits.join(",") || "none"} bytes=${byteChecks.map(([n, b, ok]) => `${n}:${b}:${ok}`).join(",")}`,
       "high"
     );
   } catch (err) {

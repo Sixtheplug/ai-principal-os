@@ -154,9 +154,9 @@ test("ORDER-0019 [#71-#75]: v3.1.1 clone lock, sovereign() Lighter routing, v4 S
   await env.call(usdg, "mint", [ADDR_P1.toString(), 10_000_000n]);
   await env.call(usdg, "approve", [x402Driver.address.toString(), 10_000_000n], PK_P1, ADDR_P1);
   const resourceHash = keccak256("0xbeef");
+  const proofId = (await env.view(x402Driver, "computeProofId", [ADDR_P1.toString(), ADDR_P2.toString(), 1_000_000n, resourceHash]))[0];
   const settle = await env.call(x402Driver, "settleX402Payment", [ADDR_P2.toString(), 1_000_000n, resourceHash], PK_P1, ADDR_P1);
   assert.equal(settle.ok, true, "x402 settlement failed");
-  const proofId = (await env.view(x402Driver, "computeProofId", [ADDR_P1.toString(), ADDR_P2.toString(), 1_000_000n, resourceHash]))[0];
   const tagX402 = keccak256(Buffer.from("x402"));
   const okFb = await env.call(rep, "postFeedback", [2n, 1n, 90n, tagX402, proofId], PK_P1, ADDR_P1);
   assert.equal(okFb.ok, true, "reputation feedback with valid x402 proof must pass");
