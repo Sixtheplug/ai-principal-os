@@ -88,7 +88,7 @@
       "originVersion": "v3.1.2",
       "promotedFrom": "v3.1.1-constructor-wired",
       "identityRegistry": "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
-      "escrowDriver": "0xe8BacFf5f7d4f6dEa502629363184023966B057f",
+      "escrowDriver": "0x0000000000000000000000000000000000000000",
       "escrowDriverV2": "0x58d04ABa703993f3831adC41FAB313E146a1342F",
       "x402ProofDriver": "0x3baa9c7290F76c250B6Ef66dd667B8915aB0726b",
       "replacesV311Hybrid": "0xbf110427C938752C1C20Ef1268A3A151dEEbD1F0",

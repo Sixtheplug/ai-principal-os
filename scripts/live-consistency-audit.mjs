@@ -2183,6 +2183,38 @@ async function main() {
       `active=${activeCountLocal} revoked=${revokedCount}`,
       "medium"
     );
+    const stripSec6 = (s) => String(s || "").replace(/## 6\.[\s\S]*?(?=\n## )/, "\n[SECTION_6_DENYLIST_STRIPPED]\n");
+    const nonSec6Hits = [];
+    for (const [bName, bTxt] of [
+      ["/capital/briefing.md", briefTxt],
+      ["AGENT_BRIEFING.md", agentBriefLocal],
+    ]) {
+      if (!bTxt) continue;
+      const nonSec6 = stripSec6(bTxt);
+      for (const m of nonSec6.matchAll(/0x[0-9a-fA-F]{40}/g)) {
+        if (nestedRevokedSet.has(m[0].toLowerCase())) nonSec6Hits.push(`${bName}:${m[0]}`);
+      }
+    }
+    const activeRepAddr = localDeploy.contracts?.ERC8004ReputationRegistry?.address || "";
+    const inv14Ok =
+      briefTxt.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`19/19\`) omits \`ERC8004ReputationRegistry\` (\`${activeRepAddr}\`)`) &&
+      (!agentBriefLocal || agentBriefLocal.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`19/19\`) omits \`ERC8004ReputationRegistry\` (\`${activeRepAddr}\`)`));
+    record(
+      "order0084_briefings_non_section6_zero_revoked",
+      nonSec6Hits.length === 0 && inv14Ok,
+      `hits=${nonSec6Hits.join(",") || "none"} inv14Ok=${inv14Ok}`,
+      "critical"
+    );
+
+    const repEscrowV1 = await rpcCall("eth_call", [{ to: activeRepAddr, data: "0xb53cb82e" }, "latest"]).catch(() => null);
+    const liveEscrowV1 = typeof repEscrowV1 === "string" && repEscrowV1.length >= 66 ? `0x${repEscrowV1.slice(26, 66)}`.toLowerCase() : null;
+    const expectedEscrowV1 = String(localDeploy.contracts?.ERC8004ReputationRegistry?.escrowDriver || "").toLowerCase();
+    record(
+      "order0084_reputation_escrow_driver_zero",
+      liveEscrowV1 === "0x0000000000000000000000000000000000000000" && expectedEscrowV1 === "0x0000000000000000000000000000000000000000",
+      `live=${liveEscrowV1} activeJson=${expectedEscrowV1}`,
+      "high"
+    );
   } catch (err) {
     record("order0080_live_probe", false, String(err?.message || err), "high");
   }

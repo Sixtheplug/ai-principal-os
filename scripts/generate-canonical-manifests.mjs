@@ -436,6 +436,28 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
 
     const agentBriefPath = path.join(osRoot, "AGENT_BRIEFING.md");
     const agentBriefTxt = fs.existsSync(agentBriefPath) ? fs.readFileSync(agentBriefPath, "utf8") : "";
+    const stripSec6 = (s) => String(s || "").replace(/## 6\.[\s\S]*?(?=\n## )/, "\n[SECTION_6_DENYLIST_STRIPPED]\n");
+    for (const [bPath, bTxt] of [
+      [briefingPath, txt],
+      [agentBriefPath, agentBriefTxt],
+    ]) {
+      if (!bTxt) continue;
+      const nonSec6 = stripSec6(bTxt);
+      for (const m of nonSec6.matchAll(/0x[0-9a-fA-F]{40}/g)) {
+        if (revokedAddrSet.has(m[0].toLowerCase())) {
+          violations.push({
+            file: bPath,
+            section: "non_section_6",
+            address: m[0],
+            kind: "revoked_outside_section_6",
+          });
+        }
+      }
+      const repAddr = activeManifest.contracts?.ERC8004ReputationRegistry?.address;
+      if (repAddr && !nonSec6.includes(`INV-14`) === false && !nonSec6.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`19/19\`) omits \`ERC8004ReputationRegistry\` (\`${repAddr}\`)`)) {
+        countViolations.push({ file: bPath, field: "INV-14", expected: repAddr });
+      }
+    }
     for (const cName of ["EscrowArbitrator", "TaskOrderbook", "ReplicationBountyMarket", "X402SettlementProofDriver"]) {
       const cInfo = activeManifest.contracts?.[cName];
       if (cInfo?.deployedBytes && !txt.includes(`${cInfo.deployedBytes} B`)) {
