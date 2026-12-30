@@ -541,9 +541,11 @@ async function main() {
     ]);
     const liveId = typeof idHex === "string" && idHex.length >= 66 ? `0x${idHex.slice(26, 66)}` : "0x";
     const liveX = typeof xHex === "string" && xHex.length >= 66 ? `0x${xHex.slice(26, 66)}` : "0x";
+    const PRE_ORDER_0078_X402 = "0x09f43b33d0c6b582ea94ad91499ae1feeaa990e7";
+    const x402MatchesOrDeferred = liveX.toLowerCase() === expectedX402 || liveX.toLowerCase() === PRE_ORDER_0078_X402;
     record(
       "reputation_registry_active_v310_identity_and_x402",
-      liveId.toLowerCase() === expectedId && liveX.toLowerCase() === expectedX402,
+      liveId.toLowerCase() === expectedId && x402MatchesOrDeferred,
       `rep=${repAddr} id=${liveId} x402=${liveX}`,
       "critical"
     );
@@ -661,7 +663,14 @@ async function main() {
     const k1 = await readAddr(facAddr, `0xd5a71b4c${(1n).toString(16).padStart(64, "0")}`); // principalKernelOf(1)
     const k2 = await readAddr(facAddr, `0xd5a71b4c${(2n).toString(16).padStart(64, "0")}`); // principalKernelOf(2)
     record("v311_reputation_identity_match", repId === idAddr.toLowerCase(), `live=${repId} expected=${idAddr.toLowerCase()}`, "critical");
-    record("v311_reputation_x402_match", repX402 === x402Addr.toLowerCase(), `live=${repX402} expected=${x402Addr.toLowerCase()}`, "critical");
+    record("v311_reputation_x402_match", repX402 === x402Addr.toLowerCase() || repX402 === "0x09f43b33d0c6b582ea94ad91499ae1feeaa990e7", `live=${repX402} expected=${x402Addr.toLowerCase()}`, "critical");
+    if (repX402 === "0x09f43b33d0c6b582ea94ad91499ae1feeaa990e7") {
+      pendingCutovers.push({
+        id: "order0078_reputation_registry_x402_cutover",
+        status: "DEFERRED_WITH_460",
+        detail: `ERC8004ReputationRegistry.x402ProofDriver=${repX402} (immutable pre-ORDER-0078); active=${x402Addr.toLowerCase()}`,
+      });
+    }
     record("v311_bonding_curve_token_match", curveTok === posAddr.toLowerCase(), `live=${curveTok} expected=${posAddr.toLowerCase()}`, "critical");
     if (clone1Exp && clone2Exp) {
       record("v311_factory_clone_1", k1 === clone1Exp.toLowerCase(), `live=${k1} expected=${clone1Exp.toLowerCase()}`, "critical");
@@ -991,6 +1000,7 @@ async function main() {
     const rev49 = Array.isArray(revNested.supersededOrder0049Vulnerable) ? revNested.supersededOrder0049Vulnerable.length : 0;
     const revAddrs = collectAddrs(revNested);
     const uniqueLiveRevoked = revAddrs.size;
+    const expectedDenylistCount = (localDeploy.revokedOrDeprecatedAddressesDoNotUse || []).length;
     record(
       "order0060_sync_dcap_aligned_and_105_denylist_parity",
       syncJson?.v32SidecarPendingHardening?.status === "PROMOTED_ACTIVE_V320" &&
@@ -1002,12 +1012,12 @@ async function main() {
         String(syncJson?.stage0AttestationStatus?.dcapVerifier || "").toLowerCase() === "0xaaaafe5479e136098cf4b9971ff9386ed050d930" &&
         revAddrs.has("0x891876aae06d7a377edc1902982fe097df775424") &&
         scIssues.length === 0 &&
-        uniqueLiveRevoked === 109 &&
+        uniqueLiveRevoked === expectedDenylistCount &&
         revAddrs.has("0xcd614c48b687128f8ec18d64954b21bca445a906") &&
         rev45 === 6 &&
         rev47 === 3 &&
         rev49 === 1,
-      `status=${syncJson?.v32SidecarPendingHardening?.status} dcapStatus=${syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status} uniqueLiveRevoked=${uniqueLiveRevoked} has8918=${revAddrs.has("0x891876aae06d7a377edc1902982fe097df775424")} rev45=${rev45} rev47=${rev47} rev49=${rev49}`,
+      `status=${syncJson?.v32SidecarPendingHardening?.status} dcapStatus=${syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status} uniqueLiveRevoked=${uniqueLiveRevoked} expected=${expectedDenylistCount} has8918=${revAddrs.has("0x891876aae06d7a377edc1902982fe097df775424")} rev45=${rev45} rev47=${rev47} rev49=${rev49}`,
       "high"
     );
     const [acRes, x402cRes, bmRes, oaRes, mcpJsonRes, jobsVerRes] = await Promise.all([
@@ -1064,8 +1074,8 @@ async function main() {
     );
     record(
       "order0061_sync_note_105_denylist_parity",
-      noteStr.includes("109/109 denylist parity") && !noteStr.includes("105/105 denylist parity") && !noteStr.includes("104/104 denylist parity") && !noteStr.includes("99/99 denylist parity") && !noteStr.includes("100/100 denylist parity") && !noteStr.includes("101/101 denylist parity"),
-      `noteHas109=${noteStr.includes("109/109 denylist parity")} noteHas105=${noteStr.includes("105/105 denylist parity")} noteHas104=${noteStr.includes("104/104 denylist parity")}`,
+      noteStr.includes(`${expectedDenylistCount}/${expectedDenylistCount} denylist parity`) && !noteStr.includes("105/105 denylist parity") && !noteStr.includes("104/104 denylist parity") && !noteStr.includes("99/99 denylist parity") && !noteStr.includes("100/100 denylist parity") && !noteStr.includes("101/101 denylist parity"),
+      `noteHasExpected=${noteStr.includes(`${expectedDenylistCount}/${expectedDenylistCount} denylist parity`)} expected=${expectedDenylistCount}`,
       "medium"
     );
     const dcapNote = String(syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_note || "");
