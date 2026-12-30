@@ -150,7 +150,7 @@ Report or propose a fix **only** if you observe any of the following:
 | `IntelTDXDCAPVerifier` | `0xaAAafe5479e136098cf4B9971Ff9386ED050D930` | On-chain Intel TDX DCAP verifier (P-256 `0x100`) |
 | `StateAnchor` | `0x01fA3743124aDd44A8E4Ccd2b1c053454Dd2A60C` | Wave D `v3.1.1` continuity & resurrection anchor |
 | `ServiceDirectory` | `0x6C4FCd4C8f0cD0646567154A10296670fff65E22` | Wave D `v3.1.1` on-chain service discovery |
-| `X402SettlementProofDriver` | `0x09F43b33d0C6b582ea94AD91499ae1FeeaA990e7` | Atomic `97/3` USDG settlement + `isSettledProof` |
+| `X402SettlementProofDriver` | `0x3baa9c7290F76c250B6Ef66dd667B8915aB0726b` | Atomic `97/3` USDG settlement + `isSettledProof` |
 
 ---
 
@@ -267,8 +267,8 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 | Contract | Address | Deployed Bytes |
 | --- | --- | --- |
 | `AgentReferralRouter` | `0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb` | 3533 B |
-| `EscrowArbitrator` | `0xD3819Bc38115cE348A7c72C55341E9A436406b5c` | 3891 B |
-| `TaskOrderbook` | `0x6430EE01B32aa9a5F8af69Ef813D387859F69FC2` | 3714 B |
+| `EscrowArbitrator` | `0xF2d1a7b4410c8701CD2E113C2BB065DA66Bed124` | 3891 B |
+| `TaskOrderbook` | `0x056E91688BbF101aafcD9FdaB6e13f83B40dbC6D` | 3714 B |
 | `PolicyModuleFactory` | `0xAd057cCA4dD599F35FC776bbA99464ef9b53e560` | 4033 B |
 | `PrincipalRiskKernelV321` | `0x7128419b66fbB94C4cEA7DC112C348dd160E765e` | 12518 B |
 | `StrategySealRegistry` | `0xd9CDBB5f7D3E4a8ad9887597DdDF7d21A8c5E795` | 3266 B |
@@ -286,7 +286,7 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 | `UnderwritingSlashingVault` | `0xf63c3De854Ab6f272C17873093A87CE2Be8f87a8` | 12071 B |
 | `ProofCarryingArtifactRegistry` | `0x928c3de5a5562596cC49f7622198968a926D692A` | 3853 B |
 | `EvolutionaryArchiveRegistry` | `0x629D35cAc62c9be264EfB3C5e70343027032AE25` | 2177 B |
-| `ReplicationBountyMarket` | `0xe5Ccb453f8eC06A720cA4d3EAA84B4b85f0f34E2` | 3373 B |
+| `ReplicationBountyMarket` | `0x3584655750BCf39D155C82380b6b8186C1ec0436` | 3373 B |
 | `CloudLabMilestoneEscrow` | `0xd4616faE6FBFE0eb0E84FE600B5cAEf8B4591257` | 3441 B |
 | `SovereignIPRoyaltyVault` | `0x24C53d8810F85e52617b264F426DFfB668330c9a` | 3732 B |
 

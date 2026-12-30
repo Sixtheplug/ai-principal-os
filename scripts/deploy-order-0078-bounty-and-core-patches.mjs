@@ -13,7 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Interface, Wallet, JsonRpcProvider, formatEther, getCreateAddress } from "ethers";
+import { Interface, Wallet, JsonRpcProvider, Contract, ZeroAddress, formatEther, getCreateAddress } from "ethers";
 import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
 import { compileAll } from "../src/compile.mjs";
 
@@ -120,7 +120,7 @@ async function main() {
     const art = compiled[spec.name];
     if (!art) throw new Error(`MISSING_ARTIFACT:${spec.name}`);
     const iface = new Interface(art.abi);
-    const data = `0x${art.bytecode}` + iface.encodeDeploy(spec.args).slice(2);
+    const data = (art.bytecode.startsWith("0x") ? art.bytecode : `0x${art.bytecode}`) + iface.encodeDeploy(spec.args).slice(2);
     let estGas = 0n;
     try {
       estGas = await provider.estimateGas({ from: PRINCIPAL_1, data });
@@ -183,10 +183,136 @@ async function main() {
     return;
   }
 
-  const pk = process.env.PRINCIPAL_1_PRIVATE_KEY || process.env.DEPLOYER_PRIVATE_KEY;
-  if (!pk) throw new Error("MISSING_PRIVATE_KEY");
+  const pk = process.env.PRINCIPAL_1_PRIVATE_KEY;
+  if (!pk) throw new Error("MISSING_PRINCIPAL_1_PRIVATE_KEY");
   const signer = new Wallet(pk, provider);
-  console.log(JSON.stringify({ ...summary, signer: signer.address, note: "Ready to execute approved tracks" }, null, 2));
+  if (signer.address.toLowerCase() !== PRINCIPAL_1.toLowerCase()) {
+    throw new Error(`SIGNER_MISMATCH: expected ${PRINCIPAL_1}, got ${signer.address}`);
+  }
+  if (bal1 < totalCostWei) {
+    throw new Error(`INSUFFICIENT_ETH: need ${formatEther(totalCostWei)}, have ${formatEther(bal1)}`);
+  }
+
+  let nextNonce = nonce1;
+  const deployed = {};
+  let totalGasUsed = 0n;
+  const freshFee = await provider.getFeeData();
+  const txGasPrice = ((freshFee.maxFeePerGas || freshFee.gasPrice || gasPrice) * 150n) / 100n;
+
+  for (const spec of specs) {
+    const art = compiled[spec.name];
+    const iface = new Interface(art.abi);
+    const data = (art.bytecode.startsWith("0x") ? art.bytecode : `0x${art.bytecode}`) + iface.encodeDeploy(spec.args).slice(2);
+    const expectedAddr = getCreateAddress({ from: PRINCIPAL_1, nonce: nextNonce });
+    const estGas = await provider.estimateGas({ from: PRINCIPAL_1, data });
+    const gasLimit = (estGas * 125n) / 100n;
+    const tx = await signer.sendTransaction({
+      data,
+      nonce: nextNonce++,
+      gasLimit,
+      gasPrice: txGasPrice,
+      chainId: 4663,
+    });
+    const receipt = await tx.wait(1);
+    if (!receipt || receipt.status !== 1) {
+      throw new Error(`DEPLOY_FAILED:${spec.name}:${tx.hash}`);
+    }
+    const addr = receipt.contractAddress || expectedAddr;
+    const code = await provider.getCode(addr);
+    if (!code || code === "0x") {
+      throw new Error(`EMPTY_CODE:${spec.name}:${addr}`);
+    }
+    totalGasUsed += receipt.gasUsed;
+    deployed[spec.name] = {
+      track: spec.track,
+      address: addr,
+      txHash: receipt.hash,
+      blockNumber: receipt.blockNumber,
+      gasUsed: receipt.gasUsed.toString(),
+      deployedBytes: (code.length - 2) / 2,
+      deployer: PRINCIPAL_1,
+    };
+  }
+
+  let bindReceipt = null;
+  if (includeB) {
+    const arbContract = new Contract(deployed.EscrowArbitrator.address, compiled.EscrowArbitrator.abi, signer);
+    const bindTx = await arbContract.setTaskOrderbook(deployed.TaskOrderbook.address, {
+      nonce: nextNonce++,
+      gasLimit: 80_000n,
+      gasPrice: txGasPrice,
+    });
+    const r = await bindTx.wait(1);
+    if (!r || r.status !== 1) throw new Error(`BIND_FAILED:${bindTx.hash}`);
+    totalGasUsed += r.gasUsed;
+    bindReceipt = {
+      txHash: r.hash,
+      blockNumber: r.blockNumber,
+      gasUsed: r.gasUsed.toString(),
+    };
+  }
+
+  const readBacks = {};
+  if (includeA) {
+    const bounty = new Contract(deployed.ReplicationBountyMarket.address, compiled.ReplicationBountyMarket.abi, provider);
+    const [bOwner, bTreasury, bArb, bOrderbook, bFeeBps] = await Promise.all([
+      bounty.owner(),
+      bounty.osTreasury(),
+      bounty.arbitrator(),
+      bounty.orderbook(),
+      bounty.OS_FEE_BPS(),
+    ]);
+    if (bOwner.toLowerCase() !== GOVERNOR.toLowerCase()) throw new Error(`BOUNTY_OWNER_MISMATCH:${bOwner}`);
+    if (bTreasury.toLowerCase() !== OS_TREASURY.toLowerCase()) throw new Error(`BOUNTY_TREASURY_MISMATCH:${bTreasury}`);
+    readBacks.ReplicationBountyMarket = {
+      owner: bOwner,
+      osTreasury: bTreasury,
+      arbitrator: bArb,
+      orderbook: bOrderbook,
+      osFeeBps: bFeeBps.toString(),
+    };
+  }
+  if (includeB) {
+    const arb = new Contract(deployed.EscrowArbitrator.address, compiled.EscrowArbitrator.abi, provider);
+    const ob = new Contract(deployed.TaskOrderbook.address, compiled.TaskOrderbook.abi, provider);
+    const x402 = new Contract(deployed.X402SettlementProofDriver.address, compiled.X402SettlementProofDriver.abi, provider);
+    const [arbOrderbook, arbOwner, obArb, p1Nonce] = await Promise.all([
+      arb.taskOrderbook(),
+      arb.owner(),
+      ob.arbitrator(),
+      x402.payerNonces(PRINCIPAL_1),
+    ]);
+    if (arbOrderbook.toLowerCase() !== deployed.TaskOrderbook.address.toLowerCase()) {
+      throw new Error(`ARB_ORDERBOOK_MISMATCH:${arbOrderbook}`);
+    }
+    if (arbOwner !== ZeroAddress) throw new Error(`ARB_OWNER_NOT_RENOUNCED:${arbOwner}`);
+    if (obArb.toLowerCase() !== deployed.EscrowArbitrator.address.toLowerCase()) {
+      throw new Error(`OB_ARBITRATOR_MISMATCH:${obArb}`);
+    }
+    readBacks.EscrowArbitrator = { taskOrderbook: arbOrderbook, owner: arbOwner };
+    readBacks.TaskOrderbook = { arbitrator: obArb };
+    readBacks.X402SettlementProofDriver = { payerNoncePrincipal1: p1Nonce.toString() };
+  }
+
+  const postBal1 = await provider.getBalance(PRINCIPAL_1);
+  const receiptDoc = {
+    orderId: "ORDER-0078",
+    network: "Robinhood Chain Mainnet",
+    chainId: 4663,
+    executedAtUtc: new Date().toISOString(),
+    track: trackArg,
+    deployer: PRINCIPAL_1,
+    totalGasUsed: totalGasUsed.toString(),
+    preDeployBalanceWei: bal1.toString(),
+    postDeployBalanceWei: postBal1.toString(),
+    postDeployBalanceEth: formatEther(postBal1),
+    contracts: deployed,
+    bootstrapBind: bindReceipt,
+    readBacks,
+  };
+  const outPath = path.join(ROOT, "deployments", "robinhood-mainnet-4663-order-0078.json");
+  fs.writeFileSync(outPath, JSON.stringify(receiptDoc, null, 2) + "\n");
+  console.log(JSON.stringify({ ok: true, receiptPath: outPath, ...receiptDoc }, null, 2));
 }
 
 main().catch((err) => {

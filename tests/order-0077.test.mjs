@@ -39,8 +39,8 @@ test("ORDER-0077 (#467/#468/#454/#456): web surfaces 48/48, north-star #468 warn
     { method: "GET" },
     { setHeader() {}, status() { return this; }, json(d) { nsBody = d; return this; }, end() { return this; } }
   );
-  assert.equal(nsBody.replicationBountyMarketUnsafe, true);
-  assert.ok(nsBody.replicationBountyMarketWarning.includes("0xe5Cc"));
+  assert.equal(nsBody.replicationBountyMarketUnsafe, false);
+  assert.equal(nsBody.replicationBountyMarketWarning, null);
 
   const { buildSubstratePayload } = await import(pathToFileURL(path.join(WEB_ROOT, "api", "_substrate.mjs")).href);
   const subFail = await buildSubstratePayload({

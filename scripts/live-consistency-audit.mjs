@@ -1874,9 +1874,8 @@ async function main() {
     record(
       "order0077_north_star_468_warning",
       nsRes.status === 200 &&
-        ns?.replicationBountyMarketUnsafe === true &&
-        typeof ns?.replicationBountyMarketWarning === "string" &&
-        ns.replicationBountyMarketWarning.includes("0xe5Cc"),
+        ns?.replicationBountyMarketUnsafe === false &&
+        ns?.replicationBountyMarketWarning === null,
       `unsafe=${ns?.replicationBountyMarketUnsafe}`,
       "critical"
     );

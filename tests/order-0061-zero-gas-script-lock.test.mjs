@@ -23,6 +23,7 @@ const HISTORICAL_DRY_RUN = [
   "scripts/deploy-order-0066-research-sandbox.mjs",
   "scripts/deploy-order-0069-research-sandbox-v2.mjs",
   "scripts/deploy-order-0071-capital-markets.mjs",
+  "scripts/deploy-order-0078-bounty-and-core-patches.mjs",
 ];
 
 const HISTORICAL_ALWAYS_LOCK = [
