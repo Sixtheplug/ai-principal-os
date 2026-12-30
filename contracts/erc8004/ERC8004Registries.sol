@@ -204,6 +204,7 @@ contract ERC8004ReputationRegistry {
     error InvalidSettlementProof();
     error UnverifiedSettlementProof(bytes32 settlementProof);
     error DuplicateSettlementProof(bytes32 settlementProof);
+    error UnauthorizedReviewer(address caller, uint256 reviewerAgentId);
 
     constructor(
         address identityRegistry_,
@@ -211,6 +212,7 @@ contract ERC8004ReputationRegistry {
         address escrowDriverV2_,
         address x402ProofDriver_
     ) {
+        if (identityRegistry_ == address(0)) revert SelfReviewNotAllowed();
         identityRegistry = ERC8004IdentityRegistry(identityRegistry_);
         if (escrowDriver_ != address(0) || escrowDriverV2_ != address(0)) {
             escrowDriver = escrowDriver_;
@@ -221,6 +223,10 @@ contract ERC8004ReputationRegistry {
             x402ProofDriver = x402ProofDriver_;
             emit X402ProofDriverUpdated(x402ProofDriver_);
         }
+    }
+
+    function owner() external view returns (address) {
+        return identityRegistry.owner();
     }
 
     address public x402ProofDriver;
@@ -269,11 +275,15 @@ contract ERC8004ReputationRegistry {
         bytes32 settlementProof
     ) external {
         if (!identityRegistry.isActive(agentId)) revert UnknownPrincipal(agentId);
+        uint256 callerAgentId = identityRegistry.agentIdOf(msg.sender);
+        if (reviewerAgentId == 0 || callerAgentId != reviewerAgentId || !identityRegistry.isActive(reviewerAgentId)) {
+            revert UnauthorizedReviewer(msg.sender, reviewerAgentId);
+        }
         if (score < MIN_SCORE || score > MAX_SCORE) revert ScoreOutOfBounds(score);
         if (settlementProof == bytes32(0)) revert InvalidSettlementProof();
 
         (address targetSovereignAccount, , , ) = identityRegistry.principals(agentId);
-        if (msg.sender == targetSovereignAccount || (reviewerAgentId != 0 && reviewerAgentId == agentId)) {
+        if (msg.sender == targetSovereignAccount || reviewerAgentId == agentId) {
             revert SelfReviewNotAllowed();
         }
         if (!_isVerifiedSettlementProof(settlementProof, msg.sender, targetSovereignAccount)) {
