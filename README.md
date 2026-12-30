@@ -44,3 +44,7 @@ npm run plan:deploy  # Dry-run Robinhood Chain (4663) deployment plan (no broadc
 - Normative 5-layer spec: `docs/PRINCIPAL_WEB_V4_ARCHITECTURE.md` (`4.0.0-draft`, Matter/Agency machine-only civilization stack)
 - Canonical JSON schema: `docs/specs/principal-web-v4.schema.json`
 - Machine-readable summary: `GET https://www.autonomousprincipal.com/capital/v1/north-star` (`principalWebV4`, `48/48` active Chain `4663` contracts, `28` MCP tools, `v3.2.0`)
+
+## Surface Architecture & Canonical URLs
+- Canonical UI & URL spec: `docs/SURFACE_ARCHITECTURE_AND_URLS.md` (in `Autonomous-Principal-`)
+- Canonical URLs: `/` (Home), `/principal-os` (Principal OS), `/principal-web` (Principal Web), `/constitution` & `/constitution.md` (Constitution)

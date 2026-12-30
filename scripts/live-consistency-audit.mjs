@@ -1952,6 +1952,64 @@ async function main() {
     record("order0077_live_probe", false, String(err?.message || err), "critical");
   }
 
+  // ORDER-0079: canonical platform URLs (/ /principal-os /principal-web /constitution /constitution.md), Agent-First + Human Glass UI, and legacy redirects
+  try {
+    const pages = [
+      ["/", `${PROD_BASE}/`],
+      ["/principal-os", `${PROD_BASE}/principal-os`],
+      ["/principal-web", `${PROD_BASE}/principal-web`],
+      ["/constitution", `${PROD_BASE}/constitution`],
+    ];
+    for (const [route, canonicalUrl] of pages) {
+      const r = await fetch(`${PROD_BASE}${route}`);
+      const html = await r.text();
+      const ok =
+        r.status === 200 &&
+        html.includes(`<link rel="canonical" href="${canonicalUrl}">`) &&
+        html.includes('data-ap-mode="agent-first"') &&
+        html.includes('data-ap-view-btn="human-glass"') &&
+        html.includes('application/ld+json') &&
+        html.includes("48");
+      record(
+        `order0079_canonical_surface_${route === "/" ? "home" : route.slice(1).replace(/-/g, "_")}`,
+        ok,
+        `status=${r.status} canonical=${html.includes(canonicalUrl)} agentFirst=${html.includes("agent-first")} humanGlass=${html.includes("human-glass")}`,
+        "high"
+      );
+    }
+
+    const mdRes = await fetch(`${PROD_BASE}/constitution.md`);
+    const mdTxt = await mdRes.text();
+    record(
+      "order0079_constitution_md",
+      mdRes.status === 200 && mdTxt.includes("MANDATE-00") && mdTxt.includes("48/48"),
+      `status=${mdRes.status} len=${mdTxt.length}`,
+      "high"
+    );
+
+    const legacyPairs = [
+      ["/os", "/principal-os"],
+      ["/capital", "/principal-os"],
+      ["/browser", "/principal-web"],
+      ["/constitution.html", "/constitution"],
+    ];
+    const redirResults = await Promise.all(
+      legacyPairs.map(async ([fromPath, toPath]) => {
+        const r = await fetch(`${PROD_BASE}${fromPath}`, { redirect: "manual" });
+        const loc = String(r.headers.get("location") || "");
+        return [fromPath, r.status, loc.endsWith(toPath)];
+      })
+    );
+    record(
+      "order0079_legacy_redirects",
+      redirResults.every(([, status, match]) => (status === 301 || status === 308) && match),
+      redirResults.map(([p, s, m]) => `${p}:${s}:${m}`).join(" "),
+      "high"
+    );
+  } catch (err) {
+    record("order0079_live_probe", false, String(err?.message || err), "high");
+  }
+
   const passCount = checks.filter((c) => c.ok).length;
   const failCount = mismatches.length;
   console.log(
