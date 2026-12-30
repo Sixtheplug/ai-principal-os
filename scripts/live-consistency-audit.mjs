@@ -1663,7 +1663,6 @@ async function main() {
         ns?.ok === true &&
         ns?.mandate === "MANDATE-00" &&
         ns?.activeContracts === 48 && ns?.onchainVericodingAndCloudLabStatus === "LIVE_ORDER_0076" &&
-        ns?.onchainVericodingAndCloudLabStatus === "PENDING_ORDER_0073_OVERSIGHT" &&
         ns?.principalWebV4?.specVersion === "4.0.0-draft" &&
         REQUIRED_V4_LAYERS.every((id) => liveLayerIds.includes(id)) &&
         lc(ns?.stack?.terminalApex?.pnlRevenueSplitter) === live("PnLRevenueSplitter") &&
