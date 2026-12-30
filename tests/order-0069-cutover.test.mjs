@@ -29,7 +29,7 @@ test("ORDER-0069: active manifest promotes the 25 bps registry and denylists the
   const active = readJson(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json");
   const rec = readJson(OS_ROOT, "deployments", "robinhood-mainnet-4663-order-0069.json");
   const entry = active.contracts.ResearchSandboxRegistry;
-  assert.equal(Object.keys(active.contracts).length, 43);
+  assert.equal(Object.keys(active.contracts).length, 48);
   assert.equal(entry.address, REGISTRY);
   assert.equal(entry.txHash, TX);
   assert.equal(entry.blockNumber, 149350534);
@@ -62,8 +62,8 @@ test("ORDER-0069: web surfaces, ABIs, and denylist follow the new registry", asy
   assert.equal(DEPLOYED_4663.ResearchSandboxRegistry.bytes, 8331);
 
   const abis = readJson(WEB_ROOT, "public", "capital", "v1", "abis.json");
-  assert.equal(abis.contractCount, 43);
-  assert.equal(Object.keys(abis.contracts).length, 43);
+  assert.equal(abis.contractCount, 48);
+  assert.equal(Object.keys(abis.contracts).length, 48);
   for (const entry of [abis.contracts.ResearchSandboxRegistry, abis.sidecarAbis.ResearchSandboxRegistry]) {
     assert.equal(entry.address, REGISTRY);
     const names = entry.abi.map((e) => e.name);

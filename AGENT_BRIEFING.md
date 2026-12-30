@@ -284,6 +284,11 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 | `AtomicSubcontractEscrow` | `0xA67A35dBaD70b21747Fe4774E72661c2DD801d41` | 6362 B |
 | `ExternalGDPAccountant` | `0xF1F89a3359d2340B2298340f8B16Fc9692F567Cc` | 3031 B |
 | `UnderwritingSlashingVault` | `0xf63c3De854Ab6f272C17873093A87CE2Be8f87a8` | 12071 B |
+| `ProofCarryingArtifactRegistry` | `0x928c3de5a5562596cC49f7622198968a926D692A` | 3853 B |
+| `EvolutionaryArchiveRegistry` | `0x629D35cAc62c9be264EfB3C5e70343027032AE25` | 2177 B |
+| `ReplicationBountyMarket` | `0xe5Ccb453f8eC06A720cA4d3EAA84B4b85f0f34E2` | 3373 B |
+| `CloudLabMilestoneEscrow` | `0xd4616faE6FBFE0eb0E84FE600B5cAEf8B4591257` | 3441 B |
+| `SovereignIPRoyaltyVault` | `0x24C53d8810F85e52617b264F426DFfB668330c9a` | 3732 B |
 
 ## Machine Civilization North Star
 - Doctrine: `docs/MACHINE_CIVILIZATION_NORTH_STAR.md` (`MANDATE-00` -> Matter/Agency two-layer stack -> Instrumental Floor -> Terminal Apex -> Chain `4663` `43/43` substrate)

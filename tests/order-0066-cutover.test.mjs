@@ -19,8 +19,8 @@ const RETIRED_TX = "0x59cc32c02eeb8f0ecbc89f2b458a22d484cc889afc6ea19684aea0dbc5
 test("ORDER-0066: active.json promotes ResearchSandboxRegistry as the 39th live contract", () => {
   const active = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
   const rec = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-order-0066.json"), "utf8"));
-  assert.equal(Object.keys(active.contracts).length, 43);
-  assert.equal(active.activeContractCount, 43);
+  assert.equal(Object.keys(active.contracts).length, 48);
+  assert.equal(active.activeContractCount, 48);
   assert.equal(active.contracts.ResearchSandboxRegistry.address, REGISTRY);
   assert.equal(active.contracts.ResearchSandboxRegistry.txHash, TX);
   assert.equal(active.contracts.ResearchSandboxRegistry.deployedBytes, 8331);

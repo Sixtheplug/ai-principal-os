@@ -38,7 +38,7 @@ test("ORDER-0073: Principal Web v4 architecture spec and JSON schema are complet
 
   const schema = JSON.parse(fs.readFileSync(schemaPath, "utf8"));
   assert.equal(schema.specVersion, "4.0.0-draft");
-  assert.equal(schema.phase0Bridge.activeContractCount, 43);
+  assert.equal(schema.phase0Bridge.activeContractCount, 48);
   assert.equal(schema.phase0Bridge.osFeeBps, 300);
   for (const def of SCHEMA_DEFS) assert.ok(schema.$defs?.[def], `schema missing $defs.${def}`);
 
@@ -59,7 +59,7 @@ test("ORDER-0073: hosted /capital/v1/north-star exposes principalWebV4 5-layer s
     { setHeader() {}, status(c) { statusCode = c; return this; }, json(d) { body = d; return this; }, end() { return this; } }
   );
   assert.equal(statusCode, 200);
-  assert.equal(body.activeContracts, 43);
+  assert.equal(body.activeContracts, 48);
   assert.equal(body.principalWebV4?.specVersion, "4.0.0-draft");
   assert.deepEqual(
     body.principalWebV4?.fiveMachineNativeLayers.map((l) => l.id),

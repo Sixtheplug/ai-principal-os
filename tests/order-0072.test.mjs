@@ -37,11 +37,11 @@ test("ORDER-0072: Machine Civilization North Star doctrine exists and maps 43-co
 test("ORDER-0072 (#427): all 6 hosted surfaces report 43 active contracts with zero stale 39 strings", (t) => {
   if (!fs.existsSync(WEB_ROOT)) return t.skip("standalone checkout without ../Autonomous-Principal-");
   const ac = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, "public", ".well-known", "agent-card.json"), "utf8"));
-  assert.equal(ac.deployedCount, 43);
-  assert.equal(Object.keys(ac.deployedContracts4663).length, 43);
+  assert.equal(ac.deployedCount, 48);
+  assert.equal(Object.keys(ac.deployedContracts4663).length, 48);
 
   const bm = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, "public", "browser", "manifest.json"), "utf8"));
-  assert.equal(bm.deployedCount, 43);
+  assert.equal(bm.deployedCount, 48);
   const bmKeys = new Set([...Object.keys(bm.coreContracts || {}), ...Object.keys(bm.contracts4663 || {})]);
   for (const name of Object.keys(active.contracts)) {
     assert.ok(bmKeys.has(name), `browser/manifest.json missing ${name}`);
@@ -80,8 +80,8 @@ test("ORDER-0072: /capital/v1/north-star, OpenAPI, and MCP proof_bundle_anchor +
   await intel({ method: "GET", query: { route: "north_star" } }, res);
   assert.equal(statusCode, 200);
   assert.equal(body.ok, true);
-  assert.equal(body.activeContracts, 43);
-  assert.equal(body.onchainVericodingAndCloudLabStatus, "PENDING_ORDER_0073_OVERSIGHT");
+  assert.equal(body.activeContracts, 48);
+  assert.equal(body.onchainVericodingAndCloudLabStatus, "LIVE_ORDER_0076");
 
   for (const rel of ["public/openapi.json", "public/capital/v1/openapi.json"]) {
     const oapi = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, rel), "utf8"));

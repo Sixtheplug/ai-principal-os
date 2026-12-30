@@ -6,7 +6,7 @@
   "phase0Bridge": {
     "version": "3.2.0",
     "chainId": 4663,
-    "activeContractCount": 43,
+    "activeContractCount": 48,
     "mcpToolCount": 28,
     "osTreasuryRouter": "0x18A0a42E554877602606c981F466E72919F1B072",
     "osFeeBps": 300

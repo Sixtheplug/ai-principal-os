@@ -26,7 +26,7 @@ function revokedAddrs(list) {
 
 test("ORDER-0064: active.json promotes 3 Track B contracts and 109-entry denylist with zero overlap", () => {
   const active = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
-  assert.equal(Object.keys(active.contracts).length, 43);
+  assert.equal(Object.keys(active.contracts).length, 48);
   assert.equal(active.contracts.PrincipalCreditBus.address, NEW_BUS);
   assert.equal(active.contracts.UniswapStockSwapDriverV32.address, NEW_SWAP);
   assert.equal(active.contracts.PrincipalBrowserPolicyModule.address, NEW_POLICY);

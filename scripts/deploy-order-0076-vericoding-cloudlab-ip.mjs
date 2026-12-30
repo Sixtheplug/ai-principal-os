@@ -19,7 +19,7 @@ import { Interface, Wallet, JsonRpcProvider, formatEther, getCreateAddress } fro
 import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
 import { compileAll } from "../src/compile.mjs";
 
-enforceBroadcastGuard(import.meta.url);
+enforceBroadcastGuard(import.meta.url, { historical: true });
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");

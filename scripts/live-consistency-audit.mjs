@@ -794,7 +794,7 @@ async function main() {
       const liveBytes = code && code !== "0x" ? (code.length - 2) / 2 : 0;
       if (liveBytes !== Number(item.bytes)) codeDrifts.push(`${item.name}:${item.bytes}!=${liveBytes}`);
     }
-    record("sovereign_43_bytecode_parity", sovList.length === 43 && codeDrifts.length === 0, codeDrifts.length ? codeDrifts.join(",") : `${sovList.length}/43`, "high");
+    record("sovereign_43_bytecode_parity", sovList.length === 48 && codeDrifts.length === 0, codeDrifts.length ? codeDrifts.join(",") : `${sovList.length}/48`, "high");
     // ORDER-0038 (#193): sync.json revokedOrDeprecatedAddressesDoNotUse includes supersededV310, supersededV311, supersededWaveDV310
     const revObj = syncJson?.revokedOrDeprecatedAddressesDoNotUse || {};
     record(
@@ -805,7 +805,7 @@ async function main() {
     );
     // ORDER-0038 (#190): registration.json declares 25 contracts, never 18
     const regDesc = String(regJson?.description || "");
-    record("registration_1_declares_43", regDesc.includes("43 live deployed") && !regDesc.includes("25 live deployed"), `desc=${regDesc.slice(0, 80)}`, "medium");
+    record("registration_1_declares_43", regDesc.includes("48 live deployed") && !regDesc.includes("25 live deployed"), `desc=${regDesc.slice(0, 80)}`, "medium");
     // ORDER-0038 (#198): /api/browser-telemetry services publish canonical 97/3 split with payTo + OSTreasuryRouter
     const telSvcs = Array.isArray(telJson?.liveNetwork?.services) ? telJson.liveNetwork.services : [];
     const splitOk = telSvcs.length > 0 && telSvcs.every((s) =>
@@ -869,7 +869,7 @@ async function main() {
     ]);
     record(
       "order0039_discovery_proof",
-      dpRes.status === 200 && dpJson?.ok === true && dpJson?.activeContractCount === 43 && dpJson?.mcpToolCount === 28,
+      dpRes.status === 200 && dpJson?.ok === true && dpJson?.activeContractCount === 48 && dpJson?.mcpToolCount === 28,
       `status=${dpRes.status} ok=${dpJson?.ok} contracts=${dpJson?.activeContractCount}`,
       "high"
     );
@@ -1029,17 +1029,17 @@ async function main() {
     record(
       "order0059_discovery_surfaces_v320_43_28_parity",
       acJ?.version === "3.2.0" &&
-        acJ?.deployedCount === 43 &&
+        acJ?.deployedCount === 48 &&
         acJ?.mcpToolCount === 28 &&
         Array.isArray(acJ?.mcpTools) &&
         acJ.mcpTools.includes("capital_build_phase3_tx") &&
         x402cJ?.version === "3.2.0" &&
         bmJ?.version === "3.2.0" &&
-        bmJ?.deployedCount === 43 &&
+        bmJ?.deployedCount === 48 &&
         oaJ?.info?.version === "3.2.0" &&
         mcpJ?.version === "3.2.0" &&
         mcpJ?.toolCount === 28 &&
-        mcpJ?.activeContractCount === 43 &&
+        mcpJ?.activeContractCount === 48 &&
         jobsVerJ?.version === "3.2.0",
       `ac=${acJ?.version}/${acJ?.deployedCount}/${acJ?.mcpToolCount} x402=${x402cJ?.version} bm=${bmJ?.version}/${bmJ?.deployedCount} oa=${oaJ?.info?.version} mcp=${mcpJ?.version}/${mcpJ?.toolCount}/${mcpJ?.activeContractCount} jobs=${jobsVerJ?.version}`,
       "high"
@@ -1052,8 +1052,8 @@ async function main() {
     const noteStr = String(syncJson?.v32SidecarPendingHardening?.note || "");
     record(
       "order0060_homepage_43_active_no_stale_25",
-      homeRes.status === 200 && homeTxt.includes("Pin the 43 active") && !homeTxt.includes("Pin the 25 active"),
-      `status=${homeRes.status} has43=${homeTxt.includes("Pin the 43 active")} has25=${homeTxt.includes("Pin the 25 active")}`,
+      homeRes.status === 200 && homeTxt.includes("Pin the 48 active") && !homeTxt.includes("Pin the 25 active"),
+      `status=${homeRes.status} has43=${homeTxt.includes("Pin the 48 active")} has25=${homeTxt.includes("Pin the 25 active")}`,
       "medium"
     );
     record(
@@ -1092,8 +1092,8 @@ async function main() {
       "order0062_root_llms_sync_abis_unspliced",
       rootLlmsOapiRes.status === 200 &&
         rootLlmsOapiTxt.includes("/capital/v1/sync.json` — Live canonical contract map") &&
-        !rootLlmsOapiTxt.includes("Compiled ABIs for all 43 live contracts — Live canonical contract map"),
-      `syncDesc=${rootLlmsOapiTxt.includes("/capital/v1/sync.json` — Live canonical contract map")} spliced=${rootLlmsOapiTxt.includes("Compiled ABIs for all 43 live contracts — Live canonical contract map")}`,
+        !rootLlmsOapiTxt.includes("Compiled ABIs for all 48 live contracts — Live canonical contract map"),
+      `syncDesc=${rootLlmsOapiTxt.includes("/capital/v1/sync.json` — Live canonical contract map")} spliced=${rootLlmsOapiTxt.includes("Compiled ABIs for all 48 live contracts — Live canonical contract map")}`,
       "medium"
     );
     const [reg1, reg2, reg3] = await Promise.all([
@@ -1139,7 +1139,7 @@ async function main() {
     ];
     const hasAll13SidecarAbis =
       abisRes.status === 200 &&
-      abisJson?.contractCount === 43 &&
+      abisJson?.contractCount === 48 &&
       scAbis.AgentReferralRouter?.address === "0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb" &&
       expectedSidecars.every((k) => Array.isArray(scAbis[k]?.abi) && scAbis[k].abi.length > 0 && scAbis[k].status === "HARDENED_READY");
     record(
@@ -1157,8 +1157,8 @@ async function main() {
       "order0063_capital_llms_sync_abis_unspliced",
       capLlmsRes.status === 200 &&
         capLlmsTxt.includes("/capital/v1/sync.json` — Machine-readable `v3.2.0` sync") &&
-        !capLlmsTxt.includes("Compiled ABIs for all 43 live contracts (machine-readable"),
-      `status=${capLlmsRes.status} hasSyncDesc=${capLlmsTxt.includes("/capital/v1/sync.json` — Machine-readable `v3.2.0` sync")} spliced=${capLlmsTxt.includes("Compiled ABIs for all 43 live contracts (machine-readable")}`,
+        !capLlmsTxt.includes("Compiled ABIs for all 48 live contracts (machine-readable"),
+      `status=${capLlmsRes.status} hasSyncDesc=${capLlmsTxt.includes("/capital/v1/sync.json` — Machine-readable `v3.2.0` sync")} spliced=${capLlmsTxt.includes("Compiled ABIs for all 48 live contracts (machine-readable")}`,
       "medium"
     );
     record(
@@ -1662,7 +1662,7 @@ async function main() {
       nsRes.status === 200 &&
         ns?.ok === true &&
         ns?.mandate === "MANDATE-00" &&
-        ns?.activeContracts === 43 &&
+        ns?.activeContracts === 48 && ns?.onchainVericodingAndCloudLabStatus === "LIVE_ORDER_0076" &&
         ns?.onchainVericodingAndCloudLabStatus === "PENDING_ORDER_0073_OVERSIGHT" &&
         ns?.principalWebV4?.specVersion === "4.0.0-draft" &&
         REQUIRED_V4_LAYERS.every((id) => liveLayerIds.includes(id)) &&
@@ -1748,7 +1748,7 @@ async function main() {
       "order0074_substrate_json",
       subRes.status === 200 &&
         sub?.ok === true &&
-        sub?.activeContractCount === 43 &&
+        sub?.activeContractCount === 48 &&
         /^0x[0-9a-f]{64}$/.test(String(sub?.exportDigest || "")) &&
         Array.isArray(sub?.principals) &&
         sub.principals.length === 3,

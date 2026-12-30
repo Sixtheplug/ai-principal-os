@@ -34,7 +34,7 @@ test("ORDER-0074 (web): /capital/v1/substrate.json, /capital/v1/research-sandbox
   const { buildSubstratePayload } = await import(pathToFileURL(path.join(WEB_ROOT, "api", "_substrate.mjs")).href);
   const sub = await buildSubstratePayload({ batchRpc: async () => ["0x01", "0x", "0x01", "0x", "0x01", "0x"] });
   assert.equal(sub.ok, true);
-  assert.equal(sub.activeContractCount, 43);
+  assert.equal(sub.activeContractCount, 48);
   assert.match(sub.exportDigest, /^0x[0-9a-f]{64}$/);
   assert.equal(sub.principals.length, 3);
 
