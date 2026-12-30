@@ -135,6 +135,12 @@ contract ReplicationBountyMarket {
         b.winningReplicator = replicator;
         b.evidenceDigest = evidenceDigest;
         b.reproduced = reproduced;
+
+        if (!reproduced) {
+            emit BountySettled(bountyId, replicator, evidenceDigest, false, 0, 0);
+            return;
+        }
+
         b.settled = true;
 
         uint256 osFee = (b.rewardUsdg6 * MAINTENANCE_FEE_BPS + BPS_DENOM - 1) / BPS_DENOM;
@@ -148,7 +154,7 @@ contract ReplicationBountyMarket {
             if (!usdg.transfer(replicator, netPayout)) revert TransferFailed();
         }
 
-        emit BountySettled(bountyId, replicator, evidenceDigest, reproduced, netPayout, osFee);
+        emit BountySettled(bountyId, replicator, evidenceDigest, true, netPayout, osFee);
     }
 
     /// @notice Permissionless escape hatch returning 100% of USDG to sponsor after deadline.

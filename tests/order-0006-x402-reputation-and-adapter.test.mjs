@@ -103,9 +103,9 @@ test("ORDER-0006 #42: ERC8004ReputationRegistry accepts settled EscrowV2 & X402 
   await vm.callTx(usdg, "mint", [ADDR_P2.toString(), 100_000_000n]);
   await vm.callTx(usdg, "approve", [x402Driver.address, 100_000_000n], PK_P2, ADDR_P2);
   const resourceHash = keccak256(toUtf8Bytes("https://peer.example.com/v1/rpc"));
+  const [x402ProofId] = await vm.view(x402Driver, "computeProofId", [ADDR_P2.toString(), ADDR_P1.toString(), 10_000_000n, resourceHash]);
   const settleRes = await vm.callTx(x402Driver, "settleX402Payment", [ADDR_P1.toString(), 10_000_000n, resourceHash], PK_P2, ADDR_P2);
   assert.equal(settleRes.execResult.exceptionError, undefined, "x402 settle should succeed");
-  const [x402ProofId] = await vm.view(x402Driver, "computeProofId", [ADDR_P2.toString(), ADDR_P1.toString(), 10_000_000n, resourceHash]);
   const [isSettled] = await vm.view(x402Driver, "isSettledProof", [x402ProofId, ADDR_P2.toString(), ADDR_P1.toString()]);
   assert.equal(isSettled, true);
 

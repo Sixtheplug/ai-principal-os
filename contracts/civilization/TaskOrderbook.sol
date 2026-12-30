@@ -34,6 +34,7 @@ contract TaskOrderbook {
     EscrowArbitrator public immutable arbitrator;
     uint256 public taskCount;
     mapping(uint256 => Task) public tasks;
+    mapping(uint256 => uint64) public disputedAt;
     mapping(bytes32 => bool) public settledProofs;
 
     event TaskCreated(uint256 indexed taskId, address indexed employer, uint256 rewardUsdg, bytes32 specHash, uint64 challengeWindowSec);
@@ -113,6 +114,7 @@ contract TaskOrderbook {
         if (msg.sender != t.employer) revert Unauthorized();
         if (block.timestamp >= uint256(t.submittedAt) + uint256(t.challengeWindowSec)) revert InvalidState();
         t.state = TaskState.DISPUTED;
+        disputedAt[taskId] = uint64(block.timestamp);
         emit TaskDisputed(taskId, msg.sender);
     }
 
