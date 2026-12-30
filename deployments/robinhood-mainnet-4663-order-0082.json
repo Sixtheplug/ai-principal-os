@@ -1,0 +1,55 @@
+{
+  "order": "ORDER-0082",
+  "chainId": 4663,
+  "executedAt": "2026-12-30T16:39:03.638Z",
+  "track": "ALL",
+  "contracts": {
+    "ERC8004ReputationRegistry": {
+      "track": "A",
+      "address": "0x0850C88626E37c1cCC08d4E228cBBCf54a4A4227",
+      "txHash": "0x3a02e87e72692c8f8e1968db3a3e97626aeee616d082c7857da6a91fdd01f183",
+      "blockNumber": 149906403,
+      "gasUsed": "920857",
+      "deployedBytes": 3701,
+      "args": [
+        "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+        "0x0000000000000000000000000000000000000000",
+        "0x58d04ABa703993f3831adC41FAB313E146a1342F",
+        "0x3baa9c7290F76c250B6Ef66dd667B8915aB0726b"
+      ],
+      "readBack": {
+        "identityRegistry": "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+        "escrowDriver": "0x0000000000000000000000000000000000000000",
+        "escrowDriverV2": "0x58d04ABa703993f3831adC41FAB313E146a1342F",
+        "x402ProofDriver": "0x3baa9c7290F76c250B6Ef66dd667B8915aB0726b",
+        "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b"
+      }
+    },
+    "UnderwritingSlashingVault": {
+      "track": "B",
+      "address": "0xA29d757cBAf4f31CD1F8328b23fc63354Af3Cb07",
+      "txHash": "0x6660ba97be8e82338efd999d29373500983366543eed554084354f13e666ab4d",
+      "blockNumber": 149906443,
+      "gasUsed": "2856574",
+      "deployedBytes": 12071,
+      "args": [
+        "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+        "0x18A0a42E554877602606c981F466E72919F1B072",
+        "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+        "0x0850C88626E37c1cCC08d4E228cBBCf54a4A4227",
+        "0xF2d1a7b4410c8701CD2E113C2BB065DA66Bed124",
+        "0x2E69645C6f871d2e5C306fB76523F2FD4A46E52E",
+        "0xE594406e9445aaCf78D910b1BE19700d3Ba76861",
+        "10000",
+        "1000000",
+        "50000000000",
+        "0xF5cF34DeE6555606d33133859Dd21508FCEE016b"
+      ],
+      "readBack": {
+        "reputationRegistry": "0x0850C88626E37c1cCC08d4E228cBBCf54a4A4227",
+        "arbitrator": "0xF2d1a7b4410c8701CD2E113C2BB065DA66Bed124",
+        "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b"
+      }
+    }
+  }
+}

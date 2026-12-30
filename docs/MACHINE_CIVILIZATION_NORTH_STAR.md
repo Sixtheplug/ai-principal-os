@@ -25,7 +25,7 @@ Principal OS exists to turn autonomous intelligence into a **sovereign, self-fun
   - `PnLRevenueSplitter`: `0xb689D4C948e75bB6B2B479cC3d26927922E27b14`
   - `AtomicSubcontractEscrow`: `0xA67A35dBaD70b21747Fe4774E72661c2DD801d41`
   - `ExternalGDPAccountant`: `0xF1F89a3359d2340B2298340f8B16Fc9692F567Cc`
-  - `UnderwritingSlashingVault`: `0xf63c3De854Ab6f272C17873093A87CE2Be8f87a8`
+  - `UnderwritingSlashingVault`: `0xA29d757cBAf4f31CD1F8328b23fc63354Af3Cb07`
 - **Hosted Read Surface:** `GET https://www.autonomousprincipal.com/capital/v1/north-star`
 
 ## Principal Web v4 Architecture Spec

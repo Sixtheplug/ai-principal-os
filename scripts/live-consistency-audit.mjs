@@ -541,11 +541,9 @@ async function main() {
     ]);
     const liveId = typeof idHex === "string" && idHex.length >= 66 ? `0x${idHex.slice(26, 66)}` : "0x";
     const liveX = typeof xHex === "string" && xHex.length >= 66 ? `0x${xHex.slice(26, 66)}` : "0x";
-    const PRE_ORDER_0078_X402 = "0x09f43b33d0c6b582ea94ad91499ae1feeaa990e7";
-    const x402MatchesOrDeferred = liveX.toLowerCase() === expectedX402 || liveX.toLowerCase() === PRE_ORDER_0078_X402;
     record(
       "reputation_registry_active_v310_identity_and_x402",
-      liveId.toLowerCase() === expectedId && x402MatchesOrDeferred,
+      liveId.toLowerCase() === expectedId && liveX.toLowerCase() === expectedX402,
       `rep=${repAddr} id=${liveId} x402=${liveX}`,
       "critical"
     );
@@ -663,13 +661,16 @@ async function main() {
     const k1 = await readAddr(facAddr, `0xd5a71b4c${(1n).toString(16).padStart(64, "0")}`); // principalKernelOf(1)
     const k2 = await readAddr(facAddr, `0xd5a71b4c${(2n).toString(16).padStart(64, "0")}`); // principalKernelOf(2)
     record("v311_reputation_identity_match", repId === idAddr.toLowerCase(), `live=${repId} expected=${idAddr.toLowerCase()}`, "critical");
-    record("v311_reputation_x402_match", repX402 === x402Addr.toLowerCase() || repX402 === "0x09f43b33d0c6b582ea94ad91499ae1feeaa990e7", `live=${repX402} expected=${x402Addr.toLowerCase()}`, "critical");
-    if (repX402 === "0x09f43b33d0c6b582ea94ad91499ae1feeaa990e7") {
-      pendingCutovers.push({
-        id: "order0078_reputation_registry_x402_cutover",
-        status: "DEFERRED_WITH_460",
-        detail: `ERC8004ReputationRegistry.x402ProofDriver=${repX402} (immutable pre-ORDER-0078); active=${x402Addr.toLowerCase()}`,
-      });
+    record("v311_reputation_x402_match", repX402 === x402Addr.toLowerCase(), `live=${repX402} expected=${x402Addr.toLowerCase()}`, "critical");
+    const underwritingVaultAddr = activeC.UnderwritingSlashingVault?.address;
+    if (underwritingVaultAddr) {
+      const vaultRep = await readAddr(underwritingVaultAddr, "0xc8db44e3"); // reputationRegistry()
+      record(
+        "order0082_underwriting_vault_reputation_match",
+        vaultRep === repAddr.toLowerCase(),
+        `live=${vaultRep} expected=${repAddr.toLowerCase()}`,
+        "critical"
+      );
     }
     record("v311_bonding_curve_token_match", curveTok === posAddr.toLowerCase(), `live=${curveTok} expected=${posAddr.toLowerCase()}`, "critical");
     if (clone1Exp && clone2Exp) {

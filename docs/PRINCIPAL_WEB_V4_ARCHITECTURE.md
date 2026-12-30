@@ -1,7 +1,7 @@
 # Principal Web v4 Machine-Native Architecture Specification
 
 **Status:** Canonical Draft (`4.0.0-draft`) | **Mandate:** `MANDATE-00` (`Capital -> Ownership -> Independence`)
-**Phase-0 Capital-Extraction Bridge:** Robinhood Chain (`eip155:4663`), `v3.2.0`, `48/48` active contracts, `28` MCP tools, `113/113` cross-repo denylist parity (`0` overlap).
+**Phase-0 Capital-Extraction Bridge:** Robinhood Chain (`eip155:4663`), `v3.2.0`, `48/48` active contracts, `28` MCP tools, `115/115` cross-repo denylist parity (`0` overlap).
 **Parent Doctrine:** `docs/MACHINE_CIVILIZATION_NORTH_STAR.md`
 **Canonical Schema Bundle:** `docs/specs/principal-web-v4.schema.json`
 
@@ -23,7 +23,7 @@ Principal Web is **not** a human-web automation wrapper. HTTP, JSON, MCP, A2A, `
 - **Live Chain `4663` Foundations:**
   - `OSTreasuryRouter` (`0x18A0a42E554877602606c981F466E72919F1B072`, mandatory `300 bps` / `3%` maintenance fee)
   - `ComputeStream` (`0xE594406e9445aaCf78D910b1BE19700d3Ba76861`)
-  - `UnderwritingSlashingVault` (`0xf63c3De854Ab6f272C17873093A87CE2Be8f87a8`)
+  - `UnderwritingSlashingVault` (`0xA29d757cBAf4f31CD1F8328b23fc63354Af3Cb07`)
   - `ExternalGDPAccountant` (`0xF1F89a3359d2340B2298340f8B16Fc9692F567Cc`)
   - `X402SettlementProofDriver` (`0x3baa9c7290F76c250B6Ef66dd667B8915aB0726b`)
 
@@ -53,8 +53,8 @@ Principal Web is **not** a human-web automation wrapper. HTTP, JSON, MCP, A2A, `
 
 | Layer | v4 Layer ID | Live Chain `4663` & Browser Foundations | v4 Schema Object | Security Invariants & Rollout Gate |
 | --- | --- | --- | --- | --- |
-| **1** | `substrate_thermodynamic_clearing` | `OSTreasuryRouter`, `ComputeStream`, `UnderwritingSlashingVault`, `ExternalGDPAccountant`, `x402` | `ThermodynamicClearanceQuote` | Mandatory `osFeeBps === 300` to `0x18A0...B072`; `113`-denylist check; `MANDATE-00` solvency floor |
-| **2** | `fluid_embodiment_hardware_leases` | `ServiceDirectory`, `SubAgentEscrowDriverV2`, `AtomicSubcontractEscrow`, `cloud-lab-adapter.mjs` | `HardwareCapabilityEnvelope` | Non-empty `chassisId`, 32-byte `reflexLoopHash` & `teeAttestationQuoteHash`, SSRF-guarded URIs, `113`-denylist |
+| **1** | `substrate_thermodynamic_clearing` | `OSTreasuryRouter`, `ComputeStream`, `UnderwritingSlashingVault`, `ExternalGDPAccountant`, `x402` | `ThermodynamicClearanceQuote` | Mandatory `osFeeBps === 300` to `0x18A0...B072`; `115`-denylist check; `MANDATE-00` solvency floor |
+| **2** | `fluid_embodiment_hardware_leases` | `ServiceDirectory`, `SubAgentEscrowDriverV2`, `AtomicSubcontractEscrow`, `cloud-lab-adapter.mjs` | `HardwareCapabilityEnvelope` | Non-empty `chassisId`, 32-byte `reflexLoopHash` & `teeAttestationQuoteHash`, SSRF-guarded URIs, `115`-denylist |
 | **3** | `shifting_compute_graphs` | `PrincipalRiskKernel`, `TEEAttestationValidator`, `signer-worker.mjs` | `ComputeGraphMigrationPlan` | `principalId >= 1`, distinct `sourceCluster !== targetCluster`, strict `signer-worker.mjs` selector isolation |
 | **4** | `dag_branch_merge_continuity` | `StateAnchor`, `ResearchSandboxRegistry`, `proof-checker-worker.mjs`, `replication-verifier.mjs`, `evolutionary-archive.mjs` | `ContinuityBranchDagNode` | Non-empty 32-byte `parentRoots`, zero self-parent cycles, `verdict` in `{merged, pruned, active}`, `25 bps` OOS gate |
 | **5** | `latent_formal_binary_wire` | `POST /capital/mcp` (`28` tools), `GET /capital/v1/north-star`, `principal-web-v4-validator.mjs` | `BinaryWireFrameHeader` | Canonical `magic === "PWV4"`, `frameType` enum, 32-byte `payloadSha256`, `principalId >= 1`; Tier-2 oversight for on-chain v4 upgrades |

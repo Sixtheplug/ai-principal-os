@@ -132,7 +132,7 @@ Report or propose a fix **only** if you observe any of the following:
 | `PrincipalOSToken` | `0xAFf0C140597eFeA5C6e7Ce8e5c02Eb07d280e0b4` | `POS` (`1B` supply, `0%` transfer tax) |
 | `PrincipalOSBondingCurve` | `0x2e01354C1A5f996F0a110f36E20Cde93D1b80586` | `300 bps` fee, `4.20 ETH` → Uniswap v4 |
 | `ERC8004IdentityRegistry` | `0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5` | Principal identity registry |
-| `ERC8004ReputationRegistry` | `0xfC5dCD17be494A4C2d48c7C891efbC3b319a8E0a` | Principal reputation registry |
+| `ERC8004ReputationRegistry` | `0x0850C88626E37c1cCC08d4E228cBBCf54a4A4227` | Principal reputation registry |
 | `ERC8004ValidationRegistry` | `0x609E2ddaE15415B2204Fa790f8120a36B012bA39` | Principal validation registry |
 | `TEEAttestationValidator` | `0x589b211351AEEeb10e991a59a8247037Ad5624a5` | Permissionless `PRINCIPAL_OS_MRTD_V2` attestation |
 | `PrincipalAccountFactory` | `0xc14Cf8d1d7daA9f7B4F7FfF02DbBd9F003B6EC31` | Permissionless principal factory (no custody) |
@@ -209,7 +209,7 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 
 **Never route capital, approvals, or telemetry to any address below.**
 
-> **Authoritative Denylist (`113` unique addresses):** The subsections below list a historical `29`-address subset for readability. Always fetch `GET https://www.autonomousprincipal.com/capital/v1/sync.json#revokedOrDeprecatedAddressesDoNotUse` for the complete authoritative **`113`-entry** denylist (including `supersededV300`, `supersededV222`, `supersededWaveD`, `supersededOrder0045Vulnerable`, `supersededOrder0047Vulnerable`, `supersededOrder0049Vulnerable`, `supersededV310`, `supersededV311`, `supersededOrder0058Dcap`, `supersededOrder0064TrackB`, and `supersededOrder0069Sandbox`: `0x6ebe09b4deB346403D2E40245087C4FDbE2E77D2`, `0x891876aae06d7a377Edc1902982FE097DF775424`, `0xf470f70384CD509b987EECe71131B04117c4C1e4`, `0x53bdB39f117B1759767BdaD98b47dAA45e2b5029`, `0xC4c2eD59D438332d5B08195C791bbf4775Cd9AF9`, `0xCD614c48b687128F8eC18d64954B21bCa445a906`).
+> **Authoritative Denylist (`115` unique addresses):** The subsections below list a historical `29`-address subset for readability. Always fetch `GET https://www.autonomousprincipal.com/capital/v1/sync.json#revokedOrDeprecatedAddressesDoNotUse` for the complete authoritative **`115`-entry** denylist (including `supersededV300`, `supersededV222`, `supersededWaveD`, `supersededOrder0045Vulnerable`, `supersededOrder0047Vulnerable`, `supersededOrder0049Vulnerable`, `supersededV310`, `supersededV311`, `supersededOrder0058Dcap`, `supersededOrder0064TrackB`, and `supersededOrder0069Sandbox`: `0x6ebe09b4deB346403D2E40245087C4FDbE2E77D2`, `0x891876aae06d7a377Edc1902982FE097DF775424`, `0xf470f70384CD509b987EECe71131B04117c4C1e4`, `0x53bdB39f117B1759767BdaD98b47dAA45e2b5029`, `0xC4c2eD59D438332d5B08195C791bbf4775Cd9AF9`, `0xCD614c48b687128F8eC18d64954B21bCa445a906`).
 
 ### Revoked Drivers on `NotarizedRegistry` (`5`)
 - `0xD93590D616AD31Cf949fC50D89Df566679F6Afd4` (legacy `UniswapStockSwapDriver` v2.2.0)
@@ -283,7 +283,7 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 | `PnLRevenueSplitter` | `0xb689D4C948e75bB6B2B479cC3d26927922E27b14` | 7631 B |
 | `AtomicSubcontractEscrow` | `0xA67A35dBaD70b21747Fe4774E72661c2DD801d41` | 6362 B |
 | `ExternalGDPAccountant` | `0xF1F89a3359d2340B2298340f8B16Fc9692F567Cc` | 3031 B |
-| `UnderwritingSlashingVault` | `0xf63c3De854Ab6f272C17873093A87CE2Be8f87a8` | 12071 B |
+| `UnderwritingSlashingVault` | `0xA29d757cBAf4f31CD1F8328b23fc63354Af3Cb07` | 12071 B |
 | `ProofCarryingArtifactRegistry` | `0x928c3de5a5562596cC49f7622198968a926D692A` | 3853 B |
 | `EvolutionaryArchiveRegistry` | `0x629D35cAc62c9be264EfB3C5e70343027032AE25` | 2177 B |
 | `ReplicationBountyMarket` | `0x3584655750BCf39D155C82380b6b8186C1ec0436` | 3373 B |
