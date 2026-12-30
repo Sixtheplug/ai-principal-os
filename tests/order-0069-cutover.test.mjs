@@ -51,7 +51,7 @@ test("ORDER-0069: active manifest promotes the 25 bps registry and denylists the
   const audit = fs.readFileSync(path.join(OS_ROOT, "scripts", "live-consistency-audit.mjs"), "utf8");
   assert.ok(audit.includes("order0069_419_research_sandbox_min_margin_bps"));
   assert.ok(audit.includes(id("MIN_MARGIN_BPS()").slice(0, 10)));
-  assert.ok(audit.includes("registryBytes === 7321"));
+  assert.ok(audit.includes("registryBytes === 8331"));
 });
 
 test("ORDER-0069: web surfaces, ABIs, and denylist follow the new registry", async (t) => {
