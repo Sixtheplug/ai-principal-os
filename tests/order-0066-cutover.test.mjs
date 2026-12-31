@@ -11,8 +11,8 @@ const BROWSER_ROOT = process.env.PRINCIPAL_BROWSER_ROOT || path.resolve(OS_ROOT,
 const hasWeb = fs.existsSync(path.join(WEB_ROOT, "api", "_contracts.mjs"));
 const hasBrowser = fs.existsSync(path.join(BROWSER_ROOT, "src", "signer", "signer-worker.mjs"));
 
-const REGISTRY = "0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288";
-const TX = "0x28f6c1f3cec5aa1a345e30f6ca7ea07abbf6386bce0555d9be1e8f54c5d620d5";
+const REGISTRY = "0x4DF69033781dc21EDa48027dE67DF7eBF5F953Bf";
+const TX = "0x527576b9ed42b906042f4e69c7588ee4ac2a744ed26ce8937971149ef1de1c8e";
 const RETIRED_REGISTRY = "0xCD614c48b687128F8eC18d64954B21bCa445a906";
 const RETIRED_TX = "0x59cc32c02eeb8f0ecbc89f2b458a22d484cc889afc6ea19684aea0dbc57763e9";
 
@@ -23,7 +23,7 @@ test("ORDER-0066: active.json promotes ResearchSandboxRegistry as the 39th live 
   assert.equal(active.activeContractCount, 48);
   assert.equal(active.contracts.ResearchSandboxRegistry.address, REGISTRY);
   assert.equal(active.contracts.ResearchSandboxRegistry.txHash, TX);
-  assert.equal(active.contracts.ResearchSandboxRegistry.deployedBytes, 8331);
+  assert.equal(active.contracts.ResearchSandboxRegistry.deployedBytes, 9193);
   assert.equal(rec.address, RETIRED_REGISTRY);
   assert.equal(rec.txHash, RETIRED_TX);
   assert.equal(rec.balances.principalAfterWei, rec.balances.principalBeforeWei);
@@ -53,7 +53,7 @@ test("ORDER-0066: web, browser, signer allowlist, and research-sandbox status pr
   assert.equal(browserDep.contracts.ResearchSandboxRegistry.address, REGISTRY);
   assert.equal(cfg.deployments.researchSandboxRegistry, REGISTRY);
   assert.ok(worker.includes(REGISTRY.toLowerCase()));
-  for (const sel of ["0xa06f5174", "0xd02a2dee", "0x494a6ef2", "0x08c42efd", "0x896204f3", "0x2662951d", "0xa2256882"]) {
+  for (const sel of ["0xa06f5174", "0xd02a2dee", "0x494a6ef2", "0x08c42efd", "0xb23336c9", "0x2662951d", "0xa2256882"]) {
     assert.ok(worker.includes(sel), `missing selector ${sel}`);
   }
   assert.ok(gate.includes("!== 48") || gate.includes("!== 43"));

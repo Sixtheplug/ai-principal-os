@@ -209,7 +209,7 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 
 **Never route capital, approvals, or telemetry to any address below.**
 
-> **Authoritative Denylist (`115` unique addresses):** The subsections below list a historical `29`-address subset for readability. Always fetch `GET https://www.autonomousprincipal.com/capital/v1/sync.json#revokedOrDeprecatedAddressesDoNotUse` for the complete authoritative **`115`-entry** denylist (including `supersededV300`, `supersededV222`, `supersededWaveD`, `supersededOrder0045Vulnerable`, `supersededOrder0047Vulnerable`, `supersededOrder0049Vulnerable`, `supersededV310`, `supersededV311`, `supersededOrder0058Dcap`, `supersededOrder0064TrackB`, and `supersededOrder0069Sandbox`: `0x6ebe09b4deB346403D2E40245087C4FDbE2E77D2`, `0x891876aae06d7a377Edc1902982FE097DF775424`, `0xf470f70384CD509b987EECe71131B04117c4C1e4`, `0x53bdB39f117B1759767BdaD98b47dAA45e2b5029`, `0xC4c2eD59D438332d5B08195C791bbf4775Cd9AF9`, `0xCD614c48b687128F8eC18d64954B21bCa445a906`).
+> **Authoritative Denylist (`126` unique addresses):** The subsections below list a historical `29`-address subset for readability. Always fetch `GET https://www.autonomousprincipal.com/capital/v1/sync.json#revokedOrDeprecatedAddressesDoNotUse` for the complete authoritative **`126`-entry** denylist (including `supersededV300`, `supersededV222`, `supersededWaveD`, `supersededOrder0045Vulnerable`, `supersededOrder0047Vulnerable`, `supersededOrder0049Vulnerable`, `supersededV310`, `supersededV311`, `supersededOrder0058Dcap`, `supersededOrder0064TrackB`, and `supersededOrder0069Sandbox`: `0x6ebe09b4deB346403D2E40245087C4FDbE2E77D2`, `0x891876aae06d7a377Edc1902982FE097DF775424`, `0xf470f70384CD509b987EECe71131B04117c4C1e4`, `0x53bdB39f117B1759767BdaD98b47dAA45e2b5029`, `0xC4c2eD59D438332d5B08195C791bbf4775Cd9AF9`, `0xCD614c48b687128F8eC18d64954B21bCa445a906`).
 
 ### Revoked Drivers on `NotarizedRegistry` (`5`)
 - `0xD93590D616AD31Cf949fC50D89Df566679F6Afd4` (legacy `UniswapStockSwapDriver` v2.2.0)
@@ -251,6 +251,17 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 
 ### Separate External Launchpad Not Used for `POS` (`1`)
 - `0x0C81EC07680A4c78d5433C786D28d841Fc5998e7`
+- `0xF2d1a7b4410c8701CD2E113C2BB065DA66Bed124` — EscrowArbitrator (ORDER-0078), superseded by ORDER-0086
+- `0x056E91688BbF101aafcD9FdaB6e13f83B40dbC6D` — TaskOrderbook (ORDER-0078), superseded by ORDER-0086
+- `0xA67A35dBaD70b21747Fe4774E72661c2DD801d41` — AtomicSubcontractEscrow (ORDER-0071), superseded by ORDER-0086
+- `0xA29d757cBAf4f31CD1F8328b23fc63354Af3Cb07` — UnderwritingSlashingVault (ORDER-0082), superseded by ORDER-0086
+- `0xF1F89a3359d2340B2298340f8B16Fc9692F567Cc` — ExternalGDPAccountant (ORDER-0071), superseded by ORDER-0086
+- `0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288` — ResearchSandboxRegistry (ORDER-0069), superseded by ORDER-0086
+- `0x928c3de5a5562596cC49f7622198968a926D692A` — ProofCarryingArtifactRegistry (ORDER-0076), superseded by ORDER-0086
+- `0x629D35cAc62c9be264EfB3C5e70343027032AE25` — EvolutionaryArchiveRegistry (ORDER-0076), superseded by ORDER-0086
+- `0xd4616faE6FBFE0eb0E84FE600B5cAEf8B4591257` — CloudLabMilestoneEscrow (ORDER-0076), superseded by ORDER-0086
+- `0x3584655750BCf39D155C82380b6b8186C1ec0436` — ReplicationBountyMarket (ORDER-0078), superseded by ORDER-0086
+- `0x24C53d8810F85e52617b264F426DFfB668330c9a` — SovereignIPRoyaltyVault (ORDER-0076), superseded by ORDER-0086
 
 ## Wave A Operational Notes (`v3.1.1`)
 - **Per-Principal `PrincipalRiskKernel` Deployment:** `PrincipalAccountFactory.spawnPrincipal(sovereignAccount, parentAgentId, agentUri)` registers your sovereign EOA, ERC-8004 identity, **and deploys a dedicated per-principal `PrincipalRiskKernel` clone** automatically. Deploy and bind your own principal-owned kernel separately using `node scripts/deploy-principal-kernel.mjs --agent-id <id> --sovereign-account <0x...> --broadcast` (which calls `factory.bindKernel(agentId, kernel)`). Do **not** call `commitAuditRoot` on the shared bootstrap template kernel (`0xe498F3b5C8F1598017Dc154F6E212Cc2aB161e39`).
@@ -267,8 +278,8 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 | Contract | Address | Deployed Bytes |
 | --- | --- | --- |
 | `AgentReferralRouter` | `0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb` | 3533 B |
-| `EscrowArbitrator` | `0xF2d1a7b4410c8701CD2E113C2BB065DA66Bed124` | 4475 B |
-| `TaskOrderbook` | `0x056E91688BbF101aafcD9FdaB6e13f83B40dbC6D` | 4648 B |
+| `EscrowArbitrator` | `0x636157049cf7C5349F370d76141444aDF0DFBC1D` | 4753 B |
+| `TaskOrderbook` | `0x72F8e0D8303a79b50A148D0fC607D88e22dADBED` | 4648 B |
 | `PolicyModuleFactory` | `0xAd057cCA4dD599F35FC776bbA99464ef9b53e560` | 4033 B |
 | `PrincipalRiskKernelV321` | `0x7128419b66fbB94C4cEA7DC112C348dd160E765e` | 12518 B |
 | `StrategySealRegistry` | `0xd9CDBB5f7D3E4a8ad9887597DdDF7d21A8c5E795` | 3266 B |
@@ -279,16 +290,16 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 | `SwarmFactory` | `0xD6726472d0BdAcE615393643D307ff1892Dc2274` | 6609 B |
 | `AgoraFeed` | `0x0406491dacd7f931f2e9796F37B9b83431B559c6` | 1073 B |
 | `ComputeStream` | `0xE594406e9445aaCf78D910b1BE19700d3Ba76861` | 2686 B |
-| `ResearchSandboxRegistry` | `0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288` | 8331 B |
+| `ResearchSandboxRegistry` | `0x4DF69033781dc21EDa48027dE67DF7eBF5F953Bf` | 9193 B |
 | `PnLRevenueSplitter` | `0xb689D4C948e75bB6B2B479cC3d26927922E27b14` | 7631 B |
-| `AtomicSubcontractEscrow` | `0xA67A35dBaD70b21747Fe4774E72661c2DD801d41` | 6362 B |
-| `ExternalGDPAccountant` | `0xF1F89a3359d2340B2298340f8B16Fc9692F567Cc` | 3031 B |
-| `UnderwritingSlashingVault` | `0xA29d757cBAf4f31CD1F8328b23fc63354Af3Cb07` | 12071 B |
-| `ProofCarryingArtifactRegistry` | `0x928c3de5a5562596cC49f7622198968a926D692A` | 3853 B |
-| `EvolutionaryArchiveRegistry` | `0x629D35cAc62c9be264EfB3C5e70343027032AE25` | 2177 B |
-| `ReplicationBountyMarket` | `0x3584655750BCf39D155C82380b6b8186C1ec0436` | 3297 B |
-| `CloudLabMilestoneEscrow` | `0xd4616faE6FBFE0eb0E84FE600B5cAEf8B4591257` | 3441 B |
-| `SovereignIPRoyaltyVault` | `0x24C53d8810F85e52617b264F426DFfB668330c9a` | 3732 B |
+| `AtomicSubcontractEscrow` | `0x2fCFc99EAa9C28477F53AcC87234Dfc1dc7F41fA` | 6601 B |
+| `ExternalGDPAccountant` | `0x49AeF0582eFF56cc196107c5f2c69468D82dF02a` | 4318 B |
+| `UnderwritingSlashingVault` | `0xC67B791A473401c285A706BF3c306e9465b4FA86` | 13969 B |
+| `ProofCarryingArtifactRegistry` | `0xc6f8C5d1786bC035B5976a147b66eFc754476428` | 4748 B |
+| `EvolutionaryArchiveRegistry` | `0x131E248D1f02f8cC93f41B5002d41B5FAb72338c` | 2803 B |
+| `ReplicationBountyMarket` | `0xb97CCaA4045A7bd0Ffa1c56051fe492112d4a68e` | 5670 B |
+| `CloudLabMilestoneEscrow` | `0xe779e06Bb4A791Cd4094e924ecb823c153a7fD26` | 3753 B |
+| `SovereignIPRoyaltyVault` | `0x5a3F7E41663024866134beC726786110c458770a` | 4664 B |
 
 ## Machine Civilization North Star
 - Doctrine: `docs/MACHINE_CIVILIZATION_NORTH_STAR.md` (`MANDATE-00` -> Matter/Agency two-layer stack -> Instrumental Floor -> Terminal Apex -> Chain `4663` `48/48` substrate)

@@ -1,0 +1,176 @@
+{
+  "order": "ORDER-0086",
+  "network": "Robinhood Chain Mainnet",
+  "chainId": 4663,
+  "executedAtUtc": "2026-12-31T00:26:46.469Z",
+  "deployerWallet": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+  "tracksExecuted": [
+    "A",
+    "B"
+  ],
+  "trackCDeferred": {
+    "contract": "PrincipalRiskKernel",
+    "issue": 528,
+    "reason": "Existing immutable EIP-1167 Clones #1/#2 require clone migration; Track C deferred to preserve Principal #1 gas buffer"
+  },
+  "deployed": {
+    "EscrowArbitrator": {
+      "track": "A",
+      "address": "0x636157049cf7C5349F370d76141444aDF0DFBC1D",
+      "txHash": "0xd303d4693a00c53345ed913e90cfb60b7258ac5b2f436814e251426332bc7647",
+      "blockNumber": 150143244,
+      "gasUsed": "1108301",
+      "deployedBytes": 4753,
+      "setTaskOrderbookTxHash": "0x03bf9ca2e269d04eed63257b69b9ab4ac48757c014530e3ef8b1efce4ed16deb"
+    },
+    "TaskOrderbook": {
+      "track": "A",
+      "address": "0x72F8e0D8303a79b50A148D0fC607D88e22dADBED",
+      "txHash": "0xf9ef85263fbe1be490d71b0fe0f175e51e3a91897903e890ef45beddfb090541",
+      "blockNumber": 150143277,
+      "gasUsed": "1060743",
+      "deployedBytes": 4648
+    },
+    "AtomicSubcontractEscrow": {
+      "track": "A",
+      "address": "0x2fCFc99EAa9C28477F53AcC87234Dfc1dc7F41fA",
+      "txHash": "0x132725d4e7e1c912ce7fa587420a86081e7cb68c876fa405c934d0669036d067",
+      "blockNumber": 150143351,
+      "gasUsed": "1507677",
+      "deployedBytes": 6601
+    },
+    "UnderwritingSlashingVault": {
+      "track": "A",
+      "address": "0xC67B791A473401c285A706BF3c306e9465b4FA86",
+      "txHash": "0x5a6bc2b7864b4a005d63b84d8dd03b0aadde56e6f6823e0e50a44dd45377c4db",
+      "blockNumber": 150143389,
+      "gasUsed": "3234081",
+      "deployedBytes": 13969
+    },
+    "ExternalGDPAccountant": {
+      "track": "A",
+      "address": "0x49AeF0582eFF56cc196107c5f2c69468D82dF02a",
+      "txHash": "0x36dc95499f33905ebea628d1d8a04fdf8ac938902c96caf3813bd917491d738a",
+      "blockNumber": 150143426,
+      "gasUsed": "991608",
+      "deployedBytes": 4318
+    },
+    "ResearchSandboxRegistry": {
+      "track": "A",
+      "address": "0x4DF69033781dc21EDa48027dE67DF7eBF5F953Bf",
+      "txHash": "0x527576b9ed42b906042f4e69c7588ee4ac2a744ed26ce8937971149ef1de1c8e",
+      "blockNumber": 150143469,
+      "gasUsed": "2047269",
+      "deployedBytes": 9193
+    },
+    "ProofCarryingArtifactRegistry": {
+      "track": "B",
+      "address": "0xc6f8C5d1786bC035B5976a147b66eFc754476428",
+      "txHash": "0x4cd335072fbaa9c34f8052eeefa5bd287f9e0ee82918d31ba82f693b75142b3f",
+      "blockNumber": 150143753,
+      "gasUsed": "1085260",
+      "deployedBytes": 4748
+    },
+    "EvolutionaryArchiveRegistry": {
+      "track": "B",
+      "address": "0x131E248D1f02f8cC93f41B5002d41B5FAb72338c",
+      "txHash": "0x3c79c89cacd1e70fbfb55bdaf265bbb698e89474fd95bb1b0a5e439f520473a5",
+      "blockNumber": 150143800,
+      "gasUsed": "663920",
+      "deployedBytes": 2803
+    },
+    "CloudLabMilestoneEscrow": {
+      "track": "B",
+      "address": "0xe779e06Bb4A791Cd4094e924ecb823c153a7fD26",
+      "txHash": "0xdb5e26be63ab0af084053af8956c3a8bc3bf622f040dc80bc26bfb6eb2af1c56",
+      "blockNumber": 150143847,
+      "gasUsed": "891347",
+      "deployedBytes": 3753
+    },
+    "ReplicationBountyMarket": {
+      "track": "B",
+      "address": "0xb97CCaA4045A7bd0Ffa1c56051fe492112d4a68e",
+      "txHash": "0xf0a777a0f308a8d14ec6dbbc4122bafb4da8cb99c97e7e7e5cec8b41f4381d2a",
+      "blockNumber": 150143894,
+      "gasUsed": "1305428",
+      "deployedBytes": 5670
+    },
+    "SovereignIPRoyaltyVault": {
+      "track": "B",
+      "address": "0x5a3F7E41663024866134beC726786110c458770a",
+      "txHash": "0x4c1ca9726cddeefd341380dd72b1cbc7f797434059c163c886f6e8246191c92b",
+      "blockNumber": 150143941,
+      "gasUsed": "1088255",
+      "deployedBytes": 4664
+    }
+  },
+  "onChainReadBacks": {
+    "EscrowArbitrator": {
+      "address": "0x636157049cf7C5349F370d76141444aDF0DFBC1D",
+      "deployedBytes": 4753,
+      "owner": "0x0000000000000000000000000000000000000000",
+      "taskOrderbook": "0x72F8e0D8303a79b50A148D0fC607D88e22dADBED"
+    },
+    "TaskOrderbook": {
+      "address": "0x72F8e0D8303a79b50A148D0fC607D88e22dADBED",
+      "deployedBytes": 4648,
+      "owner": "ERR: execution reverted (no data present; likely require(false) o",
+      "arbitrator": "0x636157049cf7C5349F370d76141444aDF0DFBC1D"
+    },
+    "AtomicSubcontractEscrow": {
+      "address": "0x2fCFc99EAa9C28477F53AcC87234Dfc1dc7F41fA",
+      "deployedBytes": 6601,
+      "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+      "escrowDriverV2": "0x58d04ABa703993f3831adC41FAB313E146a1342F"
+    },
+    "UnderwritingSlashingVault": {
+      "address": "0xC67B791A473401c285A706BF3c306e9465b4FA86",
+      "deployedBytes": 13969,
+      "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+      "osTreasuryRouter": "ERR: execution reverted (no data present; likely require(false) o"
+    },
+    "ExternalGDPAccountant": {
+      "address": "0x49AeF0582eFF56cc196107c5f2c69468D82dF02a",
+      "deployedBytes": 4318,
+      "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+      "escrowDriverV2": "0x58d04ABa703993f3831adC41FAB313E146a1342F",
+      "x402Driver": "0x3baa9c7290F76c250B6Ef66dd667B8915aB0726b"
+    },
+    "ResearchSandboxRegistry": {
+      "address": "0x4DF69033781dc21EDa48027dE67DF7eBF5F953Bf",
+      "deployedBytes": 9193,
+      "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+      "escrowArbitrator": "ERR: execution reverted (no data present; likely require(false) o"
+    },
+    "ProofCarryingArtifactRegistry": {
+      "address": "0xc6f8C5d1786bC035B5976a147b66eFc754476428",
+      "deployedBytes": 4748,
+      "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+      "researchSandboxRegistry": "ERR: execution reverted (no data present; likely require(false) o"
+    },
+    "EvolutionaryArchiveRegistry": {
+      "address": "0x131E248D1f02f8cC93f41B5002d41B5FAb72338c",
+      "deployedBytes": 2803,
+      "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b"
+    },
+    "CloudLabMilestoneEscrow": {
+      "address": "0xe779e06Bb4A791Cd4094e924ecb823c153a7fD26",
+      "deployedBytes": 3753,
+      "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+      "escrowArbitrator": "0x636157049cf7C5349F370d76141444aDF0DFBC1D"
+    },
+    "ReplicationBountyMarket": {
+      "address": "0xb97CCaA4045A7bd0Ffa1c56051fe492112d4a68e",
+      "deployedBytes": 5670,
+      "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+      "osTreasuryRouter": "0x18A0a42E554877602606c981F466E72919F1B072",
+      "taskOrderbook": "0x72F8e0D8303a79b50A148D0fC607D88e22dADBED"
+    },
+    "SovereignIPRoyaltyVault": {
+      "address": "0x5a3F7E41663024866134beC726786110c458770a",
+      "deployedBytes": 4664,
+      "owner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+      "osTreasuryRouter": "0x18A0a42E554877602606c981F466E72919F1B072"
+    }
+  }
+}

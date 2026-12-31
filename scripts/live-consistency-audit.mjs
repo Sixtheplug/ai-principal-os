@@ -1313,7 +1313,7 @@ async function main() {
         Number(sandboxJson?.minOosSessions) === 15 &&
         Number(sandboxJson?.maxPromotionsPerWeek) === 2 &&
         sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0075" &&
-        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0xb11a5a6d82c0a8898ab9beab1f7bc4bafba62288" &&
+        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0x4df69033781dc21eda48027de67df7ebf5f953bf" &&
         String(sandboxJson?.strategySealRegistry || "").toLowerCase() === "0xd9cdbb5f7d3e4a8ad9887597dddf7d21a8c5e795" &&
         String(sandboxJson?.stateAnchor || "").toLowerCase() === "0x01fa3743124add44a8e4ccd2b1c053454dd2a60c",
       `status=${sandboxRes.status} maxCall=${sandboxJson?.maxCallUsdg6} registry=${sandboxJson?.onchainRegistryStatus}`,
@@ -1348,7 +1348,7 @@ async function main() {
     record(
       "order0065_400_research_manifest_commit",
       commitOut?.unsignedOnly === true &&
-        String(commitOut?.to || "").toLowerCase() === "0xb11a5a6d82c0a8898ab9beab1f7bc4bafba62288" &&
+        String(commitOut?.to || "").toLowerCase() === "0x4df69033781dc21eda48027de67df7ebf5f953bf" &&
         String(commitOut?.selector || "") === "0x494a6ef2" &&
         String(commitOut?.data || "").startsWith("0x494a6ef2"),
       `selector=${commitOut?.selector} to=${commitOut?.to}`,
@@ -1370,12 +1370,12 @@ async function main() {
       `selector=${anchorOut?.selector} to=${anchorOut?.to}`,
       "critical"
     );
-    const registryAddr = "0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288";
+    const registryAddr = "0x4DF69033781dc21EDa48027dE67DF7eBF5F953Bf";
     const registryCode = await rpcCall("eth_getCode", [registryAddr, "latest"]);
     const registryBytes = registryCode && registryCode !== "0x" ? (registryCode.length - 2) / 2 : 0;
     record(
       "order0067_research_sandbox_bytecode",
-      registryBytes === 8331,
+      registryBytes === 9193,
       `addr=${registryAddr} bytes=${registryBytes}`,
       "critical"
     );
@@ -1413,7 +1413,7 @@ async function main() {
       manifestDigest: "0xd9481a669561e506cd1e6a9c9451d661c6aab1d69e54fa8da4c054eef2a1ea7e",
       salt: "0x" + "cd".repeat(32),
     };
-    const expectedCommitment = "0xe492f9cbc186a013706c7d4f788bc4af9f184fc62f0ba43db94d3c54eb20442d";
+    const expectedCommitment = "0x5efcf53871877e1240a3f86d9e65e22f7c2e2e99e36a24747238feccbaad4840";
     const strategySealCommitment = "0xf5327eb5851e5ebd55c655b84108d7e6335921d56652d4a65efdd13b14a7fe21";
     const word = (hex) => hex.slice(2).toLowerCase().padStart(64, "0");
     // computeCommitment(address,address,bytes32,bytes32)
@@ -2251,10 +2251,6 @@ async function main() {
       ["treasuryRouter", "0x19600140"],
     ];
     const knownPendingPointers = new Map([
-      ["AtomicSubcontractEscrow.escrowDriverV2", "https://github.com/Sixtheplug/ai-principal-os/issues/524"],
-      ["ExternalGDPAccountant.escrowDriverV2", "https://github.com/Sixtheplug/ai-principal-os/issues/525"],
-      ["ExternalGDPAccountant.x402Driver", "https://github.com/Sixtheplug/ai-principal-os/issues/526"],
-      ["CloudLabMilestoneEscrow.escrowArbitrator", "https://github.com/Sixtheplug/ai-principal-os/issues/527"],
       ["SubAgentEscrowDriver.identityRegistry", "legacy_v1_historical_exit_only"],
       ["AgentReferralRouter.x402ProofDriver", "legacy_order0052_pending_followup"],
     ]);
@@ -2305,13 +2301,13 @@ async function main() {
       fetch(`${PROD_BASE}/capital/v1/north-star`).then((r) => r.json()).catch(() => null),
     ]);
     const cmAdvOk =
-      cmAdvRes?.securityAdvisory?.status === "PENDING_ORDER_0086_HARDENING" &&
+      cmAdvRes?.securityAdvisory?.status === "TRACK_A_AND_B_DEPLOYED_TRACK_C_DEFERRED" &&
       Array.isArray(cmAdvRes?.securityAdvisory?.revokedPointerCutovers) &&
-      cmAdvRes.securityAdvisory.revokedPointerCutovers.length === 4;
+      cmAdvRes.securityAdvisory.revokedPointerCutovers.length === 0;
     const nsAdvOk =
-      nsAdvRes?.securityAdvisory?.status === "PENDING_ORDER_0086_HARDENING" &&
+      nsAdvRes?.securityAdvisory?.status === "TRACK_A_AND_B_DEPLOYED_TRACK_C_DEFERRED" &&
       Array.isArray(nsAdvRes?.securityAdvisory?.revokedPointerCutovers) &&
-      nsAdvRes.securityAdvisory.revokedPointerCutovers.length === 4;
+      nsAdvRes.securityAdvisory.revokedPointerCutovers.length === 0;
     record(
       "order0085_security_advisory_endpoints",
       Boolean(cmAdvOk && nsAdvOk),

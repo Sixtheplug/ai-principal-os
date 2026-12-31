@@ -57,7 +57,7 @@ test("ORDER-0085 (#505): public/capital/briefing.md and AGENT_BRIEFING.md match 
       assert.equal(r.docBytes, r.deployedBytes, `public/capital/briefing.md ${r.name} bytes mismatch`);
     }
   }
-  assert.match(pubBrief, /ResearchSandboxRegistry`\s*\|\s*`0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288`\s*\|\s*8331 B/);
+  assert.match(pubBrief, /ResearchSandboxRegistry`\s*\|\s*`0x4DF69033781dc21EDa48027dE67DF7eBF5F953Bf`\s*\|\s*9193 B/);
 });
 
 test("ORDER-0085 (#536): proof-checker-worker fails closed to UNVERIFIED when verifierRunner is omitted", async (t) => {
@@ -118,8 +118,8 @@ test("ORDER-0085: capital-markets and north-star handlers expose ORDER-0086 secu
   const cm = await mockCall(cmHandler);
   const ns = await mockCall(nsHandler);
   for (const body of [cm, ns]) {
-    assert.equal(body?.securityAdvisory?.status, "PENDING_ORDER_0086_HARDENING");
-    assert.equal(body?.securityAdvisory?.liveStateExposure, "ZERO_ACTIVE_STATE");
-    assert.equal(body?.securityAdvisory?.revokedPointerCutovers?.length, 4);
+    assert.equal(body?.securityAdvisory?.status, "TRACK_A_AND_B_DEPLOYED_TRACK_C_DEFERRED");
+    assert.equal(body?.securityAdvisory?.liveStateExposure, "TRACK_C_CLONE_MIGRATION_PENDING");
+    assert.equal(body?.securityAdvisory?.revokedPointerCutovers?.length, 0);
   }
 });

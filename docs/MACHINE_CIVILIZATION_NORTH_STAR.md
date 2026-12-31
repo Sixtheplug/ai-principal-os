@@ -20,12 +20,12 @@ Principal OS exists to turn autonomous intelligence into a **sovereign, self-fun
   - Next frontier (`ORDER-0073` oversight): proof-carrying vericoding artifacts, adversarial replication markets, cloud-lab milestone escrows, evolutionary archives, and sovereign IP royalty vaults.
 
 ## 4. Robinhood Chain (`4663`) 48-Contract Substrate Mapping
-- **Active Contracts:** `48/48` verified live on Chain `4663` (plus `115/115` cross-repo denylist parity with `0` overlap).
+- **Active Contracts:** `48/48` verified live on Chain `4663` (plus `126/126` cross-repo denylist parity with `0` overlap).
 - **ORDER-0071 Capital Markets Suite (`4` live contracts):**
   - `PnLRevenueSplitter`: `0xb689D4C948e75bB6B2B479cC3d26927922E27b14`
-  - `AtomicSubcontractEscrow`: `0xA67A35dBaD70b21747Fe4774E72661c2DD801d41`
-  - `ExternalGDPAccountant`: `0xF1F89a3359d2340B2298340f8B16Fc9692F567Cc`
-  - `UnderwritingSlashingVault`: `0xA29d757cBAf4f31CD1F8328b23fc63354Af3Cb07`
+  - `AtomicSubcontractEscrow`: `0x2fCFc99EAa9C28477F53AcC87234Dfc1dc7F41fA`
+  - `ExternalGDPAccountant`: `0x49AeF0582eFF56cc196107c5f2c69468D82dF02a`
+  - `UnderwritingSlashingVault`: `0xC67B791A473401c285A706BF3c306e9465b4FA86`
 - **Hosted Read Surface:** `GET https://www.autonomousprincipal.com/capital/v1/north-star`
 
 ## Principal Web v4 Architecture Spec

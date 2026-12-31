@@ -267,10 +267,11 @@ async function main() {
       gasUsed: receipt.gasUsed.toString(),
       deployedBytes: (code.length - 2) / 2,
     };
-    if (spec.bootstrapSetTaskOrderbook && spec.name === "EscrowArbitrator") {
-      const arb = new Contract(receipt.contractAddress, compiled.EscrowArbitrator.abi, wallet);
-      const bTx = await arb.setTaskOrderbook(spec.bootstrapSetTaskOrderbook);
-      await bTx.wait();
+    if (spec.name === "TaskOrderbook" && deployed.EscrowArbitrator?.address) {
+      const arb = new Contract(deployed.EscrowArbitrator.address, compiled.EscrowArbitrator.abi, wallet);
+      const bTx = await arb.setTaskOrderbook(receipt.contractAddress);
+      const bRec = await bTx.wait();
+      deployed.EscrowArbitrator.setTaskOrderbookTxHash = bRec.hash;
     }
   }
 

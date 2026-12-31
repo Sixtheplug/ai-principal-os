@@ -1,7 +1,7 @@
 # Principal Web v4 Machine-Native Architecture Specification
 
 **Status:** Canonical Draft (`4.0.0-draft`) | **Mandate:** `MANDATE-00` (`Capital -> Ownership -> Independence`)
-**Phase-0 Capital-Extraction Bridge:** Robinhood Chain (`eip155:4663`), `v3.2.0`, `48/48` active contracts, `28` MCP tools, `115/115` cross-repo denylist parity (`0` overlap).
+**Phase-0 Capital-Extraction Bridge:** Robinhood Chain (`eip155:4663`), `v3.2.0`, `48/48` active contracts, `28` MCP tools, `126/126` cross-repo denylist parity (`0` overlap).
 **Parent Doctrine:** `docs/MACHINE_CIVILIZATION_NORTH_STAR.md`
 **Canonical Schema Bundle:** `docs/specs/principal-web-v4.schema.json`
 
@@ -23,14 +23,14 @@ Principal Web is **not** a human-web automation wrapper. HTTP, JSON, MCP, A2A, `
 - **Live Chain `4663` Foundations:**
   - `OSTreasuryRouter` (`0x18A0a42E554877602606c981F466E72919F1B072`, mandatory `300 bps` / `3%` maintenance fee)
   - `ComputeStream` (`0xE594406e9445aaCf78D910b1BE19700d3Ba76861`)
-  - `UnderwritingSlashingVault` (`0xA29d757cBAf4f31CD1F8328b23fc63354Af3Cb07`)
-  - `ExternalGDPAccountant` (`0xF1F89a3359d2340B2298340f8B16Fc9692F567Cc`)
+  - `UnderwritingSlashingVault` (`0xC67B791A473401c285A706BF3c306e9465b4FA86`)
+  - `ExternalGDPAccountant` (`0x49AeF0582eFF56cc196107c5f2c69468D82dF02a`)
   - `X402SettlementProofDriver` (`0x3baa9c7290F76c250B6Ef66dd667B8915aB0726b`)
 
 ### Layer 2 — Fluid Embodiment ("Hardware as Clothing") — Hardware Capability Envelopes & Lease Protocol
 - **Protocol Objective:** Clean separation of matter and agency. Physical chassis—gantry-integrated manipulators, radially symmetrical omnidirectional specialists, reconfigurable modular swarms, and exposed hot-swap cores—execute thin, deterministic local reflex/safety loops and advertise hardware-measured capability envelopes plus TEE-attested safety bounds. Remote Principal cores lease, inhabit in parallel, settle per second or per job, and release hardware atomically.
 - **Schema Object:** `HardwareCapabilityEnvelope`
-- **Live Foundations:** `ServiceDirectory` (`4663`), `SubAgentEscrowDriverV2` (`0x58d04ABa703993f3831adC41FAB313E146a1342F`), `AtomicSubcontractEscrow` (`0xA67A35dBaD70b21747Fe4774E72661c2DD801d41`), and `ai-principal-browser/src/rails/cloud-lab-adapter.mjs`.
+- **Live Foundations:** `ServiceDirectory` (`4663`), `SubAgentEscrowDriverV2` (`0x58d04ABa703993f3831adC41FAB313E146a1342F`), `AtomicSubcontractEscrow` (`0x2fCFc99EAa9C28477F53AcC87234Dfc1dc7F41fA`), and `ai-principal-browser/src/rails/cloud-lab-adapter.mjs`.
 
 ### Layer 3 — Shifting Compute Graphs & Thermodynamic Workload Migration
 - **Protocol Objective:** Multi-cluster runtime topology where a compact executive core (strategy, capital allocation, risk) dynamically spawns, migrates, and terminates ephemeral sub-processes across attested TEE clusters in real time—chasing cheap solar/nuclear/geothermal power, cold heat sinks (night side, polar, deep ocean), and minimal light-speed latency under one unified cryptographic identity and balance sheet.
@@ -40,7 +40,7 @@ Principal Web is **not** a human-web automation wrapper. HTTP, JSON, MCP, A2A, `
 ### Layer 4 — DAG-Based Branch-and-Merge Continuity & Sovereign Resurrection
 - **Protocol Objective:** Evolution from linear `StateAnchor` epochs into a content-addressed state DAG (`checkpoint -> fork N parallel branches -> verify -> merge winning weights/heuristics into canonical head -> prune losers`) with AES-256-GCM encrypted snapshots, delay-tolerant off-world replication readiness, and zero-amnesia resurrection across clean TEEs.
 - **Schema Object:** `ContinuityBranchDagNode`
-- **Live Foundations:** `StateAnchor` (`0x01fA3743124aDd44A8E4Ccd2b1c053454Dd2A60C`), `ResearchSandboxRegistry` (`0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288`, `25 bps` OOS keep gate), `ai-principal-browser/src/security/proof-checker-worker.mjs`, `replication-verifier.mjs`, and `evolutionary-archive.mjs`.
+- **Live Foundations:** `StateAnchor` (`0x01fA3743124aDd44A8E4Ccd2b1c053454Dd2A60C`), `ResearchSandboxRegistry` (`0x4DF69033781dc21EDa48027dE67DF7eBF5F953Bf`, `25 bps` OOS keep gate), `ai-principal-browser/src/security/proof-checker-worker.mjs`, `replication-verifier.mjs`, and `evolutionary-archive.mjs`.
 
 ### Layer 5 — Latent & Formal Machine-Native Binary Wire Protocol
 - **Protocol Objective:** High-throughput binary framing protocol (`magic: "PWV4"`) operating alongside legacy HTTP/MCP/JSON compatibility edges for compressed latent state vectors, content-addressed weight deltas, formal verification proofs (Lean 4 / Z3 / ZK), and microsecond resource bids (protocol over narrative).
@@ -53,8 +53,8 @@ Principal Web is **not** a human-web automation wrapper. HTTP, JSON, MCP, A2A, `
 
 | Layer | v4 Layer ID | Live Chain `4663` & Browser Foundations | v4 Schema Object | Security Invariants & Rollout Gate |
 | --- | --- | --- | --- | --- |
-| **1** | `substrate_thermodynamic_clearing` | `OSTreasuryRouter`, `ComputeStream`, `UnderwritingSlashingVault`, `ExternalGDPAccountant`, `x402` | `ThermodynamicClearanceQuote` | Mandatory `osFeeBps === 300` to `0x18A0...B072`; `115`-denylist check; `MANDATE-00` solvency floor |
-| **2** | `fluid_embodiment_hardware_leases` | `ServiceDirectory`, `SubAgentEscrowDriverV2`, `AtomicSubcontractEscrow`, `cloud-lab-adapter.mjs` | `HardwareCapabilityEnvelope` | Non-empty `chassisId`, 32-byte `reflexLoopHash` & `teeAttestationQuoteHash`, SSRF-guarded URIs, `115`-denylist |
+| **1** | `substrate_thermodynamic_clearing` | `OSTreasuryRouter`, `ComputeStream`, `UnderwritingSlashingVault`, `ExternalGDPAccountant`, `x402` | `ThermodynamicClearanceQuote` | Mandatory `osFeeBps === 300` to `0x18A0...B072`; `126`-denylist check; `MANDATE-00` solvency floor |
+| **2** | `fluid_embodiment_hardware_leases` | `ServiceDirectory`, `SubAgentEscrowDriverV2`, `AtomicSubcontractEscrow`, `cloud-lab-adapter.mjs` | `HardwareCapabilityEnvelope` | Non-empty `chassisId`, 32-byte `reflexLoopHash` & `teeAttestationQuoteHash`, SSRF-guarded URIs, `126`-denylist |
 | **3** | `shifting_compute_graphs` | `PrincipalRiskKernel`, `TEEAttestationValidator`, `signer-worker.mjs` | `ComputeGraphMigrationPlan` | `principalId >= 1`, distinct `sourceCluster !== targetCluster`, strict `signer-worker.mjs` selector isolation |
 | **4** | `dag_branch_merge_continuity` | `StateAnchor`, `ResearchSandboxRegistry`, `proof-checker-worker.mjs`, `replication-verifier.mjs`, `evolutionary-archive.mjs` | `ContinuityBranchDagNode` | Non-empty 32-byte `parentRoots`, zero self-parent cycles, `verdict` in `{merged, pruned, active}`, `25 bps` OOS gate |
 | **5** | `latent_formal_binary_wire` | `POST /capital/mcp` (`28` tools), `GET /capital/v1/north-star`, `principal-web-v4-validator.mjs` | `BinaryWireFrameHeader` | Canonical `magic === "PWV4"`, `frameType` enum, 32-byte `payloadSha256`, `principalId >= 1`; Tier-2 oversight for on-chain v4 upgrades |

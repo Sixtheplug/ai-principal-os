@@ -445,7 +445,7 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
       const nonSec6 = stripSec6(bTxt);
       for (const m of nonSec6.matchAll(/0x[0-9a-fA-F]{40}/g)) {
         if (revokedAddrSet.has(m[0].toLowerCase())) {
-          violations.push({
+          countViolations.push({
             file: bPath,
             section: "non_section_6",
             address: m[0],

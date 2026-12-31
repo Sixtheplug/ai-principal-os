@@ -8,14 +8,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OS_ROOT = path.resolve(__dirname, "..");
 const WEB_ROOT = process.env.PRINCIPAL_WEB_ROOT || path.resolve(OS_ROOT, "..", "Autonomous-Principal-");
 
-test("ORDER-0083 (#498, #499, #500): active.json has zero nested revoked pointers, North Star is 48/48 & 115/115, AGENT_BRIEFING.md bytes match active.json", () => {
+test("ORDER-0083 (#498, #499, #500): active.json has zero nested revoked pointers, North Star is 48/48 & 126/126, AGENT_BRIEFING.md bytes match active.json", () => {
   const active = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
   const revokedSet = new Set(
     (active.revokedOrDeprecatedAddressesDoNotUse || []).map((x) =>
       String(typeof x === "string" ? x : x?.address || "").toLowerCase()
     )
   );
-  assert.equal(revokedSet.size, 115);
+  assert.equal(revokedSet.size, 126);
 
   const rep = active.contracts.ERC8004ReputationRegistry;
   assert.equal(rep.escrowDriverV2.toLowerCase(), active.contracts.SubAgentEscrowDriverV2.address.toLowerCase());
@@ -42,7 +42,7 @@ test("ORDER-0083 (#498, #499, #500): active.json has zero nested revoked pointer
 
   const nsTxt = fs.readFileSync(path.join(OS_ROOT, "docs", "MACHINE_CIVILIZATION_NORTH_STAR.md"), "utf8");
   assert.ok(nsTxt.includes("`48/48`"));
-  assert.ok(nsTxt.includes("`115/115`"));
+  assert.ok(nsTxt.includes("`126/126`"));
   assert.ok(!/\b(?:38|39|43)[-\/](?:contract|38|39|43)\b/i.test(nsTxt));
 
   const briefTxt = fs.readFileSync(path.join(OS_ROOT, "AGENT_BRIEFING.md"), "utf8");
@@ -57,7 +57,7 @@ test("ORDER-0083 (#498, #499, #500): active.json has zero nested revoked pointer
   }
 });
 
-test("ORDER-0083 (web #493, #494): sync.json note is dynamic 48/48 & 115/115 and /principal-web reflects 156/156", async (t) => {
+test("ORDER-0083 (web #493, #494): sync.json note is dynamic 48/48 & 126/126 and /principal-web reflects 159/159", async (t) => {
   if (!fs.existsSync(WEB_ROOT)) return t.skip("standalone checkout without ../Autonomous-Principal-");
 
   const { default: syncHandler } = await import(path.join(WEB_ROOT, "api", "capital-sync.mjs"));
@@ -68,11 +68,11 @@ test("ORDER-0083 (web #493, #494): sync.json note is dynamic 48/48 & 115/115 and
   );
   const note = String(syncOut?.v32SidecarPendingHardening?.note || "");
   assert.ok(note.includes("48/48 contracts"), note);
-  assert.ok(note.includes("115/115 denylist parity"), note);
+  assert.ok(note.includes("126/126 denylist parity"), note);
   assert.ok(!/\b(?:38|39|43)\/\1\s+contracts/i.test(note));
 
   const bCount = String(syncOut?.browserTestSuite || "").split("/")[0];
-  assert.ok(/^\d+$/.test(bCount) && Number(bCount) >= 156, `invalid browserTestSuite: ${syncOut?.browserTestSuite}`);
+  assert.ok(/^\d+$/.test(bCount) && Number(bCount) >= 159, `invalid browserTestSuite: ${syncOut?.browserTestSuite}`);
   const pWebHtml = fs.readFileSync(path.join(WEB_ROOT, "public", "principal-web", "index.html"), "utf8");
   assert.ok(pWebHtml.includes(`${bCount}/${bCount} Browser Tests`));
   assert.ok(pWebHtml.includes(`${bCount}/${bCount} Pass`));
