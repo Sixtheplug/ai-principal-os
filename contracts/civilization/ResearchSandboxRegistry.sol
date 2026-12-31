@@ -145,6 +145,8 @@ contract ResearchSandboxRegistry {
     error PromotionNotProposed();
     error ActiveExperimentsPending(uint256 agentId, uint256 count);
     error InsufficientSandboxBalance(uint256 requested, uint256 available);
+    error DecisionAlreadyRecorded(uint256 experimentId);
+    error InvalidEvaluatorAttestation();
 
     constructor(
         address identityRegistry_,
@@ -278,12 +280,15 @@ contract ResearchSandboxRegistry {
         uint256 sessionCount,
         int256 candidateScore,
         uint256 complexityScore,
-        bool crashed
+        bool crashed,
+        bytes calldata evaluatorSig
     ) external returns (Decision decision) {
         Experiment storage e = experiments[experimentId];
         if (e.author == address(0) || e.author != msg.sender) revert Unauthorized();
+        if (e.decision != Decision.NONE) revert DecisionAlreadyRecorded(experimentId);
         if (!e.revealed) revert NotRevealed();
         if (sessionCount < MIN_OOS_SESSIONS) revert InsufficientOosSessions();
+        _verifyEvaluatorAttestation(experimentId, e.author, e.manifestDigest, candidateScore, complexityScore, evaluatorSig);
         (uint80 roundId, int256 price) = _readPrice(e.asset);
         if (price <= 0) revert InvalidChainlinkRound();
 
@@ -309,19 +314,50 @@ contract ResearchSandboxRegistry {
                 }
             }
         }
-        if (e.decision == Decision.NONE) {
-            if (encumberedUsdg6[e.agentId] >= e.callBudgetUsdg6) {
-                encumberedUsdg6[e.agentId] -= e.callBudgetUsdg6;
-            }
-            if (activeExperimentsOf[e.agentId] > 0) {
-                activeExperimentsOf[e.agentId] -= 1;
-            }
+        if (encumberedUsdg6[e.agentId] >= e.callBudgetUsdg6) {
+            encumberedUsdg6[e.agentId] -= e.callBudgetUsdg6;
+        }
+        if (activeExperimentsOf[e.agentId] > 0) {
+            activeExperimentsOf[e.agentId] -= 1;
         }
         e.decision = decision;
         e.resultDigest = keccak256(
             abi.encode(experimentId, e.agentId, e.manifestDigest, sessionCount, candidateScore, complexityScore, decision, roundId)
         );
         emit ExperimentDecided(experimentId, decision, e.resultDigest);
+    }
+
+    function _verifyEvaluatorAttestation(
+        uint256 experimentId,
+        address author,
+        bytes32 manifestDigest,
+        int256 candidateScore,
+        uint256 complexityScore,
+        bytes calldata evaluatorSig
+    ) internal view {
+        if (evaluatorSig.length != 65) revert InvalidEvaluatorAttestation();
+        bytes32 structHash = keccak256(
+            abi.encode(block.chainid, address(this), experimentId, manifestDigest, candidateScore, complexityScore)
+        );
+        bytes32 digest = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", structHash));
+        bytes32 r;
+        bytes32 s;
+        uint8 v;
+        assembly {
+            r := calldataload(evaluatorSig.offset)
+            s := calldataload(add(evaluatorSig.offset, 32))
+            v := byte(0, calldataload(add(evaluatorSig.offset, 64)))
+        }
+        if (v < 27) v += 27;
+        if (v != 27 && v != 28) revert InvalidEvaluatorAttestation();
+        address evaluator = ecrecover(digest, v, r, s);
+        if (evaluator == address(0) || evaluator == author) revert InvalidEvaluatorAttestation();
+        uint256 evalAgentId = IIdentityRegistrySandbox(identityRegistry).agentIdOf(evaluator);
+        if (evalAgentId == 0) revert InvalidEvaluatorAttestation();
+        (address evalSov, , , bool evalActive) = IIdentityRegistrySandbox(identityRegistry).principals(evalAgentId);
+        if (!evalActive || evalSov != evaluator || !ITeeAttestationSandbox(teeValidator).isAttested(evalAgentId)) {
+            revert InvalidEvaluatorAttestation();
+        }
     }
 
     function proposePromotion(

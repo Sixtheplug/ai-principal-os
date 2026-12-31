@@ -6,6 +6,7 @@ interface IIdentityRegistryProof {
         external
         view
         returns (address sovereignAccount, string memory agentUri, uint64 registeredAt, bool active);
+    function agentIdOf(address sovereignAccount) external view returns (uint256);
 }
 
 interface IStateAnchorProof {
@@ -13,10 +14,9 @@ interface IStateAnchorProof {
 }
 
 /// @title ProofCarryingArtifactRegistry
-/// @notice ORDER-0076 (#287, #308, #310): Vericoding & formal-proof artifact registry.
-///         Day-1 Governor-quorum-safe: active registered Principals register and attest
-///         proof-carrying artifacts without touching StateAnchor._latest or requiring
-///         a Governor vote. Enforces <= 128-byte URIs and non-zero digests.
+/// @notice ORDER-0076 (#287, #308, #310) + ORDER-0086 (#535): Vericoding & formal-proof artifact registry.
+///         Author registration initializes verified=false and attestations=0; independent machine-check
+///         verification via verifyProofArtifact() is required before verified=true.
 contract ProofCarryingArtifactRegistry {
     uint256 public constant MAX_URI_BYTES = 128;
 
@@ -43,6 +43,7 @@ contract ProofCarryingArtifactRegistry {
     uint256 public totalProofs;
     mapping(bytes32 => ProofArtifact) public proofs;
     mapping(bytes32 => mapping(address => bool)) public attestedBy;
+    mapping(bytes32 => bytes32) public checkerReceiptOf;
 
     event ArtifactProofRegistered(
         bytes32 indexed proofId,
@@ -53,6 +54,7 @@ contract ProofCarryingArtifactRegistry {
         bytes32 specHash,
         string artifactUri
     );
+    event ArtifactVerified(bytes32 indexed proofId, address indexed verifier, bytes32 checkerReceiptHash);
     event ArtifactAttested(bytes32 indexed proofId, uint256 indexed attestorAgentId, address indexed attestor, bytes32 verifierNoteHash);
     event ArtifactDeprecated(bytes32 indexed proofId, address indexed caller);
 
@@ -65,6 +67,7 @@ contract ProofCarryingArtifactRegistry {
     error ProofNotFound();
     error ProofIsDeprecated();
     error AlreadyAttested();
+    error InvalidVerifierSignature();
 
     constructor(
         address _identityRegistry,
@@ -123,16 +126,57 @@ contract ProofCarryingArtifactRegistry {
             artifactUri: artifactUri,
             sandboxExperimentId: sandboxExperimentId,
             registeredAt: uint64(block.timestamp),
-            attestations: 1,
-            verified: true,
+            attestations: 0,
+            verified: false,
             deprecated: false
         });
-        attestedBy[proofId][msg.sender] = true;
         unchecked {
             totalProofs += 1;
         }
 
         emit ArtifactProofRegistered(proofId, agentId, msg.sender, artifactDigest, leanProofDigest, specHash, artifactUri);
+    }
+
+    function verifyProofArtifact(
+        bytes32 proofId,
+        bytes32 checkerReceiptHash,
+        bytes calldata verifierSig
+    ) external {
+        if (checkerReceiptHash == bytes32(0)) revert ZeroHash();
+        if (verifierSig.length != 65) revert InvalidVerifierSignature();
+        ProofArtifact storage p = proofs[proofId];
+        if (p.registeredAt == 0) revert ProofNotFound();
+        if (p.deprecated) revert ProofIsDeprecated();
+
+        bytes32 structHash = keccak256(
+            abi.encode(block.chainid, address(this), proofId, p.leanProofDigest, p.specHash, checkerReceiptHash)
+        );
+        bytes32 digest = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", structHash));
+        bytes32 r;
+        bytes32 s;
+        uint8 v;
+        assembly {
+            r := calldataload(verifierSig.offset)
+            s := calldataload(add(verifierSig.offset, 32))
+            v := byte(0, calldataload(add(verifierSig.offset, 64)))
+        }
+        if (v < 27) v += 27;
+        if (v != 27 && v != 28) revert InvalidVerifierSignature();
+        address verifier = ecrecover(digest, v, r, s);
+        if (verifier == address(0) || verifier == p.author) revert InvalidVerifierSignature();
+
+        uint256 verifierAgentId = identityRegistry.agentIdOf(verifier);
+        if (verifierAgentId == 0) revert InvalidVerifierSignature();
+        (address sov,,, bool active) = identityRegistry.principals(verifierAgentId);
+        if (!active || sov != verifier) revert InvalidVerifierSignature();
+
+        p.verified = true;
+        checkerReceiptOf[proofId] = checkerReceiptHash;
+        if (!attestedBy[proofId][verifier]) {
+            attestedBy[proofId][verifier] = true;
+            p.attestations += 1;
+        }
+        emit ArtifactVerified(proofId, verifier, checkerReceiptHash);
     }
 
     function attestArtifact(bytes32 proofId, uint256 attestorAgentId, bytes32 verifierNoteHash) external {
@@ -143,6 +187,7 @@ contract ProofCarryingArtifactRegistry {
 
         (address sovereignAccount,,, bool active) = identityRegistry.principals(attestorAgentId);
         if (!active || sovereignAccount != msg.sender) revert UnauthorizedPrincipal();
+        if (msg.sender == p.author) revert InvalidVerifierSignature();
         if (attestedBy[proofId][msg.sender]) revert AlreadyAttested();
 
         attestedBy[proofId][msg.sender] = true;

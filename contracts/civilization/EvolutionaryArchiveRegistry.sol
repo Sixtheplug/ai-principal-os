@@ -10,12 +10,13 @@ interface IIdentityRegistryArchive {
         external
         view
         returns (address sovereignAccount, string memory agentUri, uint64 registeredAt, bool active);
+    function agentIdOf(address sovereignAccount) external view returns (uint256);
 }
 
 /// @title EvolutionaryArchiveRegistry
-/// @notice ORDER-0076 (#290, #310): On-chain evolutionary archive & lineage DAG.
-///         Enforces verified formal proofs (ProofCarryingArtifactRegistry.isVerified)
-///         and a strict MIN_MARGIN_BPS = 25 bps improvement gate over parent candidates.
+/// @notice ORDER-0076 (#290, #310) + ORDER-0086 (#538): On-chain evolutionary archive & lineage DAG.
+///         Enforces independent benchmark attestation on submitCandidate, verified formal proofs
+///         (ProofCarryingArtifactRegistry.isVerified), and a strict MIN_MARGIN_BPS = 25 bps gate.
 contract EvolutionaryArchiveRegistry {
     uint256 public constant MIN_MARGIN_BPS = 25;
 
@@ -60,6 +61,7 @@ contract EvolutionaryArchiveRegistry {
     error UnverifiedProof();
     error InsufficientMarginBps();
     error AlreadyPromoted();
+    error InvalidBenchmarkAttestation();
 
     constructor(
         address _proofRegistry,
@@ -85,13 +87,35 @@ contract EvolutionaryArchiveRegistry {
         bytes32 proofId,
         bytes32 artifactDigest,
         bytes32 niche,
-        int256 scoreBps
+        int256 scoreBps,
+        bytes calldata benchmarkSig
     ) external returns (uint256 candidateId) {
         if (proofId == bytes32(0) || artifactDigest == bytes32(0) || niche == bytes32(0)) revert ZeroHash();
         (address sovereignAccount,,, bool active) = identityRegistry.principals(agentId);
         if (!active || sovereignAccount != msg.sender) revert UnauthorizedPrincipal();
 
         if (parentId != 0 && candidates[parentId].submittedAt == 0) revert UnknownParentCandidate();
+        if (benchmarkSig.length != 65) revert InvalidBenchmarkAttestation();
+        bytes32 structHash = keccak256(
+            abi.encode(block.chainid, address(this), agentId, parentId, proofId, artifactDigest, niche, scoreBps)
+        );
+        bytes32 digest = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", structHash));
+        bytes32 r;
+        bytes32 s;
+        uint8 v;
+        assembly {
+            r := calldataload(benchmarkSig.offset)
+            s := calldataload(add(benchmarkSig.offset, 32))
+            v := byte(0, calldataload(add(benchmarkSig.offset, 64)))
+        }
+        if (v < 27) v += 27;
+        if (v != 27 && v != 28) revert InvalidBenchmarkAttestation();
+        address evaluator = ecrecover(digest, v, r, s);
+        if (evaluator == address(0) || evaluator == msg.sender) revert InvalidBenchmarkAttestation();
+        uint256 evalAgentId = identityRegistry.agentIdOf(evaluator);
+        if (evalAgentId == 0) revert InvalidBenchmarkAttestation();
+        (address evalSov,,, bool evalActive) = identityRegistry.principals(evalAgentId);
+        if (!evalActive || evalSov != evaluator) revert InvalidBenchmarkAttestation();
 
         candidateId = ++totalCandidates;
         candidates[candidateId] = Candidate({

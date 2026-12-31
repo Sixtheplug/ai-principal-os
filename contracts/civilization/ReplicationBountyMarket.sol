@@ -25,14 +25,18 @@ contract ReplicationBountyMarket {
 
     struct Bounty {
         address sponsor;
+        address author;
         bytes32 claimDigest;
         uint256 rewardUsdg6;
+        uint256 authorBondUsdg6;
         uint64 deadline;
         address winningReplicator;
         bytes32 evidenceDigest;
         bool reproduced;
         bool settled;
         bool refunded;
+        bool authorBondSlashed;
+        bool authorBondWithdrawn;
     }
 
     address public immutable owner;
@@ -46,8 +50,10 @@ contract ReplicationBountyMarket {
     mapping(uint256 => Bounty) public bounties;
     uint256 private _locked = 1;
 
-    event BountyCreated(uint256 indexed bountyId, address indexed sponsor, bytes32 indexed claimDigest, uint256 rewardUsdg6, uint64 deadline);
+    event BountyCreated(uint256 indexed bountyId, address indexed sponsor, address indexed author, bytes32 claimDigest, uint256 rewardUsdg6, uint256 authorBondUsdg6, uint64 deadline);
     event BountySettled(uint256 indexed bountyId, address indexed replicator, bytes32 evidenceDigest, bool reproduced, uint256 netUsdg6, uint256 osFeeUsdg6);
+    event AuthorBondSlashed(uint256 indexed bountyId, address indexed challenger, uint256 netUsdg6, uint256 osFeeUsdg6);
+    event AuthorBondWithdrawn(uint256 indexed bountyId, address indexed author, uint256 amountUsdg6);
     event BountyRefunded(uint256 indexed bountyId, address indexed sponsor, uint256 amountUsdg6);
 
     error ZeroAddress();
@@ -59,6 +65,8 @@ contract ReplicationBountyMarket {
     error DeadlinePassed();
     error DeadlineNotReached();
     error UnauthorizedCaller();
+    error InvalidVerifierSignature();
+    error ClaimNotFalsified();
     error TransferFailed();
     error Reentrancy();
 
@@ -93,27 +101,38 @@ contract ReplicationBountyMarket {
         owner = _owner;
     }
 
-    function createBounty(bytes32 claimDigest, uint256 rewardUsdg6, uint64 deadline) external nonReentrant returns (uint256 bountyId) {
+    function createBounty(
+        bytes32 claimDigest,
+        uint256 rewardUsdg6,
+        uint64 deadline,
+        address author,
+        uint256 authorBondUsdg6
+    ) external nonReentrant returns (uint256 bountyId) {
         if (claimDigest == bytes32(0)) revert ZeroHash();
-        if (rewardUsdg6 == 0) revert ZeroAmount();
+        if (rewardUsdg6 == 0 || authorBondUsdg6 == 0) revert ZeroAmount();
+        if (author == address(0)) revert ZeroAddress();
         if (deadline <= block.timestamp) revert InvalidDeadline();
 
-        if (!usdg.transferFrom(msg.sender, address(this), rewardUsdg6)) revert TransferFailed();
+        if (!usdg.transferFrom(msg.sender, address(this), rewardUsdg6 + authorBondUsdg6)) revert TransferFailed();
 
         bountyId = ++totalBounties;
         bounties[bountyId] = Bounty({
             sponsor: msg.sender,
+            author: author,
             claimDigest: claimDigest,
             rewardUsdg6: rewardUsdg6,
+            authorBondUsdg6: authorBondUsdg6,
             deadline: deadline,
             winningReplicator: address(0),
             evidenceDigest: bytes32(0),
             reproduced: false,
             settled: false,
-            refunded: false
+            refunded: false,
+            authorBondSlashed: false,
+            authorBondWithdrawn: false
         });
 
-        emit BountyCreated(bountyId, msg.sender, claimDigest, rewardUsdg6, deadline);
+        emit BountyCreated(bountyId, msg.sender, author, claimDigest, rewardUsdg6, authorBondUsdg6, deadline);
     }
 
     function submitAndSettleReplication(
@@ -121,15 +140,35 @@ contract ReplicationBountyMarket {
         address replicator,
         bytes32 evidenceDigest,
         int256 observedScoreBps,
-        int256 baselineScoreBps
+        int256 baselineScoreBps,
+        bytes calldata verifierSig
     ) external nonReentrant {
         Bounty storage b = bounties[bountyId];
         if (b.sponsor == address(0)) revert BountyNotFound();
         if (b.settled || b.refunded) revert AlreadyClosed();
         if (block.timestamp > b.deadline) revert DeadlinePassed();
-        if (msg.sender != b.sponsor && msg.sender != escrowArbitrator && msg.sender != owner) revert UnauthorizedCaller();
         if (replicator == address(0)) revert ZeroAddress();
         if (evidenceDigest == bytes32(0)) revert ZeroHash();
+        if (verifierSig.length != 65) revert InvalidVerifierSignature();
+
+        bytes32 structHash = keccak256(
+            abi.encode(block.chainid, address(this), bountyId, b.claimDigest, evidenceDigest, observedScoreBps, baselineScoreBps)
+        );
+        bytes32 digest = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", structHash));
+        bytes32 r;
+        bytes32 s;
+        uint8 v;
+        assembly {
+            r := calldataload(verifierSig.offset)
+            s := calldataload(add(verifierSig.offset, 32))
+            v := byte(0, calldataload(add(verifierSig.offset, 64)))
+        }
+        if (v < 27) v += 27;
+        if (v != 27 && v != 28) revert InvalidVerifierSignature();
+        address verifier = ecrecover(digest, v, r, s);
+        if (verifier == address(0) || verifier == b.sponsor || verifier == b.author || verifier == replicator) {
+            revert InvalidVerifierSignature();
+        }
 
         bool reproduced = (observedScoreBps - baselineScoreBps) >= int256(MIN_GAIN_BPS);
         b.winningReplicator = replicator;
@@ -157,7 +196,42 @@ contract ReplicationBountyMarket {
         emit BountySettled(bountyId, replicator, evidenceDigest, true, netPayout, osFee);
     }
 
-    /// @notice Permissionless escape hatch returning 100% of USDG to sponsor after deadline.
+    function slashAuthorBond(uint256 bountyId, address challenger) external nonReentrant {
+        Bounty storage b = bounties[bountyId];
+        if (b.sponsor == address(0)) revert BountyNotFound();
+        if (b.authorBondSlashed || b.authorBondWithdrawn) revert AlreadyClosed();
+        if (b.reproduced || b.evidenceDigest == bytes32(0)) revert ClaimNotFalsified();
+        if (msg.sender != escrowArbitrator && msg.sender != b.winningReplicator && msg.sender != owner) {
+            revert UnauthorizedCaller();
+        }
+        if (challenger == address(0)) revert ZeroAddress();
+
+        b.authorBondSlashed = true;
+        uint256 osFee = (b.authorBondUsdg6 * MAINTENANCE_FEE_BPS + BPS_DENOM - 1) / BPS_DENOM;
+        uint256 netSlash = b.authorBondUsdg6 - osFee;
+        if (osFee > 0) {
+            if (!usdg.approve(address(osTreasuryRouter), osFee)) revert TransferFailed();
+            osTreasuryRouter.depositUsdgRevenue(osFee, BUCKET_MAINTENANCE_3PCT);
+        }
+        if (netSlash > 0) {
+            if (!usdg.transfer(challenger, netSlash)) revert TransferFailed();
+        }
+        emit AuthorBondSlashed(bountyId, challenger, netSlash, osFee);
+    }
+
+    function withdrawAuthorBond(uint256 bountyId) external nonReentrant {
+        Bounty storage b = bounties[bountyId];
+        if (b.sponsor == address(0)) revert BountyNotFound();
+        if (!b.reproduced || !b.settled) revert ClaimNotFalsified();
+        if (b.authorBondSlashed || b.authorBondWithdrawn) revert AlreadyClosed();
+        if (msg.sender != b.author) revert UnauthorizedCaller();
+
+        b.authorBondWithdrawn = true;
+        if (!usdg.transfer(b.author, b.authorBondUsdg6)) revert TransferFailed();
+        emit AuthorBondWithdrawn(bountyId, b.author, b.authorBondUsdg6);
+    }
+
+    /// @notice Permissionless escape hatch returning 100% of reward USDG to sponsor after deadline.
     function claimExpiredBounty(uint256 bountyId) external nonReentrant {
         Bounty storage b = bounties[bountyId];
         if (b.sponsor == address(0)) revert BountyNotFound();
@@ -166,6 +240,10 @@ contract ReplicationBountyMarket {
 
         b.refunded = true;
         if (!usdg.transfer(b.sponsor, b.rewardUsdg6)) revert TransferFailed();
+        if (!b.authorBondSlashed && !b.authorBondWithdrawn && b.evidenceDigest == bytes32(0)) {
+            b.authorBondWithdrawn = true;
+            if (!usdg.transfer(b.author, b.authorBondUsdg6)) revert TransferFailed();
+        }
         emit BountyRefunded(bountyId, b.sponsor, b.rewardUsdg6);
     }
 }

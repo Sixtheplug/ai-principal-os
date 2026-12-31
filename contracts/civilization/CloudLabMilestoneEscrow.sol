@@ -59,6 +59,7 @@ contract CloudLabMilestoneEscrow {
     error UnauthorizedCaller();
     error SpecHashMismatch();
     error AssayDidNotPass();
+    error InvalidLabSignature();
     error TransferFailed();
     error Reentrancy();
 
@@ -123,7 +124,8 @@ contract CloudLabMilestoneEscrow {
         uint256 escrowId,
         bytes32 observedSpecHash,
         bytes32 milestoneDigest,
-        bool passed
+        bool passed,
+        bytes calldata labSig
     ) external {
         Milestone storage m = milestones[escrowId];
         if (m.sponsor == address(0)) revert MilestoneNotFound();
@@ -133,6 +135,24 @@ contract CloudLabMilestoneEscrow {
         if (observedSpecHash != m.specHash) revert SpecHashMismatch();
         if (milestoneDigest == bytes32(0)) revert ZeroHash();
         if (!passed) revert AssayDidNotPass();
+        if (labSig.length != 65) revert InvalidLabSignature();
+
+        bytes32 structHash = keccak256(
+            abi.encode(block.chainid, address(this), escrowId, observedSpecHash, milestoneDigest, passed)
+        );
+        bytes32 digest = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", structHash));
+        bytes32 r;
+        bytes32 s;
+        uint8 v;
+        assembly {
+            r := calldataload(labSig.offset)
+            s := calldataload(add(labSig.offset, 32))
+            v := byte(0, calldataload(add(labSig.offset, 64)))
+        }
+        if (v < 27) v += 27;
+        if (v != 27 && v != 28) revert InvalidLabSignature();
+        address signer = ecrecover(digest, v, r, s);
+        if (signer == address(0) || signer != m.provider) revert InvalidLabSignature();
 
         m.milestoneDigest = milestoneDigest;
         m.assayPassed = true;

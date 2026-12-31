@@ -13,10 +13,26 @@ interface IOSTreasuryRoyalty {
 
 interface IProofRegistryRoyalty {
     function isVerified(bytes32 proofId) external view returns (bool);
+    function proofs(bytes32 proofId)
+        external
+        view
+        returns (
+            uint256 agentId,
+            address author,
+            bytes32 artifactDigest,
+            bytes32 leanProofDigest,
+            bytes32 specHash,
+            string memory artifactUri,
+            uint256 sandboxExperimentId,
+            uint64 registeredAt,
+            uint32 attestations,
+            bool verified,
+            bool deprecated
+        );
 }
 
 /// @title SovereignIPRoyaltyVault
-/// @notice ORDER-0076 (#286, #309): Sovereign IP licensing & pull-over-push royalty vault.
+/// @notice ORDER-0076 (#286, #309) + ORDER-0086 (#544): Sovereign IP licensing & pull-over-push royalty vault.
 ///         Routes mandatory 300 bps ceiling OS fee to OSTreasuryRouter and credits
 ///         net royalties pro-rata across stakeholder pull balances (withdrawRoyalty()).
 contract SovereignIPRoyaltyVault {
@@ -48,8 +64,10 @@ contract SovereignIPRoyaltyVault {
     mapping(bytes32 => License) public licenses;
     mapping(bytes32 => StakeholderShare[]) private _stakeholders;
     mapping(address => uint256) public claimableUsdg6;
+    mapping(bytes32 => mapping(address => bool)) public approvedLicenseRegistrars;
     uint256 private _locked = 1;
 
+    event LicenseRegistrarApproved(bytes32 indexed proofId, address indexed registrar, bool approved);
     event LicenseRegistered(bytes32 indexed licenseId, address indexed licensor, bytes32 artifactDigest, bytes32 proofId, uint16 royaltyBps);
     event RoyaltyPaid(bytes32 indexed licenseId, address indexed payer, uint256 grossUsdg6, uint256 netUsdg6, uint256 osFeeUsdg6);
     event RoyaltyWithdrawn(address indexed stakeholder, uint256 amountUsdg6);
@@ -62,6 +80,7 @@ contract SovereignIPRoyaltyVault {
     error InvalidBpsSum();
     error DuplicateStakeholder();
     error UnverifiedProof();
+    error UnauthorizedLicenseRegistrar();
     error LicenseAlreadyExists();
     error LicenseNotFound();
     error NothingToWithdraw();
@@ -93,6 +112,14 @@ contract SovereignIPRoyaltyVault {
         owner = _owner;
     }
 
+    function approveLicenseRegistrar(bytes32 proofId, address registrar, bool approved) external {
+        if (registrar == address(0)) revert ZeroAddress();
+        (, address author,,,,,,,,,) = proofRegistry.proofs(proofId);
+        if (author == address(0) || msg.sender != author) revert UnauthorizedLicenseRegistrar();
+        approvedLicenseRegistrars[proofId][registrar] = approved;
+        emit LicenseRegistrarApproved(proofId, registrar, approved);
+    }
+
     function registerLicense(
         bytes32 artifactDigest,
         bytes32 proofId,
@@ -102,6 +129,10 @@ contract SovereignIPRoyaltyVault {
     ) external returns (bytes32 licenseId) {
         if (artifactDigest == bytes32(0) || proofId == bytes32(0)) revert ZeroHash();
         if (!proofRegistry.isVerified(proofId)) revert UnverifiedProof();
+        (, address author,,,,,,,,,) = proofRegistry.proofs(proofId);
+        if (msg.sender != author && !approvedLicenseRegistrars[proofId][msg.sender]) {
+            revert UnauthorizedLicenseRegistrar();
+        }
         if (royaltyBps == 0 || royaltyBps > MAX_ROYALTY_BPS) revert InvalidRoyaltyBps();
         if (accounts.length == 0 || accounts.length != bpsShares.length || accounts.length > 16) revert InvalidStakeholders();
 

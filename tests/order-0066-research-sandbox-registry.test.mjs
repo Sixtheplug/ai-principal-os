@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Interface, parseEther, keccak256, toUtf8Bytes } from "ethers";
+import { Interface, parseEther, keccak256, toUtf8Bytes, Wallet, AbiCoder, getBytes } from "ethers";
 import { createVM, runTx } from "@ethereumjs/vm";
 import { Common, Mainnet, Hardfork } from "@ethereumjs/common";
 import { createLegacyTx } from "@ethereumjs/tx";
@@ -157,10 +157,20 @@ test("ORDER-0066: caps, solvency floor, frozen scorer, OOS sessions, oracles, si
   const revealed = await env.call(ctx.registry, "revealManifest", [experimentId, digest, SALT], PK_P1, ADDR_P1);
   assert.equal(reverted(revealed), false, "reveal should succeed");
 
-  const shortOos = await env.call(ctx.registry, "submitOosReceipt", [experimentId, 14n, 120n, 3n, false], PK_P1, ADDR_P1);
+  await attest(env, ctx, PK_P2, ADDR_P2, "ipfs://p2");
+  const coder66 = AbiCoder.defaultAbiCoder();
+  const signEval66 = async (expId, mDig, score, comp) => {
+    const h = keccak256(coder66.encode(
+      ["uint256", "address", "uint256", "bytes32", "int256", "uint256"],
+      [1n, ctx.registry.address, expId, mDig, score, comp]
+    ));
+    return new Wallet("0x" + Buffer.from(PK_P2).toString("hex")).signMessage(getBytes(h));
+  };
+
+  const shortOos = await env.call(ctx.registry, "submitOosReceipt", [experimentId, 14n, 120n, 3n, false, await signEval66(experimentId, digest, 120n, 3n)], PK_P1, ADDR_P1);
   assert.equal(reverted(shortOos), true, "<15 sessions must revert");
 
-  const decided = await env.call(ctx.registry, "submitOosReceipt", [experimentId, 15n, 125n, 3n, false], PK_P1, ADDR_P1);
+  const decided = await env.call(ctx.registry, "submitOosReceipt", [experimentId, 15n, 125n, 3n, false, await signEval66(experimentId, digest, 125n, 3n)], PK_P1, ADDR_P1);
   assert.equal(reverted(decided), false, "15-session receipt should succeed");
   const exp = await env.view(ctx.registry, "experiments", [experimentId]);
   assert.equal(Number(exp.decision), 1, "a 25 bps gain with lower complexity should KEEP");
@@ -184,7 +194,7 @@ test("ORDER-0066: caps, solvency floor, frozen scorer, OOS sessions, oracles, si
     assert.equal(reverted(c), false, `commit ${n} failed`);
     const id = BigInt(n);
     assert.equal(reverted(await env.call(ctx.registry, "revealManifest", [id, d, SALT], PK_P1, ADDR_P1)), false);
-    assert.equal(reverted(await env.call(ctx.registry, "submitOosReceipt", [id, 15n, 130n, 2n, false], PK_P1, ADDR_P1)), false);
+    assert.equal(reverted(await env.call(ctx.registry, "submitOosReceipt", [id, 15n, 130n, 2n, false, await signEval66(id, d, 130n, 2n)], PK_P1, ADDR_P1)), false);
     assert.equal(reverted(await env.call(ctx.registry, "proposePromotion", [id, 250n, 1500n], PK_P1, ADDR_P1)), false);
     env.advance(86400);
     await env.call(ctx.feed, "setFeed", [500_00000000n, false, env.now()]);
