@@ -2266,11 +2266,11 @@ async function main() {
     }
     const unexpectedRevokedPointers = [];
     const trackedPendingPointers = [];
-    for (let i = 0; i < pointerCalls.length; i += 40) {
-      const chunk = pointerCalls.slice(i, i + 40);
+    for (let i = 0; i < pointerCalls.length; i += 25) {
+      const chunk = pointerCalls.slice(i, i + 25);
       let res = null;
-      for (let attempt = 0; attempt < 4; attempt++) {
-        if (i > 0 || attempt > 0) await new Promise((r) => setTimeout(r, attempt === 0 ? 120 : 600 * attempt));
+      for (let attempt = 0; attempt < 6; attempt++) {
+        if (i > 0 || attempt > 0) await new Promise((r) => setTimeout(r, attempt === 0 ? 250 : 1500 * attempt));
         res = await fetch(RPC_URL, {
           method: "POST",
           headers: { "content-type": "application/json" },
