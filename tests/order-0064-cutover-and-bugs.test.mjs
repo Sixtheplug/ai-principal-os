@@ -71,7 +71,7 @@ test("ORDER-0064 (#404): live-consistency-audit uses rpcCall, live selectors, an
   for (const sel of ["0x35b837bb", "0xcca56e43", "0x445b1e4b", "0x8532174e", "0x9c294bbc", "0x5da242b1"]) {
     assert.ok(src.includes(sel), `missing selector ${sel}`);
   }
-  assert.ok(src.includes("issue_390_factory_v32_kernel_impl"));
+  assert.ok(src.includes("order0088_390_factory_v32_kernel_impl"));
   assert.ok(src.includes("issue_395_factory_v32_child_spawn_auth"));
   assert.ok(src.includes("issue_398_oracle_paused_try_catch"));
   assert.ok(src.includes("order0064_393_v32_drivers_registry_approval"));

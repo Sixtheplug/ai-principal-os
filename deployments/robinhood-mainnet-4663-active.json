@@ -408,12 +408,13 @@
     },
     "PrincipalRiskKernelV321": {
       "contract": "PrincipalRiskKernel",
-      "address": "0x7128419b66fbB94C4cEA7DC112C348dd160E765e",
-      "txHash": "0xc7e7a5b86ba62ed8feca0d53c8d693e1e566126b3cfb2b476b1755b223a3f4fb",
-      "blockNumber": 147585441,
-      "gasUsed": "3029277",
+      "address": "0xff91699a8219a0039d7641EDE3904437FC8bBd64",
+      "txHash": "0x8e243280befcbe05577c6b54a59944d08b1c2d2811440406fda7441f6bbf1659",
+      "blockNumber": 150212087,
+      "gasUsed": "3169936",
       "status": 1,
-      "deployedBytes": 12518
+      "deployedBytes": 13514,
+      "order": "ORDER-0088"
     },
     "StrategySealRegistry": {
       "contract": "StrategySealRegistry",
@@ -426,12 +427,13 @@
     },
     "PrincipalAccountFactoryV32": {
       "contract": "PrincipalAccountFactory",
-      "address": "0x88a818196D46cA24fa942317953899D9Daf97E04",
-      "txHash": "0xef20aec1162953512c465e28284578ed8447909457422ad92c1b4a1406c388f7",
-      "blockNumber": 147363444,
-      "gasUsed": "838729",
+      "address": "0x5D645E499ed58d652d59A3aCfe4E95B91589aEff",
+      "txHash": "0xf8a26c723bd0d458735604ff96899cc9259431823f605480c6a99520269548df",
+      "blockNumber": 150212128,
+      "gasUsed": "837941",
       "status": 1,
-      "deployedBytes": 3486
+      "deployedBytes": 3486,
+      "order": "ORDER-0088"
     },
     "MorphoYieldDriverV32": {
       "contract": "MorphoYieldDriver",
@@ -1461,6 +1463,18 @@
       "version": "3.2.0-order-0076",
       "address": "0x24C53d8810F85e52617b264F426DFfB668330c9a",
       "reason": "Superseded by ORDER-0086 SovereignIPRoyaltyVault (0x5a3F7E41663024866134beC726786110c458770a)"
+    },
+    {
+      "name": "PrincipalRiskKernelV321",
+      "version": "3.2.1-order-0047",
+      "address": "0x7128419b66fbB94C4cEA7DC112C348dd160E765e",
+      "reason": "Superseded by ORDER-0088 PrincipalRiskKernelV321 (0xff91699a8219a0039d7641EDE3904437FC8bBd64)"
+    },
+    {
+      "name": "PrincipalAccountFactoryV32",
+      "version": "3.2.0-v32",
+      "address": "0x88a818196D46cA24fa942317953899D9Daf97E04",
+      "reason": "Superseded by ORDER-0088 PrincipalAccountFactoryV32 (0x5D645E499ed58d652d59A3aCfe4E95B91589aEff)"
     }
   ],
   "supersededV311": {

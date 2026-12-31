@@ -1202,7 +1202,7 @@ async function main() {
     });
   }
   try {
-    const FACTORY_V32 = "0x88a818196D46cA24fa942317953899D9Daf97E04";
+    const FACTORY_V32 = String(localDeploy.contracts?.PrincipalAccountFactoryV32?.address || "0x5D645E499ed58d652d59A3aCfe4E95B91589aEff");
     const REGISTRY = "0xe3Ed39b0dFc8f9957881E5C2F60e427B4a7271fe";
     const SWAP_V32 = String(localDeploy.contracts?.UniswapStockSwapDriverV32?.address || "0x79f0A793Bb0F82E7e49b67e76B1d07Bbb34a1557");
     const ROUTER02 = "0xCaf681a66D020601342297493863E78C959E5cb2";
@@ -1256,9 +1256,12 @@ async function main() {
       `policy=${POLICY_MOD} readValidatedTokenPriceUsd18(NVDA)=${nvdaPx}`,
       "critical"
     );
-    if (kImpl && kImpl === "0x30b65afb8c97f5c9d769fbe439adb9b555ad7878") {
-      pendingCutovers.push({ id: "issue_390_factory_v32_kernel_impl", status: "PENDING_ORDER_0064", detail: `kernelImplementation=${kImpl} (revoked V32)` });
-    }
+    record(
+      "order0088_390_factory_v32_kernel_impl",
+      kImpl === String(localDeploy.contracts?.PrincipalRiskKernelV321?.address || "").toLowerCase(),
+      `factory=${FACTORY_V32} kernelImplementation=${kImpl}`,
+      "critical"
+    );
     pendingCutovers.push({ id: "issue_395_factory_v32_child_spawn_auth", status: "PENDING_ORDER_0064", detail: "approveChildSpawn -> spawnPrincipal requires Governor/FactoryV32 auth fix" });
     pendingCutovers.push({
       id: "issue_398_oracle_paused_try_catch",

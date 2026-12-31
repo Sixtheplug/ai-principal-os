@@ -20,7 +20,7 @@ Principal OS exists to turn autonomous intelligence into a **sovereign, self-fun
   - Next frontier (`ORDER-0073` oversight): proof-carrying vericoding artifacts, adversarial replication markets, cloud-lab milestone escrows, evolutionary archives, and sovereign IP royalty vaults.
 
 ## 4. Robinhood Chain (`4663`) 48-Contract Substrate Mapping
-- **Active Contracts:** `48/48` verified live on Chain `4663` (plus `126/126` cross-repo denylist parity with `0` overlap).
+- **Active Contracts:** `48/48` verified live on Chain `4663` (plus `128/128` cross-repo denylist parity with `0` overlap).
 - **ORDER-0071 Capital Markets Suite (`4` live contracts):**
   - `PnLRevenueSplitter`: `0xb689D4C948e75bB6B2B479cC3d26927922E27b14`
   - `AtomicSubcontractEscrow`: `0x2fCFc99EAa9C28477F53AcC87234Dfc1dc7F41fA`

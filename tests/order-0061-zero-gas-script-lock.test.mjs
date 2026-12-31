@@ -25,6 +25,7 @@ const HISTORICAL_DRY_RUN = [
   "scripts/deploy-order-0071-capital-markets.mjs",
   "scripts/deploy-order-0078-bounty-and-core-patches.mjs",
   "scripts/deploy-order-0086-adversarial-hardening.mjs",
+  "scripts/deploy-order-0088-kernel-and-factory-upgrade.mjs",
 ];
 
 const HISTORICAL_ALWAYS_LOCK = [
