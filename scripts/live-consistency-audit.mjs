@@ -2265,13 +2265,18 @@ async function main() {
     const trackedPendingPointers = [];
     for (let i = 0; i < pointerCalls.length; i += 40) {
       const chunk = pointerCalls.slice(i, i + 40);
-      const res = await fetch(RPC_URL, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(
-          chunk.map((c, idx) => ({ jsonrpc: "2.0", id: idx + 1, method: "eth_call", params: [{ to: c.addr, data: c.sel }, "latest"] }))
-        ),
-      });
+      let res = null;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        if (i > 0 || attempt > 0) await new Promise((r) => setTimeout(r, attempt === 0 ? 120 : 600 * attempt));
+        res = await fetch(RPC_URL, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(
+            chunk.map((c, idx) => ({ jsonrpc: "2.0", id: idx + 1, method: "eth_call", params: [{ to: c.addr, data: c.sel }, "latest"] }))
+          ),
+        });
+        if (res.status !== 429) break;
+      }
       if (!res.ok) throw new Error(`RPC batch HTTP ${res.status}`);
       const resArr = await res.json();
       for (const item of Array.isArray(resArr) ? resArr : []) {
