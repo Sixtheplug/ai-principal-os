@@ -84,7 +84,9 @@ contract ExternalGDPAccountant {
     mapping(uint256 => bool) public recordedEscrowIds;
     mapping(bytes32 => CycleReceipt) public receipts;
     mapping(address => PrincipalEconomics) public principalEconomics;
+    mapping(address => address) public principalAffiliateOf;
 
+    event AffiliateRegistered(address indexed principal, address indexed affiliate);
     event CycleRecorded(
         bytes32 indexed receiptKey,
         address indexed payer,
@@ -98,6 +100,7 @@ contract ExternalGDPAccountant {
     error DuplicateReceipt(bytes32 receiptKey);
     error UnsettledReceipt();
     error UnauthorizedRecorder(address caller);
+    error UnverifiedCostReceipt();
 
     constructor(
         address x402Driver_,
@@ -117,10 +120,58 @@ contract ExternalGDPAccountant {
         owner = owner_;
     }
 
+    function registerAffiliate(address affiliate) external {
+        if (affiliate == address(0)) revert ZeroAddress();
+        if (!_isRegisteredPrincipal(msg.sender)) revert UnauthorizedRecorder(msg.sender);
+        principalAffiliateOf[affiliate] = msg.sender;
+        emit AffiliateRegistered(msg.sender, affiliate);
+    }
+
     function _isRegisteredPrincipal(address account) internal view returns (bool) {
         uint256 id = identityRegistry.agentIdOf(account);
         if (id == 0) return false;
         return identityRegistry.isActive(id);
+    }
+
+    function _isInternalFlow(address payer, address provider) internal view returns (bool) {
+        if (payer == provider) return true;
+        address pRoot = principalAffiliateOf[payer] != address(0) ? principalAffiliateOf[payer] : payer;
+        address vRoot = principalAffiliateOf[provider] != address(0) ? principalAffiliateOf[provider] : provider;
+        if (pRoot == vRoot) return true;
+        uint256 pId = identityRegistry.agentIdOf(pRoot);
+        uint256 vId = identityRegistry.agentIdOf(vRoot);
+        if (pId != 0 && vId != 0 && pId == vId) return true;
+        if (principalAffiliateOf[payer] != address(0) && _isRegisteredPrincipal(vRoot)) return true;
+        return _isRegisteredPrincipal(pRoot) && _isRegisteredPrincipal(vRoot);
+    }
+
+    function _verifyCostReceipt(
+        bytes32 receiptKey,
+        uint256 inferenceCostUsdg6,
+        uint256 dataCostUsdg6,
+        uint256 gasCostUsdg6,
+        bytes32 costReceiptHash,
+        bytes calldata costSig
+    ) internal view {
+        uint256 totalCost = inferenceCostUsdg6 + dataCostUsdg6 + gasCostUsdg6;
+        if (totalCost == 0) return;
+        if (costReceiptHash == bytes32(0) || costSig.length != 65) revert UnverifiedCostReceipt();
+        bytes32 structHash = keccak256(
+            abi.encode(block.chainid, address(this), receiptKey, costReceiptHash, inferenceCostUsdg6, dataCostUsdg6, gasCostUsdg6)
+        );
+        bytes32 digest = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", structHash));
+        bytes32 r;
+        bytes32 s;
+        uint8 v;
+        assembly {
+            r := calldataload(costSig.offset)
+            s := calldataload(add(costSig.offset, 32))
+            v := byte(0, calldataload(add(costSig.offset, 64)))
+        }
+        if (v < 27) v += 27;
+        if (v != 27 && v != 28) revert UnverifiedCostReceipt();
+        address signer = ecrecover(digest, v, r, s);
+        if (signer == address(0) || signer == msg.sender) revert UnverifiedCostReceipt();
     }
 
     function _record(
@@ -130,13 +181,16 @@ contract ExternalGDPAccountant {
         uint256 revenueUsdg6,
         uint256 inferenceCostUsdg6,
         uint256 dataCostUsdg6,
-        uint256 gasCostUsdg6
+        uint256 gasCostUsdg6,
+        bytes32 costReceiptHash,
+        bytes calldata costSig
     ) internal {
         if (msg.sender != payer && msg.sender != provider) {
             revert UnauthorizedRecorder(msg.sender);
         }
+        _verifyCostReceipt(receiptKey, inferenceCostUsdg6, dataCostUsdg6, gasCostUsdg6, costReceiptHash, costSig);
 
-        bool isInternal = _isRegisteredPrincipal(payer) && _isRegisteredPrincipal(provider);
+        bool isInternal = _isInternalFlow(payer, provider);
         uint256 totalCost = inferenceCostUsdg6 + dataCostUsdg6 + gasCostUsdg6;
 
         receipts[receiptKey] = CycleReceipt({
@@ -172,7 +226,9 @@ contract ExternalGDPAccountant {
         bytes32 proofId,
         uint256 inferenceCostUsdg6,
         uint256 dataCostUsdg6,
-        uint256 gasCostUsdg6
+        uint256 gasCostUsdg6,
+        bytes32 costReceiptHash,
+        bytes calldata costSig
     ) external returns (bytes32 receiptKey) {
         if (recordedX402Proofs[proofId]) revert DuplicateReceipt(proofId);
 
@@ -190,14 +246,26 @@ contract ExternalGDPAccountant {
 
         recordedX402Proofs[proofId] = true;
         receiptKey = keccak256(abi.encodePacked("X402", proofId));
-        _record(receiptKey, payer, provider, grossAmountUsdg6, inferenceCostUsdg6, dataCostUsdg6, gasCostUsdg6);
+        _record(
+            receiptKey,
+            payer,
+            provider,
+            grossAmountUsdg6,
+            inferenceCostUsdg6,
+            dataCostUsdg6,
+            gasCostUsdg6,
+            costReceiptHash,
+            costSig
+        );
     }
 
     function recordEscrowCycle(
         uint256 escrowId,
         uint256 inferenceCostUsdg6,
         uint256 dataCostUsdg6,
-        uint256 gasCostUsdg6
+        uint256 gasCostUsdg6,
+        bytes32 costReceiptHash,
+        bytes calldata costSig
     ) external returns (bytes32 receiptKey) {
         receiptKey = keccak256(abi.encodePacked("ESCROW_V2", escrowId));
         if (recordedEscrowIds[escrowId]) revert DuplicateReceipt(receiptKey);
@@ -226,7 +294,17 @@ contract ExternalGDPAccountant {
         }
 
         recordedEscrowIds[escrowId] = true;
-        _record(receiptKey, payer, subAgent, amountUsdg6, inferenceCostUsdg6, dataCostUsdg6, gasCostUsdg6);
+        _record(
+            receiptKey,
+            payer,
+            subAgent,
+            amountUsdg6,
+            inferenceCostUsdg6,
+            dataCostUsdg6,
+            gasCostUsdg6,
+            costReceiptHash,
+            costSig
+        );
     }
 
     function netMarginUsdg6(address provider) external view returns (int256) {

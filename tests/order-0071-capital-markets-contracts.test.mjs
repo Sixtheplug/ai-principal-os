@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import solc from "solc";
-import { Interface, parseEther, keccak256, toUtf8Bytes } from "ethers";
+import { Interface, parseEther, keccak256, toUtf8Bytes, Wallet, AbiCoder, getBytes } from "ethers";
 import { createVM, runTx } from "@ethereumjs/vm";
 import { Common, Mainnet, Hardfork } from "@ethereumjs/common";
 import { createLegacyTx } from "@ethereumjs/tx";
@@ -450,8 +450,12 @@ test("ORDER-0071 (#280): AtomicSubcontractEscrow guards, multi-hop settlement & 
   );
   assert.equal(r.execResult.exceptionError, undefined);
 
-  // Lead (P1) opens Job #1 bound to parentEscrowId=1 (expectedNet = 970 USDG)
+  // Unrelated caller P1 reverts (#530)
   r = await env.call(sub, "openJob", [1n], PK_P1, ADDR_P1);
+  assert.ok(r.execResult.exceptionError, "unrelated caller must revert");
+
+  // Authorized payer (EXT) opens Job #1 bound to parentEscrowId=1 (expectedNet = 970 USDG)
+  r = await env.call(sub, "openJob", [1n], PK_EXT, ADDR_EXT);
   assert.equal(r.execResult.exceptionError, undefined);
 
   // Reject duplicate subcontractor, zero address, margin-erasing payout
@@ -459,8 +463,8 @@ test("ORDER-0071 (#280): AtomicSubcontractEscrow guards, multi-hop settlement & 
     sub,
     "bindSubcontracts",
     [1n, [ADDR_P2.toString(), ADDR_P2.toString()], [200_000_000n, 100_000_000n]],
-    PK_P1,
-    ADDR_P1
+    PK_EXT,
+    ADDR_EXT
   );
   assert.ok(r.execResult.exceptionError, "duplicate subcontractor must revert");
 
@@ -468,23 +472,23 @@ test("ORDER-0071 (#280): AtomicSubcontractEscrow guards, multi-hop settlement & 
     sub,
     "bindSubcontracts",
     [1n, [ADDR_P2.toString()], [950_000_000n]], // 950 + 29.1 fee > 970 net
-    PK_P1,
-    ADDR_P1
+    PK_EXT,
+    ADDR_EXT
   );
   assert.ok(r.execResult.exceptionError, "non-positive net margin must revert");
 
-  // Bind valid subcontractors: P2=200 USDG, P3=200 USDG, EXT=100 USDG (total 500 USDG)
+  // Bind valid subcontractors: P2=200 USDG, P3=200 USDG, P1=100 USDG (total 500 USDG)
   r = await env.call(
     sub,
     "bindSubcontracts",
-    [1n, [ADDR_P2.toString(), ADDR_P3.toString(), ADDR_EXT.toString()], [200_000_000n, 200_000_000n, 100_000_000n]],
-    PK_P1,
-    ADDR_P1
+    [1n, [ADDR_P2.toString(), ADDR_P3.toString(), ADDR_P1.toString()], [200_000_000n, 200_000_000n, 100_000_000n]],
+    PK_EXT,
+    ADDR_EXT
   );
   assert.equal(r.execResult.exceptionError, undefined);
 
   // Cycle check: self-downstream reverts
-  r = await env.call(sub, "bindDownstream", [1n, 1n], PK_P1, ADDR_P1);
+  r = await env.call(sub, "bindDownstream", [1n, 1n], PK_EXT, ADDR_EXT);
   assert.ok(r.execResult.exceptionError, "self-cycle must revert");
 
   // Lead submits deliverable through router -> SubAgentEscrowDriverV2
@@ -492,25 +496,25 @@ test("ORDER-0071 (#280): AtomicSubcontractEscrow guards, multi-hop settlement & 
     sub,
     "submitDeliverable",
     [1n, keccak256(toUtf8Bytes("final-output")), "ipfs://final"],
-    PK_P1,
-    ADDR_P1
+    PK_EXT,
+    ADDR_EXT
   );
   assert.equal(r.execResult.exceptionError, undefined);
 
   // Cannot settle before challenge window elapses
-  r = await env.call(sub, "settleSubcontract", [1n], PK_P1, ADDR_P1);
+  r = await env.call(sub, "settleSubcontract", [1n], PK_EXT, ADDR_EXT);
   assert.ok(r.execResult.exceptionError, "must revert while challenge window active");
 
   // Advance past 3600s challenge window -> settle atomically (no lead pre-funding!)
   env.advanceTime(3601);
-  r = await env.call(sub, "settleSubcontract", [1n], PK_P1, ADDR_P1);
+  r = await env.call(sub, "settleSubcontract", [1n], PK_EXT, ADDR_EXT);
   assert.equal(r.execResult.exceptionError, undefined);
 
   // Check payouts: 970 net arrived -> 3% router fee = 29.1 USDG (29_100_000), subs = 500 USDG, lead margin = 440.9 USDG
   assert.equal((await env.view(sub, "claimableUsdg6", [ADDR_P2.toString()]))[0], 200_000_000n);
   assert.equal((await env.view(sub, "claimableUsdg6", [ADDR_P3.toString()]))[0], 200_000_000n);
-  assert.equal((await env.view(sub, "claimableUsdg6", [ADDR_EXT.toString()]))[0], 100_000_000n);
-  assert.equal((await env.view(sub, "claimableUsdg6", [ADDR_P1.toString()]))[0], 440_900_000n);
+  assert.equal((await env.view(sub, "claimableUsdg6", [ADDR_P1.toString()]))[0], 100_000_000n);
+  assert.equal((await env.view(sub, "claimableUsdg6", [ADDR_EXT.toString()]))[0], 440_900_000n);
 
   // Second settle reverts
   r = await env.call(sub, "settleSubcontract", [1n], PK_P1, ADDR_P1);
@@ -543,22 +547,35 @@ test("ORDER-0071 (#281): ExternalGDPAccountant classifies external GDP vs intern
   );
   assert.equal(r.execResult.exceptionError, undefined);
 
+  const coder71 = AbiCoder.defaultAbiCoder();
+  const signCost = async (pk, pid, inf, dat, gas) => {
+    const receiptKey = keccak256(Buffer.concat([Buffer.from("X402"), getBytes(pid)]));
+    const cHash = keccak256(toUtf8Bytes("cost-receipt-71"));
+    const sHash = keccak256(coder71.encode(
+      ["uint256", "address", "bytes32", "bytes32", "uint256", "uint256", "uint256"],
+      [4663n, gdp.address, receiptKey, cHash, inf, dat, gas]
+    ));
+    const w = new Wallet("0x" + Buffer.from(pk).toString("hex"));
+    return [cHash, await w.signMessage(getBytes(sHash))];
+  };
+
   // Unauthorized third-party recorder reverts
-  r = await env.call(gdp, "recordX402Cycle", [proofExt, 1_000_000n, 500_000n, 100_000n], PK_P3, ADDR_P3);
+  const [cH0, cS0] = await signCost(PK_P2, proofExt, 1_000_000n, 500_000n, 100_000n);
+  r = await env.call(gdp, "recordX402Cycle", [proofExt, 1_000_000n, 500_000n, 100_000n, cH0, cS0], PK_P3, ADDR_P3);
   assert.ok(r.execResult.exceptionError, "unauthorized recorder must revert");
 
   // P1 records external x402 cycle -> raises netExternalInflowUsdg6
-  r = await env.call(gdp, "recordX402Cycle", [proofExt, 1_000_000n, 500_000n, 100_000n], PK_P1, ADDR_P1);
+  r = await env.call(gdp, "recordX402Cycle", [proofExt, 1_000_000n, 500_000n, 100_000n, cH0, cS0], PK_P1, ADDR_P1);
   assert.equal(r.execResult.exceptionError, undefined);
   assert.equal((await env.view(gdp, "netExternalInflowUsdg6"))[0], 50_000_000n);
   assert.equal((await env.view(gdp, "internalVelocityUsdg6"))[0], 0n);
 
   // Duplicate receipt reverts
-  r = await env.call(gdp, "recordX402Cycle", [proofExt, 1_000_000n, 500_000n, 100_000n], PK_P1, ADDR_P1);
+  r = await env.call(gdp, "recordX402Cycle", [proofExt, 1_000_000n, 500_000n, 100_000n, cH0, cS0], PK_P1, ADDR_P1);
   assert.ok(r.execResult.exceptionError, "duplicate receipt must revert");
 
   // Unsettled proof reverts
-  r = await env.call(gdp, "recordX402Cycle", [keccak256(toUtf8Bytes("missing")), 0n, 0n, 0n], PK_P1, ADDR_P1);
+  r = await env.call(gdp, "recordX402Cycle", [keccak256(toUtf8Bytes("missing")), 0n, 0n, 0n, keccak256(toUtf8Bytes("c")), "0x"], PK_P1, ADDR_P1);
   assert.ok(r.execResult.exceptionError, "unsettled proof must revert");
 
   // 2) Principal-to-Principal x402 flow: P2 -> P1 raises internalVelocityUsdg6 ONLY
@@ -574,7 +591,8 @@ test("ORDER-0071 (#281): ExternalGDPAccountant classifies external GDP vs intern
   );
   assert.equal(r.execResult.exceptionError, undefined);
 
-  r = await env.call(gdp, "recordX402Cycle", [proofInt, 200_000n, 100_000n, 50_000n], PK_P1, ADDR_P1);
+  const [cH1, cS1] = await signCost(PK_P2, proofInt, 200_000n, 100_000n, 50_000n);
+  r = await env.call(gdp, "recordX402Cycle", [proofInt, 200_000n, 100_000n, 50_000n, cH1, cS1], PK_P1, ADDR_P1);
   assert.equal(r.execResult.exceptionError, undefined);
   assert.equal((await env.view(gdp, "netExternalInflowUsdg6"))[0], 50_000_000n);
   assert.equal((await env.view(gdp, "internalVelocityUsdg6"))[0], 30_000_000n);
@@ -644,9 +662,11 @@ test("ORDER-0071 (#282): UnderwritingSlashingVault Day-1 staking, slashing payou
   await env.call(env.usdg, "approve", [uw.address, 50_000_000n], PK_P2, ADDR_P2);
   const start = env.getTs() + 60n;
   const stop = start + 3600n;
-  r = await env.call(uw, "reserveCompute", [ADDR_P3.toString(), 100n, 20_000_000n, 200n, start, stop], PK_P2, ADDR_P2);
+  r = await env.call(uw, "offerCompute", [ADDR_P2.toString(), 100n, 20_000_000n, 200n, start, stop, 0n], PK_P3, ADDR_P3);
   assert.equal(r.execResult.exceptionError, undefined);
-  r = await env.call(uw, "deliverCompute", [1n], PK_P3, ADDR_P3);
+  r = await env.call(uw, "reserveCompute", [ADDR_P3.toString(), 100n, 20_000_000n, 200n, start, stop, 0n, "0x"], PK_P2, ADDR_P2);
+  assert.equal(r.execResult.exceptionError, undefined);
+  r = await env.call(uw, "deliverCompute", [1n, keccak256(toUtf8Bytes("delivery-71"))], PK_P3, ADDR_P3);
   assert.equal(r.execResult.exceptionError, undefined);
   assert.equal((await env.view(env.computeStream, "streamCount"))[0], 1n);
 

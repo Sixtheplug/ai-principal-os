@@ -10,13 +10,27 @@ interface IArbTaskOrderbook {
     /// @return state enum value (0=OPEN, 1=SUBMITTED, 2=DISPUTED, 3=SETTLED, 4=REFUNDED, 5=CANCELED)
     function getTaskState(uint256 taskId) external view returns (uint8 state);
     function disputedAt(uint256 taskId) external view returns (uint64);
+    function tasks(uint256 taskId)
+        external
+        view
+        returns (
+            address employer,
+            address worker,
+            uint256 rewardUsdg,
+            bytes32 specHash,
+            bytes32 deliverableHash,
+            uint64 challengeWindowSec,
+            uint64 submittedAt,
+            uint8 state
+        );
 }
 
 /// @title EscrowArbitrator
-/// @notice Staked jury dispute resolver for TaskOrderbook escrows (hardened #303).
+/// @notice Staked jury dispute resolver for TaskOrderbook escrows (hardened #303, #529).
 ///         - Enforces strict vote-lock on unstake() while a juror participates in unresolved disputes.
 ///         - Enforces both minimum votingDuration AND minQuorum before resolveDispute() finalizes.
 ///         - Verifies live TaskOrderbook task state == DISPUTED (2) in castVote() and resolveDispute().
+///         - Blocks employer and worker parties from voting on their own dispute (#529).
 contract EscrowArbitrator {
     uint8 private constant TASK_STATE_DISPUTED = 2;
 
@@ -52,6 +66,7 @@ contract EscrowArbitrator {
     error InsufficientStake();
     error StakeLockedByActiveVote();
     error TaskNotDisputed();
+    error PartyCannotVote();
     error AlreadyVoted();
     error AlreadyResolved();
     error VotingWindowActive();
@@ -115,6 +130,8 @@ contract EscrowArbitrator {
     function castVote(uint256 taskId, bool awardWorker) external {
         if (disputeResolved[taskId]) revert AlreadyResolved();
         _requireTaskDisputed(taskId);
+        (address employer, address worker, , , , , , ) = IArbTaskOrderbook(taskOrderbook).tasks(taskId);
+        if (msg.sender == employer || msg.sender == worker) revert PartyCannotVote();
         if (jurorStake[msg.sender] < minJurorStake) revert InsufficientStake();
         if (hasVoted[taskId][msg.sender]) revert AlreadyVoted();
         if (votingOpenedAt[taskId] == 0) votingOpenedAt[taskId] = uint64(block.timestamp);

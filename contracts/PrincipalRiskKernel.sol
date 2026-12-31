@@ -95,6 +95,8 @@ contract PrincipalRiskKernel {
 
     // Sub-agent scoped sessions (Layer 6)
     mapping(address => SubAgentSession) public subAgentSessions;
+    mapping(address => address) public subAgentAllowedToken;
+    mapping(address => address) public subAgentAllowedRecipient;
 
     // Strict pull-over-push claims: token => claimant => claimable amount
     // Avoids sequencer compliance screening DoS during insolvency or sub-agent payouts.
@@ -143,6 +145,8 @@ contract PrincipalRiskKernel {
     bool private _initialized;
 
     error InvalidScopeHash(bytes32 expected, bytes32 actual);
+    error UnauthorizedScopeToken(address expected, address actual);
+    error UnauthorizedScopeRecipient(address expected, address actual);
     error AlreadyInitialized();
 
     function sovereign() public view returns (address) {
@@ -551,7 +555,7 @@ contract PrincipalRiskKernel {
         _releaseOpExNormalized(token, recipient, amount);
     }
 
-    /// @notice Enforces explicit actionScopeHash match in addition to expiry and budget cap.
+    /// @notice Enforces explicit token, recipient, and actionScopeHash bounds in addition to expiry and budget cap (#528).
     function releaseSubAgentOpExScoped(
         address token,
         address recipient,
@@ -560,7 +564,16 @@ contract PrincipalRiskKernel {
     ) external rateLimited {
         SubAgentSession storage s = subAgentSessions[msg.sender];
         if (!s.active || block.timestamp > s.expiry) revert Unauthorized();
-        if (s.scopeHash != bytes32(0) && actionScopeHash != s.scopeHash) {
+        address allowedTok = subAgentAllowedToken[msg.sender];
+        if (allowedTok != address(0) && token != allowedTok) {
+            revert UnauthorizedScopeToken(allowedTok, token);
+        }
+        address allowedRecip = subAgentAllowedRecipient[msg.sender];
+        if (allowedRecip != address(0) && recipient != allowedRecip) {
+            revert UnauthorizedScopeRecipient(allowedRecip, recipient);
+        }
+        bytes32 boundHash = keccak256(abi.encode(token, recipient, actionScopeHash));
+        if (s.scopeHash != bytes32(0) && actionScopeHash != s.scopeHash && boundHash != s.scopeHash) {
             revert InvalidScopeHash(s.scopeHash, actionScopeHash);
         }
         uint256 amountUsd18 = _normalizeAmountUsd18(token, amount);
@@ -612,6 +625,30 @@ contract PrincipalRiskKernel {
             scopeHash: scopeHash,
             active: true
         });
+        subAgentAllowedToken[subAgent] = address(0);
+        subAgentAllowedRecipient[subAgent] = address(0);
+        emit SubAgentSessionGranted(subAgent, expiry, maxBudget, scopeHash);
+    }
+
+    function grantSubAgentSessionScoped(
+        address subAgent,
+        uint64 expiry,
+        uint256 maxBudget,
+        bytes32 scopeHash,
+        address allowedToken,
+        address allowedRecipient
+    ) external onlySovereign {
+        if (kernelState != KernelState.ACTIVE) revert KernelNotActive(kernelState);
+        if (subAgent == address(0) || allowedToken == address(0) || allowedRecipient == address(0)) revert ZeroAddress();
+        subAgentSessions[subAgent] = SubAgentSession({
+            expiry: expiry,
+            maxBudget: maxBudget,
+            spent: 0,
+            scopeHash: scopeHash,
+            active: true
+        });
+        subAgentAllowedToken[subAgent] = allowedToken;
+        subAgentAllowedRecipient[subAgent] = allowedRecipient;
         emit SubAgentSessionGranted(subAgent, expiry, maxBudget, scopeHash);
     }
 

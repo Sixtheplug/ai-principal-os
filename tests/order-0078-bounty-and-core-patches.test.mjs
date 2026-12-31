@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { Interface } from "ethers";
+import { Interface, Wallet, AbiCoder, keccak256, getBytes } from "ethers";
 import { createVM } from "@ethereumjs/vm";
 import { createCustomCommon, Mainnet, Hardfork } from "@ethereumjs/common";
 import { createAddressFromString, hexToBytes, bytesToHex } from "@ethereumjs/util";
@@ -96,13 +96,23 @@ test("ORDER-0078 (#468 Track A): ReplicationBountyMarket pays 0 on non-reproduci
     GOVERNOR,
   ]);
 
-  await mustSend(usdg, "mint", [SPONSOR, 3_000_000n]);
-  await mustSend(usdg, "approve", [market.addr, 3_000_000n], SPONSOR);
+  const VERIFIER_W = new Wallet("0x" + "88".repeat(32));
+  const coder78 = AbiCoder.defaultAbiCoder();
+  const signRep78 = (bId, cDig, evDig, obs, base) => {
+    const h = keccak256(coder78.encode(
+      ["uint256", "address", "uint256", "bytes32", "bytes32", "int256", "int256"],
+      [4663n, market.addr, bId, cDig, evDig, obs, base]
+    ));
+    return VERIFIER_W.signMessage(getBytes(h));
+  };
+
+  await mustSend(usdg, "mint", [SPONSOR, 6_000_000n]);
+  await mustSend(usdg, "approve", [market.addr, 6_000_000n], SPONSOR);
   const t0 = Number(now());
 
   // Case 1: 100 vs 100 (0 bps gain -> reproduced == false) -> 0 payout, 0 fee, 100% refundable after deadline
-  await mustSend(market, "createBounty", [H1, 1_000_000n, t0 + 3600], SPONSOR);
-  await mustSend(market, "submitAndSettleReplication", [1n, REPLICATOR, H2, 100n, 100n], SPONSOR);
+  await mustSend(market, "createBounty", [H1, 1_000_000n, t0 + 3600, SPONSOR, 500_000n], SPONSOR);
+  await mustSend(market, "submitAndSettleReplication", [1n, REPLICATOR, H2, 100n, 100n, await signRep78(1n, H1, H2, 100n, 100n)], SPONSOR);
   assert.equal(await callView(usdg, "balanceOf", [REPLICATOR]), 0n);
   assert.equal(await callView(usdg, "balanceOf", [treasury.addr]), 0n);
   const b1 = await callView(market, "bounties", [1n]);
@@ -110,8 +120,8 @@ test("ORDER-0078 (#468 Track A): ReplicationBountyMarket pays 0 on non-reproduci
   assert.equal(b1.settled, false);
 
   // Case 2: 50 vs 100 (-50 bps -> reproduced == false) -> 0 payout, 0 fee, 100% refundable
-  await mustSend(market, "createBounty", [H2, 1_000_000n, t0 + 3600], SPONSOR);
-  await mustSend(market, "submitAndSettleReplication", [2n, REPLICATOR, H3, 50n, 100n], SPONSOR);
+  await mustSend(market, "createBounty", [H2, 1_000_000n, t0 + 3600, SPONSOR, 500_000n], SPONSOR);
+  await mustSend(market, "submitAndSettleReplication", [2n, REPLICATOR, H3, 50n, 100n, await signRep78(2n, H2, H3, 50n, 100n)], SPONSOR);
   assert.equal(await callView(usdg, "balanceOf", [REPLICATOR]), 0n);
   assert.equal(await callView(usdg, "balanceOf", [treasury.addr]), 0n);
 
@@ -124,8 +134,8 @@ test("ORDER-0078 (#468 Track A): ReplicationBountyMarket pays 0 on non-reproduci
   assert.equal(sponsorAfter - sponsorBefore, 2_000_000n);
 
   // Case 3: 125 vs 100 (+25 bps -> reproduced == true) -> 97% replicator, 3% OSTreasuryRouter
-  await mustSend(market, "createBounty", [H3, 1_000_000n, Number(now()) + 10_000], SPONSOR);
-  await mustSend(market, "submitAndSettleReplication", [3n, REPLICATOR, H1, 125n, 100n], SPONSOR);
+  await mustSend(market, "createBounty", [H3, 1_000_000n, Number(now()) + 10_000, SPONSOR, 500_000n], SPONSOR);
+  await mustSend(market, "submitAndSettleReplication", [3n, REPLICATOR, H1, 125n, 100n, await signRep78(3n, H3, H1, 125n, 100n)], SPONSOR);
   assert.equal(await callView(usdg, "balanceOf", [REPLICATOR]), 970_000n);
   assert.equal(await callView(usdg, "balanceOf", [treasury.addr]), 30_000n);
   const b3 = await callView(market, "bounties", [3n]);

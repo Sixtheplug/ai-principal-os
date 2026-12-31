@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { Interface, keccak256, toUtf8Bytes } from "ethers";
+import { Interface, keccak256, toUtf8Bytes, Wallet, AbiCoder, getBytes } from "ethers";
 import { createVM } from "@ethereumjs/vm";
 import { createCustomCommon, Mainnet, Hardfork } from "@ethereumjs/common";
 import { createAddressFromString, hexToBytes, bytesToHex } from "@ethereumjs/util";
@@ -71,8 +71,11 @@ async function setupEnv() {
   const taskOrderbook = "0x6430EE01B32aa9a5F8af69Ef813D387859F69FC2";
   const subAgentEscrowV2 = "0x58d04ABa703993f3831adC41FAB313E146a1342F";
 
+  const W_VERIFIER = new Wallet("0x" + "77".repeat(32));
+  const W_LAB = new Wallet("0x" + "66".repeat(32));
   await mustSend(idReg, "registerPrincipal", ["ipfs://p1"], PRINCIPAL_1);
   await mustSend(idReg, "registerPrincipal", ["ipfs://p2"], PRINCIPAL_2);
+  await mustSend(idReg, "registerPrincipal", ["ipfs://p3"], W_VERIFIER.address);
 
   const proofReg = await deploy("ProofCarryingArtifactRegistry", [idReg.addr, researchSandbox, stateAnchor.addr, agoraFeed, GOVERNOR]);
   const archive = await deploy("EvolutionaryArchiveRegistry", [proofReg.addr, researchSandbox, idReg.addr, GOVERNOR]);
@@ -87,6 +90,7 @@ async function setupEnv() {
     advance: (sec) => { ts += BigInt(sec); },
     usdg, treasury, idReg, stateAnchor,
     proofReg, archive, repMarket, cloudLab, ipVault,
+    W_VERIFIER, W_LAB,
     send, mustSend,
   };
 }
@@ -124,6 +128,11 @@ test("ORDER-0076 (#287, #308, #310): ProofCarryingArtifactRegistry enforces Day-
   assert.ok(badUri.res.execResult.exceptionError);
 
   const [proofId] = await env.mustSend(env.proofReg, "registerProofArtifact", [1n, h1, l1, s1, "ipfs://proof1", 1n], PRINCIPAL_1);
+  const [unverified] = await env.mustSend(env.proofReg, "isVerified", [proofId]);
+  assert.equal(unverified, false);
+  const rcpt = keccak256(toUtf8Bytes("z3-receipt"));
+  const vH = keccak256(AbiCoder.defaultAbiCoder().encode(["uint256", "address", "bytes32", "bytes32", "bytes32", "bytes32"], [4663n, env.proofReg.addr, proofId, l1, s1, rcpt]));
+  await env.mustSend(env.proofReg, "verifyProofArtifact", [proofId, rcpt, await env.W_VERIFIER.signMessage(getBytes(vH))], env.W_VERIFIER.address);
   const [verified] = await env.mustSend(env.proofReg, "isVerified", [proofId]);
   assert.equal(verified, true);
 
@@ -146,17 +155,25 @@ test("ORDER-0076 (#290, #310): EvolutionaryArchiveRegistry enforces verified pro
   const s1 = keccak256(toUtf8Bytes("spec-arch-1"));
   const niche = keccak256(toUtf8Bytes("vericoding"));
   const [proofId] = await env.mustSend(env.proofReg, "registerProofArtifact", [1n, h1, l1, s1, "ipfs://arch1", 1n], PRINCIPAL_1);
+  const rcpt = keccak256(toUtf8Bytes("z3-arch-1"));
+  const vH = keccak256(AbiCoder.defaultAbiCoder().encode(["uint256", "address", "bytes32", "bytes32", "bytes32", "bytes32"], [4663n, env.proofReg.addr, proofId, l1, s1, rcpt]));
+  await env.mustSend(env.proofReg, "verifyProofArtifact", [proofId, rcpt, await env.W_VERIFIER.signMessage(getBytes(vH))], env.W_VERIFIER.address);
 
-  const [c1] = await env.mustSend(env.archive, "submitCandidate", [1n, 0n, proofId, h1, niche, 100n], PRINCIPAL_1);
+  const signBench = (parentId, artD, score) => {
+    const h = keccak256(AbiCoder.defaultAbiCoder().encode(["uint256", "address", "uint256", "uint256", "bytes32", "bytes32", "bytes32", "int256"], [4663n, env.archive.addr, 1n, parentId, proofId, artD, niche, score]));
+    return env.W_VERIFIER.signMessage(getBytes(h));
+  };
+
+  const [c1] = await env.mustSend(env.archive, "submitCandidate", [1n, 0n, proofId, h1, niche, 100n, await signBench(0n, h1, 100n)], PRINCIPAL_1);
   await env.mustSend(env.archive, "promoteCandidate", [c1], PRINCIPAL_1);
 
   // +24 bps child must fail InsufficientMarginBps
-  const [cLow] = await env.mustSend(env.archive, "submitCandidate", [1n, c1, proofId, h2, niche, 124n], PRINCIPAL_1);
+  const [cLow] = await env.mustSend(env.archive, "submitCandidate", [1n, c1, proofId, h2, niche, 124n, await signBench(c1, h2, 124n)], PRINCIPAL_1);
   const lowRes = await env.send(env.archive, "promoteCandidate", [cLow], PRINCIPAL_1);
   assert.ok(lowRes.res.execResult.exceptionError);
 
   // +25 bps child succeeds and becomes nicheBestCandidate
-  const [cOk] = await env.mustSend(env.archive, "submitCandidate", [1n, c1, proofId, h2, niche, 125n], PRINCIPAL_1);
+  const [cOk] = await env.mustSend(env.archive, "submitCandidate", [1n, c1, proofId, h2, niche, 125n, await signBench(c1, h2, 125n)], PRINCIPAL_1);
   await env.mustSend(env.archive, "promoteCandidate", [cOk], PRINCIPAL_1);
   const [bestId] = await env.mustSend(env.archive, "nicheBestCandidate", [niche]);
   assert.equal(bestId, cOk);
@@ -169,32 +186,39 @@ test("ORDER-0076 (#288, #289, #311): ReplicationBountyMarket & CloudLabMilestone
   const spec = keccak256(toUtf8Bytes("assay-spec-1"));
   const mile = keccak256(toUtf8Bytes("assay-mile-1"));
 
-  await env.mustSend(env.usdg, "approve", [env.repMarket.addr, 2_000_000n], PRINCIPAL_1);
-  const [b1] = await env.mustSend(env.repMarket, "createBounty", [claim, 1_000_000n, 1_798_501_000n], PRINCIPAL_1);
-  await env.mustSend(env.repMarket, "submitAndSettleReplication", [b1, PRINCIPAL_2, ev, 130n, 100n], PRINCIPAL_1);
+  const signRep = (bId, obs, base) => {
+    const h = keccak256(AbiCoder.defaultAbiCoder().encode(["uint256", "address", "uint256", "bytes32", "bytes32", "int256", "int256"], [4663n, env.repMarket.addr, bId, claim, ev, obs, base]));
+    return env.W_VERIFIER.signMessage(getBytes(h));
+  };
+
+  await env.mustSend(env.usdg, "approve", [env.repMarket.addr, 3_000_000n], PRINCIPAL_1);
+  const [b1] = await env.mustSend(env.repMarket, "createBounty", [claim, 1_000_000n, 1_798_501_000n, PRINCIPAL_1, 500_000n], PRINCIPAL_1);
+  await env.mustSend(env.repMarket, "submitAndSettleReplication", [b1, PRINCIPAL_2, ev, 130n, 100n, await signRep(b1, 130n, 100n)], PRINCIPAL_1);
   const [p2Bal] = await env.mustSend(env.usdg, "balanceOf", [PRINCIPAL_2]);
   assert.equal(p2Bal, 100_970_000n); // 1_000_000 - 3% = 970_000
 
-  // Second bounty expires -> permissionless claimExpiredBounty refunds 100% to sponsor
-  const [b2] = await env.mustSend(env.repMarket, "createBounty", [claim, 1_000_000n, 1_798_501_000n], PRINCIPAL_1);
+  // Second bounty expires -> permissionless claimExpiredBounty refunds 100% to sponsor (+ authorBond to author)
+  const [b2] = await env.mustSend(env.repMarket, "createBounty", [claim, 1_000_000n, 1_798_501_000n, PRINCIPAL_1, 500_000n], PRINCIPAL_1);
   env.advance(2000);
   await env.mustSend(env.repMarket, "claimExpiredBounty", [b2], OUTSIDER);
   const [p1BalAfterBountyRefund] = await env.mustSend(env.usdg, "balanceOf", [PRINCIPAL_1]);
-  assert.equal(p1BalAfterBountyRefund, 99_000_000n);
+  assert.equal(p1BalAfterBountyRefund, 98_500_000n);
 
   // CloudLabMilestoneEscrow: spec mismatch fails, valid assay settles with 3% OS fee, expired refunds 100%
   await env.mustSend(env.usdg, "approve", [env.cloudLab.addr, 2_000_000n], PRINCIPAL_1);
-  const [e1] = await env.mustSend(env.cloudLab, "createMilestone", [PRINCIPAL_2, spec, 1_000_000n, 1_798_505_000n], PRINCIPAL_1);
-  const badSpec = await env.send(env.cloudLab, "submitAssay", [e1, keccak256(toUtf8Bytes("wrong")), mile, true], PRINCIPAL_2);
+  const [e1] = await env.mustSend(env.cloudLab, "createMilestone", [env.W_LAB.address, spec, 1_000_000n, 1_798_505_000n], PRINCIPAL_1);
+  const labH = keccak256(AbiCoder.defaultAbiCoder().encode(["uint256", "address", "uint256", "bytes32", "bytes32", "bool"], [4663n, env.cloudLab.addr, e1, spec, mile, true]));
+  const labSig = await env.W_LAB.signMessage(getBytes(labH));
+  const badSpec = await env.send(env.cloudLab, "submitAssay", [e1, keccak256(toUtf8Bytes("wrong")), mile, true, labSig], env.W_LAB.address);
   assert.ok(badSpec.res.execResult.exceptionError);
-  await env.mustSend(env.cloudLab, "submitAssay", [e1, spec, mile, true], PRINCIPAL_2);
+  await env.mustSend(env.cloudLab, "submitAssay", [e1, spec, mile, true, labSig], env.W_LAB.address);
   await env.mustSend(env.cloudLab, "settleMilestone", [e1], PRINCIPAL_1);
 
-  const [e2] = await env.mustSend(env.cloudLab, "createMilestone", [PRINCIPAL_2, spec, 1_000_000n, 1_798_505_000n], PRINCIPAL_1);
+  const [e2] = await env.mustSend(env.cloudLab, "createMilestone", [env.W_LAB.address, spec, 1_000_000n, 1_798_505_000n], PRINCIPAL_1);
   env.advance(5000);
   await env.mustSend(env.cloudLab, "refundExpiredMilestone", [e2], OUTSIDER);
   const [p1Final] = await env.mustSend(env.usdg, "balanceOf", [PRINCIPAL_1]);
-  assert.equal(p1Final, 98_000_000n);
+  assert.equal(p1Final, 97_500_000n);
 });
 
 test("ORDER-0076 (#286, #309): SovereignIPRoyaltyVault enforces verified proof, 300 bps OS fee, and pull-over-push withdrawRoyalty", async () => {
@@ -203,6 +227,9 @@ test("ORDER-0076 (#286, #309): SovereignIPRoyaltyVault enforces verified proof, 
   const l1 = keccak256(toUtf8Bytes("ip-lean"));
   const s1 = keccak256(toUtf8Bytes("ip-spec"));
   const [proofId] = await env.mustSend(env.proofReg, "registerProofArtifact", [1n, h1, l1, s1, "ipfs://ip1", 1n], PRINCIPAL_1);
+  const rcpt = keccak256(toUtf8Bytes("z3-ip-1"));
+  const vH = keccak256(AbiCoder.defaultAbiCoder().encode(["uint256", "address", "bytes32", "bytes32", "bytes32", "bytes32"], [4663n, env.proofReg.addr, proofId, l1, s1, rcpt]));
+  await env.mustSend(env.proofReg, "verifyProofArtifact", [proofId, rcpt, await env.W_VERIFIER.signMessage(getBytes(vH))], env.W_VERIFIER.address);
 
   const badProof = await env.send(env.ipVault, "registerLicense", [h1, keccak256(toUtf8Bytes("fake")), 500, [PRINCIPAL_1], [10000]], PRINCIPAL_1);
   assert.ok(badProof.res.execResult.exceptionError);

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { AbiCoder, Interface, JsonRpcProvider, Contract, keccak256, toUtf8Bytes } from "ethers";
+import { AbiCoder, Interface, JsonRpcProvider, Contract, keccak256, toUtf8Bytes, Wallet, getBytes } from "ethers";
 import { createVM } from "@ethereumjs/vm";
 import { createCustomCommon, Mainnet, Hardfork } from "@ethereumjs/common";
 import { createAddressFromString, hexToBytes, bytesToHex } from "@ethereumjs/util";
@@ -94,6 +94,17 @@ async function makeFork() {
   await call(usdg, "approve", [registry.address, 20_000_000n]);
   await call(registry, "depositSandbox", [agentId, 20_000_000n]);
 
+  const EVAL_W = new Wallet("0x" + "99".repeat(32));
+  const [evalId] = await call(idReg, "registerPrincipal", ["ipfs://eval-0069"], EVAL_W.address);
+  await call(tee, "submitVerifiedQuote", [evalId, SCORER, keccak256(toUtf8Bytes("quote-eval-0069")), ts], EVAL_W.address);
+  const signEval = (expId, mDig, score, comp) => {
+    const h = keccak256(AbiCoder.defaultAbiCoder().encode(
+      ["uint256", "address", "uint256", "bytes32", "int256", "uint256"],
+      [4663n, registry.address, expId, mDig, score, comp]
+    ));
+    return EVAL_W.signMessage(getBytes(h));
+  };
+
   async function openExperiment(digest) {
     const commitment = commitmentOf(PRINCIPAL_1, NVDA, digest, SALT);
     const [experimentId] = await call(registry, "commitManifest", [agentId, NVDA, commitment, digest, SCORER, 100_000n]);
@@ -101,7 +112,7 @@ async function makeFork() {
     return experimentId;
   }
 
-  return { common, registry, agentId, call, tryCall, openExperiment };
+  return { common, registry, agentId, call, tryCall, openExperiment, signEval };
 }
 
 const fork = await makeFork();
@@ -159,11 +170,13 @@ const CASES = [
 ];
 
 test("ORDER-0069 #419: Blood Acceptance Test 5 enforces the 25 bps margin gate on-chain", async (t) => {
-  const { registry, agentId, call, openExperiment } = fork;
+  const { registry, agentId, call, openExperiment, signEval } = fork;
   await call(registry, "setBaseline", [agentId, BASELINE, BASELINE_COMPLEXITY]);
   for (const c of CASES) {
-    const experimentId = await openExperiment(keccak256(toUtf8Bytes(c.name)));
-    const [decision] = await call(registry, "submitOosReceipt", [experimentId, 15n, BASELINE + c.gain, c.complexity, Boolean(c.crashed)]);
+    const mDig = keccak256(toUtf8Bytes(c.name));
+    const experimentId = await openExperiment(mDig);
+    const sig = await signEval(experimentId, mDig, BASELINE + c.gain, c.complexity);
+    const [decision] = await call(registry, "submitOosReceipt", [experimentId, 15n, BASELINE + c.gain, c.complexity, Boolean(c.crashed), sig]);
     assert.equal(Number(decision), c.expected, c.name);
     const exp = await call(registry, "experiments", [experimentId]);
     assert.equal(Number(exp.decision), c.expected, c.name);
@@ -172,10 +185,12 @@ test("ORDER-0069 #419: Blood Acceptance Test 5 enforces the 25 bps margin gate o
 });
 
 test("ORDER-0069: negative baseline scores use the same margin gate", async () => {
-  const { registry, agentId, call, openExperiment } = fork;
+  const { registry, agentId, call, openExperiment, signEval } = fork;
   await call(registry, "setBaseline", [agentId, -10n, BASELINE_COMPLEXITY]);
-  const experimentId = await openExperiment(keccak256(toUtf8Bytes("negative-baseline")));
-  const [decision] = await call(registry, "submitOosReceipt", [experimentId, 15n, 15n, BASELINE_COMPLEXITY, false]);
+  const mDig = keccak256(toUtf8Bytes("negative-baseline"));
+  const experimentId = await openExperiment(mDig);
+  const sig = await signEval(experimentId, mDig, 15n, BASELINE_COMPLEXITY);
+  const [decision] = await call(registry, "submitOosReceipt", [experimentId, 15n, 15n, BASELINE_COMPLEXITY, false, sig]);
   assert.equal(Number(decision), KEEP);
 });
 

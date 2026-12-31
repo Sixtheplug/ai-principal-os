@@ -112,6 +112,7 @@ contract AtomicSubcontractEscrow {
     error Reentrancy();
     error JobNotFound(uint256 jobId);
     error NotLead(address caller);
+    error UnauthorizedJobLead(address caller);
     error AlreadySettled(uint256 jobId);
     error EscrowAlreadyBound(uint256 parentEscrowId);
     error InvalidParentEscrow(uint256 parentEscrowId);
@@ -169,10 +170,10 @@ contract AtomicSubcontractEscrow {
         if (jobIdByParentEscrow[parentEscrowId] != 0) revert EscrowAlreadyBound(parentEscrowId);
 
         (
-            ,
+            address payer,
             address subAgent,
             ,
-            ,
+            uint256 subAgentId,
             ,
             uint256 grossAmountUsdg6,
             ,
@@ -190,6 +191,9 @@ contract AtomicSubcontractEscrow {
         if (subAgent != address(this) || grossAmountUsdg6 == 0 || status == 0 || status == 5) {
             revert InvalidParentEscrow(parentEscrowId);
         }
+        bool isAuthorizedLead = (msg.sender == payer) ||
+            (subAgentId != 0 && identityRegistry.agentIdOf(msg.sender) == subAgentId);
+        if (!isAuthorizedLead) revert UnauthorizedJobLead(msg.sender);
 
         // SubAgentEscrowDriverV2 remits its own 3% fee on settle; expected net arriving at router:
         uint256 escrowFee = computeCeilFee(grossAmountUsdg6);
