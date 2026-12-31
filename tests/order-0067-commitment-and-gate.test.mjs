@@ -19,11 +19,13 @@ test("ORDER-0067: deploy-order-0066 script stays historically locked", () => {
 });
 
 test("ORDER-0067: live auditor pins ResearchSandboxRegistry bytecode, Governor owner, and live status", () => {
+  const active = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
+  const registryAddr = active.contracts.ResearchSandboxRegistry.address;
   const audit = fs.readFileSync(path.join(OS_ROOT, "scripts", "live-consistency-audit.mjs"), "utf8");
   assert.match(audit, /order0067_research_sandbox_bytecode/);
   assert.match(audit, /order0067_research_sandbox_owner_governor/);
   assert.match(audit, /order0067_research_sandbox_live_status/);
-  assert.match(audit, /0xB11a5a6d82C0A8898AB9BEAB1f7Bc4BaFBa62288/);
+  assert.ok(audit.includes(registryAddr));
   assert.match(audit, /PENDING_ORDER_0066_OVERSIGHT/);
 });
 

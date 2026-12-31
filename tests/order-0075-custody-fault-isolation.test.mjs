@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import solc from "solc";
-import { Interface, parseEther, keccak256, toUtf8Bytes, AbiCoder } from "ethers";
+import { Interface, parseEther, keccak256, toUtf8Bytes, AbiCoder, Wallet, getBytes } from "ethers";
 import { createVM, runTx } from "@ethereumjs/vm";
 import { Common, Mainnet, Hardfork } from "@ethereumjs/common";
 import { createLegacyTx } from "@ethereumjs/tx";
@@ -140,6 +140,8 @@ test("ORDER-0075 (#437): ResearchSandboxRegistry withdrawSandbox recovers 100% o
 
   await call(p1, idReg, "registerPrincipal", ["ipfs://p1"]);
   await call(owner, tee, "setAttested", [1n, true]);
+  await call(p2, idReg, "registerPrincipal", ["ipfs://p2"]);
+  await call(owner, tee, "setAttested", [2n, true]);
   await call(owner, usdg, "mint", [p1.address, 10_000_000n]);
   await call(p1, usdg, "approve", [sandbox.address, 10_000_000n]);
   await call(p1, sandbox, "depositSandbox", [1n, 10_000_000n]);
@@ -159,7 +161,12 @@ test("ORDER-0075 (#437): ResearchSandboxRegistry withdrawSandbox recovers 100% o
 
   // Complete experiment -> activeExperimentsOf returns to 0 -> 100% exit (including 5 USDG floor) succeeds
   await call(p1, sandbox, "revealManifest", [1n, manifestDigest, salt]);
-  await call(p1, sandbox, "submitOosReceipt", [1n, 15n, 200n, 10n, false]);
+  const evalStruct = keccak256(AbiCoder.defaultAbiCoder().encode(
+    ["uint256", "address", "uint256", "bytes32", "int256", "uint256"],
+    [1n, sandbox.address, 1n, manifestDigest, 200n, 10n]
+  ));
+  const evaluatorSig = await new Wallet(bytesToHex(p2.pk)).signMessage(getBytes(evalStruct));
+  await call(p1, sandbox, "submitOosReceipt", [1n, 15n, 200n, 10n, false, evaluatorSig]);
   await assert.rejects(() => call(p1, sandbox, "withdrawSandbox", [10_000_001n]), /VM_REVERT/);
 
   await call(p1, sandbox, "withdrawSandbox", [10_000_000n]);

@@ -1312,7 +1312,7 @@ async function main() {
         Number(sandboxJson?.solvencyFloorUsdg6) === 5000000 &&
         Number(sandboxJson?.minOosSessions) === 15 &&
         Number(sandboxJson?.maxPromotionsPerWeek) === 2 &&
-        sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0075" &&
+        sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0086" &&
         String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0x4df69033781dc21eda48027de67df7ebf5f953bf" &&
         String(sandboxJson?.strategySealRegistry || "").toLowerCase() === "0xd9cdbb5f7d3e4a8ad9887597dddf7d21a8c5e795" &&
         String(sandboxJson?.stateAnchor || "").toLowerCase() === "0x01fa3743124add44a8e4ccd2b1c053454dd2a60c",
@@ -1399,7 +1399,7 @@ async function main() {
     );
     record(
       "order0067_research_sandbox_live_status",
-      sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0075" &&
+      sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0086" &&
         sandboxJson?.onchainRegistryStatus !== "PENDING_ORDER_0066_OVERSIGHT" &&
         String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === registryAddr.toLowerCase(),
       `status=${sandboxJson?.onchainRegistryStatus} registry=${sandboxJson?.researchSandboxRegistry}`,
@@ -2318,6 +2318,62 @@ async function main() {
       Boolean(cmAdvOk && nsAdvOk),
       `capitalMarkets=${Boolean(cmAdvOk)} northStar=${Boolean(nsAdvOk)}`,
       "high"
+    );
+
+    // ORDER-0087 (#557): recursive JSON-value denylist firewall across non-denylist fields of live /capital/v1/* APIs
+    const SKIP_JSON_KEYS = new Set([
+      "revokedOrDeprecatedAddressesDoNotUse",
+      "supersededV310",
+      "supersededV311",
+      "historicalAddresses",
+      "revokedAddresses",
+      "legacyAddresses",
+      "denylist",
+      "denylistedTargets",
+    ]);
+    const jsonEndpoints = [
+      "/capital/v1/research-sandbox",
+      "/capital/v1/north-star",
+      "/capital/v1/capital-markets",
+      "/capital/v1/substrate.json",
+      "/capital/v1/discovery-proof.json",
+    ];
+    const jsonLeaks = [];
+    const scanJsonValues = (node, ep, p) => {
+      if (typeof node === "string") {
+        for (const m of node.matchAll(/0x[0-9a-fA-F]{40}/g)) {
+          if (nestedRevokedSet.has(m[0].toLowerCase())) {
+            jsonLeaks.push(`${ep}:${p}=${m[0]}`);
+          }
+        }
+      } else if (Array.isArray(node)) {
+        node.forEach((v, idx) => scanJsonValues(v, ep, `${p}[${idx}]`));
+      } else if (node && typeof node === "object") {
+        for (const [k, v] of Object.entries(node)) {
+          if (SKIP_JSON_KEYS.has(k) || /^replaces/i.test(k) || /^superseded/i.test(k) || /^legacy/i.test(k)) continue;
+          scanJsonValues(v, ep, `${p}.${k}`);
+        }
+      }
+    };
+    const jsonBodies = await Promise.all(
+      jsonEndpoints.map(async (ep) => {
+        const r = await fetch(`${PROD_BASE}${ep}`);
+        const data = r.ok ? await r.json().catch(() => null) : null;
+        return { ep, status: r.status, data };
+      })
+    );
+    for (const { ep, status, data } of jsonBodies) {
+      if (status !== 200 || !data) {
+        jsonLeaks.push(`${ep}:HTTP_${status}`);
+      } else {
+        scanJsonValues(data, ep, "$");
+      }
+    }
+    record(
+      "order0087_live_api_json_denylist_firewall",
+      jsonLeaks.length === 0,
+      `endpoints=${jsonEndpoints.length} leaks=${jsonLeaks.join(",") || "none"}`,
+      "critical"
     );
   } catch (err) {
     record("order0080_live_probe", false, String(err?.message || err), "high");

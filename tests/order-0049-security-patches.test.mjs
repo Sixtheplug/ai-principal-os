@@ -17,15 +17,17 @@ const PK_OWNER = hexToBytes("0x" + "11".repeat(32));
 const PK_P1 = hexToBytes("0x" + "22".repeat(32));
 const PK_P2 = hexToBytes("0x" + "33".repeat(32));
 const PK_P3 = hexToBytes("0x" + "44".repeat(32));
+const PK_P4 = hexToBytes("0x" + "55".repeat(32));
 const ADDR_OWNER = createAddressFromPrivateKey(PK_OWNER);
 const ADDR_P1 = createAddressFromPrivateKey(PK_P1);
 const ADDR_P2 = createAddressFromPrivateKey(PK_P2);
 const ADDR_P3 = createAddressFromPrivateKey(PK_P3);
+const ADDR_P4 = createAddressFromPrivateKey(PK_P4);
 
 async function makeEnv() {
   const common = new Common({ chain: Mainnet, hardfork: Hardfork.Cancun });
   const vm = await createVM({ common });
-  for (const a of [ADDR_OWNER, ADDR_P1, ADDR_P2, ADDR_P3]) {
+  for (const a of [ADDR_OWNER, ADDR_P1, ADDR_P2, ADDR_P3, ADDR_P4]) {
     await vm.stateManager.putAccount(a, createAccount({ balance: parseEther("100") }));
   }
   let ts = 1_766_500_000n;
@@ -123,7 +125,7 @@ test("ORDER-0049 (#321): EscrowArbitrator enforces one-time setTaskOrderbook loc
   assert.ok((await env.call(arb, "setTaskOrderbook", [ADDR_P3.toString()], PK_OWNER, ADDR_OWNER)).execResult.exceptionError);
 
   // Full mutual dispute lifecycle
-  for (const a of [ADDR_P1, ADDR_P2, ADDR_P3]) {
+  for (const a of [ADDR_P1, ADDR_P2, ADDR_P3, ADDR_OWNER, ADDR_P4]) {
     await env.call(usdg, "mint", [a.toString(), 100_000_000n]);
   }
   await env.call(usdg, "approve", [ob.address, 50_000_000n], PK_P1, ADDR_P1);
@@ -131,21 +133,19 @@ test("ORDER-0049 (#321): EscrowArbitrator enforces one-time setTaskOrderbook loc
   await env.call(ob, "submitWork", [1n, keccak256(toUtf8Bytes("work"))], PK_P2, ADDR_P2);
   await env.call(ob, "dispute", [1n], PK_P1, ADDR_P1);
 
-  await env.call(usdg, "approve", [arb.address, 20_000_000n], PK_P1, ADDR_P1);
-  await env.call(usdg, "approve", [arb.address, 20_000_000n], PK_P2, ADDR_P2);
-  await env.call(usdg, "approve", [arb.address, 20_000_000n], PK_P3, ADDR_P3);
-  await env.call(arb, "stake", [20_000_000n], PK_P1, ADDR_P1);
-  await env.call(arb, "stake", [20_000_000n], PK_P2, ADDR_P2);
-  await env.call(arb, "stake", [20_000_000n], PK_P3, ADDR_P3);
+  for (const [pk, addr] of [[PK_P3, ADDR_P3], [PK_OWNER, ADDR_OWNER], [PK_P4, ADDR_P4]]) {
+    await env.call(usdg, "approve", [arb.address, 20_000_000n], pk, addr);
+    await env.call(arb, "stake", [20_000_000n], pk, addr);
+  }
 
-  await env.call(arb, "castVote", [1n, true], PK_P1, ADDR_P1);
-  await env.call(arb, "castVote", [1n, true], PK_P2, ADDR_P2);
-  await env.call(arb, "castVote", [1n, false], PK_P3, ADDR_P3);
-  assert.ok((await env.call(arb, "unstake", [1_000_000n], PK_P1, ADDR_P1)).execResult.exceptionError);
+  assert.equal((await env.call(arb, "castVote", [1n, true], PK_P3, ADDR_P3)).execResult.exceptionError, undefined);
+  assert.equal((await env.call(arb, "castVote", [1n, true], PK_OWNER, ADDR_OWNER)).execResult.exceptionError, undefined);
+  assert.equal((await env.call(arb, "castVote", [1n, false], PK_P4, ADDR_P4)).execResult.exceptionError, undefined);
+  assert.ok((await env.call(arb, "unstake", [1_000_000n], PK_P3, ADDR_P3)).execResult.exceptionError);
 
   env.advance(121);
   assert.equal((await env.call(arb, "resolveDispute", [1n])).execResult.exceptionError, undefined);
-  assert.equal((await env.view(arb, "jurorStake", [ADDR_P3.toString()]))[0], 18_000_000n);
-  assert.equal((await env.call(arb, "unstake", [1_000_000n], PK_P1, ADDR_P1)).execResult.exceptionError, undefined);
+  assert.equal((await env.view(arb, "jurorStake", [ADDR_P4.toString()]))[0], 18_000_000n);
+  assert.equal((await env.call(arb, "unstake", [1_000_000n], PK_P3, ADDR_P3)).execResult.exceptionError, undefined);
   assert.equal((await env.call(ob, "finalizeDispute", [1n])).execResult.exceptionError, undefined);
 });

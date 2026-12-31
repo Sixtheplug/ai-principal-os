@@ -43,7 +43,7 @@ test("ORDER-0066: web, browser, signer allowlist, and research-sandbox status pr
   const cfg = JSON.parse(fs.readFileSync(path.join(BROWSER_ROOT, "config", "robinhood-4663.json"), "utf8"));
 
   assert.ok(contracts.includes(REGISTRY));
-  assert.ok(sandbox.includes('onchainRegistryStatus: "LIVE_ORDER_0075"'));
+  assert.ok(sandbox.includes('onchainRegistryStatus: "LIVE_ORDER_0086"'));
   assert.ok(sandbox.includes("researchSandboxRegistry"));
   assert.ok(mcp.includes(REGISTRY));
   assert.ok(mcp.includes("0x494a6ef2"));

@@ -142,32 +142,31 @@ test("ORDER-0047 (#302-#307): all 6 patched contracts pass real-ABI security reg
   // #303: create task 2, submit, dispute -> vote lock, quorum, votingDuration, slashing
   await env.call(ob, "createTask", [resHash, 30_000_000n, 120], PK_P1, ADDR_P1);
   // Voting on non-disputed task reverts
-  await env.call(usdg, "approve", [arb.address, 50_000_000n], PK_P1, ADDR_P1);
-  await env.call(usdg, "approve", [arb.address, 50_000_000n], PK_P2, ADDR_P2);
-  await env.call(usdg, "approve", [arb.address, 50_000_000n], PK_P3, ADDR_P3);
-  await env.call(arb, "stake", [20_000_000n], PK_P1, ADDR_P1);
-  await env.call(arb, "stake", [20_000_000n], PK_P2, ADDR_P2);
-  await env.call(arb, "stake", [20_000_000n], PK_P3, ADDR_P3);
-  assert.ok((await env.call(arb, "castVote", [2n, true], PK_P1, ADDR_P1)).execResult.exceptionError);
+  for (const [pk, addr] of [[PK_P3, ADDR_P3], [PK_OWNER, ADDR_OWNER], [PK_ATTACKER, ADDR_ATTACKER]]) {
+    await env.call(usdg, "mint", [addr.toString(), 50_000_000n]);
+    await env.call(usdg, "approve", [arb.address, 50_000_000n], pk, addr);
+    await env.call(arb, "stake", [20_000_000n], pk, addr);
+  }
+  assert.ok((await env.call(arb, "castVote", [2n, true], PK_P3, ADDR_P3)).execResult.exceptionError);
 
   await env.call(ob, "submitWork", [2n, resHash], PK_P2, ADDR_P2);
   await env.call(ob, "dispute", [2n], PK_P1, ADDR_P1);
-  assert.equal((await env.call(arb, "castVote", [2n, true], PK_P1, ADDR_P1)).execResult.exceptionError, undefined);
+  assert.equal((await env.call(arb, "castVote", [2n, true], PK_P3, ADDR_P3)).execResult.exceptionError, undefined);
   // Unstake locked during active vote
-  assert.ok((await env.call(arb, "unstake", [1_000_000n], PK_P1, ADDR_P1)).execResult.exceptionError);
+  assert.ok((await env.call(arb, "unstake", [1_000_000n], PK_P3, ADDR_P3)).execResult.exceptionError);
   // Resolve reverts before quorum
   assert.ok((await env.call(arb, "resolveDispute", [2n])).execResult.exceptionError);
-  await env.call(arb, "castVote", [2n, true], PK_P2, ADDR_P2);
-  await env.call(arb, "castVote", [2n, false], PK_P3, ADDR_P3); // minority -> slashed 10%
+  assert.equal((await env.call(arb, "castVote", [2n, true], PK_OWNER, ADDR_OWNER)).execResult.exceptionError, undefined);
+  assert.equal((await env.call(arb, "castVote", [2n, false], PK_ATTACKER, ADDR_ATTACKER)).execResult.exceptionError, undefined); // minority -> slashed 10%
   // Resolve reverts before votingDuration
   assert.ok((await env.call(arb, "resolveDispute", [2n])).execResult.exceptionError);
   env.advance(121);
   r = await env.call(arb, "resolveDispute", [2n]);
   assert.equal(r.execResult.exceptionError, undefined);
-  // Losing juror P3 slashed 10% (20M -> 18M)
-  assert.equal((await env.view(arb, "jurorStake", [ADDR_P3.toString()]))[0], 18_000_000n);
-  // P1 unlocked after resolution
-  assert.equal((await env.call(arb, "unstake", [1_000_000n], PK_P1, ADDR_P1)).execResult.exceptionError, undefined);
+  // Losing juror ATTACKER slashed 10% (20M -> 18M)
+  assert.equal((await env.view(arb, "jurorStake", [ADDR_ATTACKER.toString()]))[0], 18_000_000n);
+  // P3 unlocked after resolution
+  assert.equal((await env.call(arb, "unstake", [1_000_000n], PK_P3, ADDR_P3)).execResult.exceptionError, undefined);
 
   // --- #305 PrincipalRiskKernel newborn $1 clone survives ---
   const arbSys = await env.deploy("MockArbSys");
