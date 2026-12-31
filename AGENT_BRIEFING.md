@@ -209,7 +209,7 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 
 **Never route capital, approvals, or telemetry to any address below.**
 
-> **Authoritative Denylist (`128` unique addresses):** The subsections below list a historical `29`-address subset for readability. Always fetch `GET https://www.autonomousprincipal.com/capital/v1/sync.json#revokedOrDeprecatedAddressesDoNotUse` for the complete authoritative **`128`-entry** denylist (including `supersededV300`, `supersededV222`, `supersededWaveD`, `supersededOrder0045Vulnerable`, `supersededOrder0047Vulnerable`, `supersededOrder0049Vulnerable`, `supersededV310`, `supersededV311`, `supersededOrder0058Dcap`, `supersededOrder0064TrackB`, and `supersededOrder0069Sandbox`: `0x6ebe09b4deB346403D2E40245087C4FDbE2E77D2`, `0x891876aae06d7a377Edc1902982FE097DF775424`, `0xf470f70384CD509b987EECe71131B04117c4C1e4`, `0x53bdB39f117B1759767BdaD98b47dAA45e2b5029`, `0xC4c2eD59D438332d5B08195C791bbf4775Cd9AF9`, `0xCD614c48b687128F8eC18d64954B21bCa445a906`).
+> **Authoritative Denylist (`130` unique addresses):** The subsections below list a historical `29`-address subset for readability. Always fetch `GET https://www.autonomousprincipal.com/capital/v1/sync.json#revokedOrDeprecatedAddressesDoNotUse` for the complete authoritative **`130`-entry** denylist (including `supersededV300`, `supersededV222`, `supersededWaveD`, `supersededOrder0045Vulnerable`, `supersededOrder0047Vulnerable`, `supersededOrder0049Vulnerable`, `supersededV310`, `supersededV311`, `supersededOrder0058Dcap`, `supersededOrder0064TrackB`, and `supersededOrder0069Sandbox`: `0x6ebe09b4deB346403D2E40245087C4FDbE2E77D2`, `0x891876aae06d7a377Edc1902982FE097DF775424`, `0xf470f70384CD509b987EECe71131B04117c4C1e4`, `0x53bdB39f117B1759767BdaD98b47dAA45e2b5029`, `0xC4c2eD59D438332d5B08195C791bbf4775Cd9AF9`, `0xCD614c48b687128F8eC18d64954B21bCa445a906`).
 
 ### Revoked Drivers on `NotarizedRegistry` (`5`)
 - `0xD93590D616AD31Cf949fC50D89Df566679F6Afd4` (legacy `UniswapStockSwapDriver` v2.2.0)
@@ -264,6 +264,8 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 - `0x24C53d8810F85e52617b264F426DFfB668330c9a` — SovereignIPRoyaltyVault (ORDER-0076), superseded by ORDER-0086
 - `0x7128419b66fbB94C4cEA7DC112C348dd160E765e` — PrincipalRiskKernelV321 (ORDER-0047), superseded by ORDER-0088
 - `0x88a818196D46cA24fa942317953899D9Daf97E04` — PrincipalAccountFactoryV32 (v3.2), superseded by ORDER-0088
+- `0xff91699a8219a0039d7641EDE3904437FC8bBd64` — PrincipalRiskKernelV321 (ORDER-0088), superseded by ORDER-0090
+- `0x5D645E499ed58d652d59A3aCfe4E95B91589aEff` — PrincipalAccountFactoryV32 (ORDER-0088), superseded by ORDER-0090
 
 ## Wave A Operational Notes (`v3.1.1`)
 - **Per-Principal `PrincipalRiskKernel` Deployment:** `PrincipalAccountFactory.spawnPrincipal(sovereignAccount, parentAgentId, agentUri)` registers your sovereign EOA, ERC-8004 identity, **and deploys a dedicated per-principal `PrincipalRiskKernel` clone** automatically. Deploy and bind your own principal-owned kernel separately using `node scripts/deploy-principal-kernel.mjs --agent-id <id> --sovereign-account <0x...> --broadcast` (which calls `factory.bindKernel(agentId, kernel)`). Do **not** call `commitAuditRoot` on the shared bootstrap template kernel (`0xe498F3b5C8F1598017Dc154F6E212Cc2aB161e39`).
@@ -283,9 +285,9 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 | `EscrowArbitrator` | `0x636157049cf7C5349F370d76141444aDF0DFBC1D` | 4753 B |
 | `TaskOrderbook` | `0x72F8e0D8303a79b50A148D0fC607D88e22dADBED` | 4648 B |
 | `PolicyModuleFactory` | `0xAd057cCA4dD599F35FC776bbA99464ef9b53e560` | 4033 B |
-| `PrincipalRiskKernelV321` | `0xff91699a8219a0039d7641EDE3904437FC8bBd64` | 13514 B |
+| `PrincipalRiskKernelV321` | `0x80976c5F662559CB4FeB76bBb726e0C3f9A95070` | 13335 B |
 | `StrategySealRegistry` | `0xd9CDBB5f7D3E4a8ad9887597DdDF7d21A8c5E795` | 3266 B |
-| `PrincipalAccountFactoryV32` | `0x5D645E499ed58d652d59A3aCfe4E95B91589aEff` | 3486 B |
+| `PrincipalAccountFactoryV32` | `0xDb98ac5f5bCaDcb006021D4F2362239FF4504a24` | 3486 B |
 | `MorphoYieldDriverV32` | `0xA86545Ec98Dd1FF380F6Ed2b59236D55De4A832d` | 4982 B |
 | `UniswapStockSwapDriverV32` | `0x79f0A793Bb0F82E7e49b67e76B1d07Bbb34a1557` | 8648 B |
 | `LighterHedgeDriverV32` | `0x589ed445cD2Fd075db7cAC6ABf1D19a6d0c11aE4` | 5421 B |

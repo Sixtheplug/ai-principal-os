@@ -1,0 +1,34 @@
+{
+  "order": "ORDER-0090",
+  "network": "robinhood-mainnet-4663",
+  "chainId": 4663,
+  "deployedAtUtc": "2026-12-31T11:04:42Z",
+  "deployer": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+  "preBalanceEth": "0.000605495483280052",
+  "postBalanceEth": "0.000526133672060052",
+  "deployed": {
+    "PrincipalRiskKernelV321": {
+      "address": "0x80976c5F662559CB4FeB76bBb726e0C3f9A95070",
+      "txHash": "0x63f81798027586f9da1f434c2c05601c68112f0be115b23a8fe3ced363c12336",
+      "blockNumber": 150441106,
+      "gasUsed": "3127859",
+      "deployedBytes": 13335
+    },
+    "PrincipalAccountFactoryV32": {
+      "address": "0xDb98ac5f5bCaDcb006021D4F2362239FF4504a24",
+      "txHash": "0x97ebdff3369f424bd9c8a2d3c122762eb8d062c77bc30cee640238a5b4b3ca37",
+      "blockNumber": 150441145,
+      "gasUsed": "837020",
+      "deployedBytes": 3486
+    }
+  },
+  "readBacks": {
+    "kernelImplementation": "0x80976c5F662559CB4FeB76bBb726e0C3f9A95070",
+    "identityRegistry": "0xa9de6799ADDa97Bf948c598E98bbF69216eE1EA5",
+    "totalSpawned": "0",
+    "identityRegistryOwner": "0xF5cF34DeE6555606d33133859Dd21508FCEE016b",
+    "legacyGrantSubAgentSessionReverted": true,
+    "expectedRevertSelector": "0x199b1cbf",
+    "legacyRevertData": "0x199b1cbf"
+  }
+}

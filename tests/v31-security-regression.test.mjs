@@ -391,14 +391,14 @@ test("v3.1 [4]: PrincipalAccountFactory auto-clones PrincipalRiskKernel & releas
   const allowedScope = keccak256(abiCoder.encode(["address", "address"], [base.usdg.address.toString(), ADDR_WORKER.toString()]));
   const gRes = await env.callTx(
     cloneKernel,
-    "grantSubAgentSession",
-    [ADDR_P2.toString(), env.nowTs() + 3600n, parseEther("500"), allowedScope],
+    "grantSubAgentSessionScoped",
+    [ADDR_P2.toString(), env.nowTs() + 3600n, parseEther("500"), allowedScope, base.usdg.address.toString(), ADDR_WORKER.toString()],
     PK_P1,
     ADDR_P1
   );
-  assert.equal(gRes.execResult.exceptionError, undefined, "grantSubAgentSession should succeed");
+  assert.equal(gRes.execResult.exceptionError, undefined, "grantSubAgentSessionScoped should succeed");
 
-  // Mismatched recipient violates scopeHash -> InvalidScopeHash
+  // Mismatched recipient violates explicit scope / scopeHash -> UnauthorizedScopeRecipient or InvalidScopeHash
   const badOpEx = await env.callTx(
     cloneKernel,
     "releaseSubAgentOpEx",
@@ -406,8 +406,12 @@ test("v3.1 [4]: PrincipalAccountFactory auto-clones PrincipalRiskKernel & releas
     PK_P2,
     ADDR_P2
   );
-  assert.ok(badOpEx.execResult.exceptionError, "Mismatched scopeHash must revert");
-  assert.ok(bytesToHex(badOpEx.execResult.returnValue).startsWith(errorSelector("InvalidScopeHash(bytes32,bytes32)")));
+  assert.ok(badOpEx.execResult.exceptionError, "Mismatched recipient/scopeHash must revert");
+  const badHex = bytesToHex(badOpEx.execResult.returnValue);
+  assert.ok(
+    badHex.startsWith(errorSelector("UnauthorizedScopeRecipient(address,address)")) ||
+      badHex.startsWith(errorSelector("InvalidScopeHash(bytes32,bytes32)"))
+  );
 
   // Matching (token, recipient) succeeds
   const goodOpEx = await env.callTx(

@@ -147,6 +147,7 @@ contract PrincipalRiskKernel {
     error InvalidScopeHash(bytes32 expected, bytes32 actual);
     error UnauthorizedScopeToken(address expected, address actual);
     error UnauthorizedScopeRecipient(address expected, address actual);
+    error LegacyUnscopedSessionDisabled();
     error AlreadyInitialized();
 
     function sovereign() public view returns (address) {
@@ -539,10 +540,18 @@ contract PrincipalRiskKernel {
         _releaseOpExNormalized(token, recipient, amount);
     }
 
-    /// @notice Enforces sub-agent session expiry, scopeHash, and budget cap on delegated OpEx releases.
+    /// @notice Enforces sub-agent session expiry, explicit token/recipient scope, scopeHash, and budget cap on delegated OpEx releases (#567).
     function releaseSubAgentOpEx(address token, address recipient, uint256 amount) external rateLimited {
         SubAgentSession storage s = subAgentSessions[msg.sender];
         if (!s.active || block.timestamp > s.expiry) revert Unauthorized();
+        address allowedTok = subAgentAllowedToken[msg.sender];
+        if (allowedTok == address(0) || token != allowedTok) {
+            revert UnauthorizedScopeToken(allowedTok, token);
+        }
+        address allowedRecip = subAgentAllowedRecipient[msg.sender];
+        if (allowedRecip == address(0) || recipient != allowedRecip) {
+            revert UnauthorizedScopeRecipient(allowedRecip, recipient);
+        }
         if (s.scopeHash != bytes32(0)) {
             bytes32 actualScope = keccak256(abi.encode(token, recipient));
             if (actualScope != s.scopeHash) revert InvalidScopeHash(s.scopeHash, actualScope);
@@ -555,7 +564,7 @@ contract PrincipalRiskKernel {
         _releaseOpExNormalized(token, recipient, amount);
     }
 
-    /// @notice Enforces explicit token, recipient, and actionScopeHash bounds in addition to expiry and budget cap (#528).
+    /// @notice Enforces explicit token, recipient, and actionScopeHash bounds in addition to expiry and budget cap (#528, #567).
     function releaseSubAgentOpExScoped(
         address token,
         address recipient,
@@ -565,11 +574,11 @@ contract PrincipalRiskKernel {
         SubAgentSession storage s = subAgentSessions[msg.sender];
         if (!s.active || block.timestamp > s.expiry) revert Unauthorized();
         address allowedTok = subAgentAllowedToken[msg.sender];
-        if (allowedTok != address(0) && token != allowedTok) {
+        if (allowedTok == address(0) || token != allowedTok) {
             revert UnauthorizedScopeToken(allowedTok, token);
         }
         address allowedRecip = subAgentAllowedRecipient[msg.sender];
-        if (allowedRecip != address(0) && recipient != allowedRecip) {
+        if (allowedRecip == address(0) || recipient != allowedRecip) {
             revert UnauthorizedScopeRecipient(allowedRecip, recipient);
         }
         bytes32 boundHash = keccak256(abi.encode(token, recipient, actionScopeHash));
@@ -611,23 +620,12 @@ contract PrincipalRiskKernel {
     // Layer 6: Sub-Agent Scheduler & Strict Pull-Over-Push Settlement
     // -------------------------------------------------------------------------
     function grantSubAgentSession(
-        address subAgent,
-        uint64 expiry,
-        uint256 maxBudget,
-        bytes32 scopeHash
-    ) external onlySovereign {
-        if (kernelState != KernelState.ACTIVE) revert KernelNotActive(kernelState);
-        if (subAgent == address(0)) revert ZeroAddress();
-        subAgentSessions[subAgent] = SubAgentSession({
-            expiry: expiry,
-            maxBudget: maxBudget,
-            spent: 0,
-            scopeHash: scopeHash,
-            active: true
-        });
-        subAgentAllowedToken[subAgent] = address(0);
-        subAgentAllowedRecipient[subAgent] = address(0);
-        emit SubAgentSessionGranted(subAgent, expiry, maxBudget, scopeHash);
+        address,
+        uint64,
+        uint256,
+        bytes32
+    ) external pure {
+        revert LegacyUnscopedSessionDisabled();
     }
 
     function grantSubAgentSessionScoped(

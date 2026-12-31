@@ -408,13 +408,13 @@
     },
     "PrincipalRiskKernelV321": {
       "contract": "PrincipalRiskKernel",
-      "address": "0xff91699a8219a0039d7641EDE3904437FC8bBd64",
-      "txHash": "0x8e243280befcbe05577c6b54a59944d08b1c2d2811440406fda7441f6bbf1659",
-      "blockNumber": 150212087,
-      "gasUsed": "3169936",
+      "address": "0x80976c5F662559CB4FeB76bBb726e0C3f9A95070",
+      "txHash": "0x63f81798027586f9da1f434c2c05601c68112f0be115b23a8fe3ced363c12336",
+      "blockNumber": 150441106,
+      "gasUsed": "3127859",
       "status": 1,
-      "deployedBytes": 13514,
-      "order": "ORDER-0088"
+      "deployedBytes": 13335,
+      "order": "ORDER-0090"
     },
     "StrategySealRegistry": {
       "contract": "StrategySealRegistry",
@@ -427,13 +427,13 @@
     },
     "PrincipalAccountFactoryV32": {
       "contract": "PrincipalAccountFactory",
-      "address": "0x5D645E499ed58d652d59A3aCfe4E95B91589aEff",
-      "txHash": "0xf8a26c723bd0d458735604ff96899cc9259431823f605480c6a99520269548df",
-      "blockNumber": 150212128,
-      "gasUsed": "837941",
+      "address": "0xDb98ac5f5bCaDcb006021D4F2362239FF4504a24",
+      "txHash": "0x97ebdff3369f424bd9c8a2d3c122762eb8d062c77bc30cee640238a5b4b3ca37",
+      "blockNumber": 150441145,
+      "gasUsed": "837020",
       "status": 1,
       "deployedBytes": 3486,
-      "order": "ORDER-0088"
+      "order": "ORDER-0090"
     },
     "MorphoYieldDriverV32": {
       "contract": "MorphoYieldDriver",
@@ -1475,6 +1475,18 @@
       "version": "3.2.0-v32",
       "address": "0x88a818196D46cA24fa942317953899D9Daf97E04",
       "reason": "Superseded by ORDER-0088 PrincipalAccountFactoryV32 (0x5D645E499ed58d652d59A3aCfe4E95B91589aEff)"
+    },
+    {
+      "name": "PrincipalRiskKernelV321",
+      "version": "3.2.1-order-0088",
+      "address": "0xff91699a8219a0039d7641EDE3904437FC8bBd64",
+      "reason": "Superseded by ORDER-0090 PrincipalRiskKernelV321 (0x80976c5F662559CB4FeB76bBb726e0C3f9A95070)"
+    },
+    {
+      "name": "PrincipalAccountFactoryV32",
+      "version": "3.2.0-order-0088",
+      "address": "0x5D645E499ed58d652d59A3aCfe4E95B91589aEff",
+      "reason": "Superseded by ORDER-0090 PrincipalAccountFactoryV32 (0xDb98ac5f5bCaDcb006021D4F2362239FF4504a24)"
     }
   ],
   "supersededV311": {
