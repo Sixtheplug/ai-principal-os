@@ -28,7 +28,7 @@ test("ORDER-0084 (#502, #503): AGENT_BRIEFING.md has zero revoked addresses outs
     assert.ok(!revokedSet.has(m[0].toLowerCase()), `Revoked address ${m[0]} found outside Section 6 of AGENT_BRIEFING.md`);
   }
   assert.ok(!nonSec6.includes("0xD00442CB"), "Stale 0xD00442CB must not appear in INV-14");
-  assert.ok(nonSec6.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`19/19\`) omits \`ERC8004ReputationRegistry\` (\`${rep.address}\`)`));
+  assert.ok(nonSec6.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`20 anchors\`) includes \`ERC8004ReputationRegistry\` (\`${rep.address}\`)`));
 });
 
 test("ORDER-0084 (web #503): public/capital/briefing.md has zero revoked addresses outside Section 6 and INV-14 cites active ReputationRegistry", (t) => {
@@ -47,5 +47,5 @@ test("ORDER-0084 (web #503): public/capital/briefing.md has zero revoked address
     assert.ok(!revokedSet.has(m[0].toLowerCase()), `Revoked address ${m[0]} found outside Section 6 of public/capital/briefing.md`);
   }
   assert.ok(!nonSec6.includes("0xD00442CB"), "Stale 0xD00442CB must not appear in INV-14");
-  assert.ok(nonSec6.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`19/19\`) omits \`ERC8004ReputationRegistry\` (\`${repAddr}\`)`));
+  assert.ok(nonSec6.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`20 anchors\`) includes \`ERC8004ReputationRegistry\` (\`${repAddr}\`)`));
 });

@@ -64,7 +64,7 @@ export async function executeKernelCheckedIntent({
 
 export async function bootPrincipal({
   baseUrl = DEFAULT_PLATFORM_BASE,
-  agentId = 1,
+  agentId = null,
   fetchImpl = fetch,
 } = {}) {
   const discovery = await discoverPlatform({ baseUrl, fetchImpl });
@@ -76,7 +76,7 @@ export async function bootPrincipal({
   });
   return {
     status: "BOOTED",
-    agentId,
+    agentId: agentId ?? null,
     chainId: discovery.bootConfig.chainId,
     mcpEndpoint: discovery.bootConfig.mcpEndpoint,
     networkState,

@@ -80,9 +80,8 @@ test("ORDER-0074 (web): /capital/v1/substrate.json, /capital/v1/research-sandbox
     verifierStatus: "PROVED",
     proofUri: "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
   });
-  assert.equal(proofTx.result.isError, undefined);
-  assert.equal(proofTx.result.structuredContent.continuitySlotProtected, true);
-  assert.equal(proofTx.result.structuredContent.selector, "0xce8bcd19");
+  assert.equal(proofTx.result.isError, true);
+  assert.match(proofTx.result.content[0].text, /INVALID_PROOF_ID|PROOF_NOT_VERIFIED_ON_CHAIN/);
 
   const resComp = await callMcp("capital_build_phase3_tx", {
     action: "reserve_compute",
@@ -91,7 +90,9 @@ test("ORDER-0074 (web): /capital/v1/substrate.json, /capital/v1/research-sandbox
     depositUsdg6: "1000000",
     premiumBps: 250,
     deliveryStop: Math.floor(Date.now() / 1000) + 3600,
+    nonce: 1,
+    providerSig: "0x" + "11".repeat(65),
   });
   assert.equal(resComp.result.isError, undefined);
-  assert.equal(resComp.result.structuredContent.selector, "0xb8035f15");
+  assert.equal(resComp.result.structuredContent.selector, "0x9e46bc0d");
 });

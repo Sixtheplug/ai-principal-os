@@ -86,11 +86,11 @@ test("ORDER-0064 (#405): browser manifest and llms.txt publish SubAgentEscrowDri
   const llms = fs.readFileSync(path.join(WEB_ROOT, "public", "browser", "llms.txt"), "utf8");
   assert.equal(manifest.coreContracts.SubAgentEscrowDriverV2, ESCROW_V2);
   assert.equal(manifest.coreContracts.legacyEscrowDriverV1, ESCROW_V1);
-  const line65 = llms.split(/\r?\n/)[64];
-  assert.ok(line65.includes("SubAgentEscrowDriverV2"), `line 65 missing V2: ${line65}`);
-  assert.ok(line65.includes(ESCROW_V2), `line 65 missing V2 address: ${line65}`);
-  assert.ok(line65.includes("legacyEscrowDriverV1"), `line 65 missing legacy label: ${line65}`);
-  assert.ok(line65.includes(ESCROW_V1), `line 65 missing V1 address: ${line65}`);
+  const v2Line = llms.split(/\r?\n/).find((l) => l.includes("SubAgentEscrowDriverV2"));
+  assert.ok(v2Line && v2Line.includes("SubAgentEscrowDriverV2"), `missing V2 line: ${v2Line}`);
+  assert.ok(v2Line.includes(ESCROW_V2), `missing V2 address: ${v2Line}`);
+  assert.ok(v2Line.includes("legacyEscrowDriverV1"), `missing legacy label: ${v2Line}`);
+  assert.ok(v2Line.includes(ESCROW_V1), `missing V1 address: ${v2Line}`);
 });
 
 test("ORDER-0064 (#406): Track A selectors match live bytecode and --execute/--broadcast stay locked", () => {

@@ -118,7 +118,7 @@ test("ORDER-0085: capital-markets and north-star handlers expose ORDER-0086 secu
   const cm = await mockCall(cmHandler);
   const ns = await mockCall(nsHandler);
   for (const body of [cm, ns]) {
-    assert.equal(body?.securityAdvisory?.status, "TRACK_A_AND_B_DEPLOYED_TRACK_C_DEFERRED");
+    assert.equal(body?.securityAdvisory?.status, "TRACK_A_B_C_TEMPLATES_DEPLOYED_CLONE_MIGRATION_OPEN");
     assert.equal(body?.securityAdvisory?.liveStateExposure, "TRACK_C_CLONE_MIGRATION_PENDING");
     assert.equal(body?.securityAdvisory?.revokedPointerCutovers?.length, 0);
   }

@@ -454,7 +454,7 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
         }
       }
       const repAddr = activeManifest.contracts?.ERC8004ReputationRegistry?.address;
-      if (repAddr && !nonSec6.includes(`INV-14`) === false && !nonSec6.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`19/19\`) omits \`ERC8004ReputationRegistry\` (\`${repAddr}\`)`)) {
+      if (repAddr && !nonSec6.includes(`INV-14`) === false && !nonSec6.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`20 anchors\`) includes \`ERC8004ReputationRegistry\` (\`${repAddr}\`)`)) {
         countViolations.push({ file: bPath, field: "INV-14", expected: repAddr });
       }
     }

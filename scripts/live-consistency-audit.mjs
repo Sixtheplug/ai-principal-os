@@ -1720,9 +1720,10 @@ async function main() {
       return { isError: Boolean(json?.result?.isError), text, out };
     };
 
-    const anchorOk = await mcpCall({
+    const anchorUnverified = await mcpCall({
       action: "proof_bundle_anchor",
       agentId: 1,
+      proofId: "0x" + "11".repeat(32),
       leanDigest: "0x" + "11".repeat(32),
       artifactDigest: "0x" + "22".repeat(32),
       verifierStatus: "PROVED",
@@ -1731,6 +1732,7 @@ async function main() {
     const anchorBad = await mcpCall({
       action: "proof_bundle_anchor",
       agentId: 1,
+      proofId: "0x" + "11".repeat(32),
       leanDigest: "0x" + "11".repeat(32),
       artifactDigest: "0x" + "22".repeat(32),
       verifierStatus: "SORRY",
@@ -1738,13 +1740,11 @@ async function main() {
     });
     record(
       "order0072_mcp_proof_bundle_anchor",
-      !anchorOk.isError &&
-        anchorOk.out?.unsignedOnly === true &&
-        anchorOk.out?.continuitySlotProtected === true &&
-        lc(anchorOk.out?.to) === live("AgoraFeed") &&
-        anchorOk.out?.selector === "0xce8bcd19" &&
-        anchorBad.isError && /UNVERIFIED_PROOF_BUNDLE/.test(anchorBad.text),
-      `sel=${anchorOk.out?.selector} failClosed=${anchorBad.isError}`,
+      anchorUnverified.isError &&
+        /PROOF_NOT_VERIFIED_ON_CHAIN/.test(anchorUnverified.text) &&
+        anchorBad.isError &&
+        /UNVERIFIED_PROOF_BUNDLE/.test(anchorBad.text),
+      `unverifiedFail=${anchorUnverified.isError} badStatusFail=${anchorBad.isError}`,
       "critical"
     );
 
@@ -1851,6 +1851,8 @@ async function main() {
       depositUsdg6: "1000000",
       premiumBps: 250,
       deliveryStop: futureStop,
+      nonce: 1,
+      providerSig: "0x" + "11".repeat(65),
     });
     const delComp = await mcpTool("capital_build_phase3_tx", {
       action: "deliver_compute",
@@ -1863,8 +1865,8 @@ async function main() {
     });
     record(
       "order0074_mcp_compute_builders_449",
-      !resComp.isError && resComp.out?.selector === "0xb8035f15" && lc(resComp.out?.to) === live("UnderwritingSlashingVault") &&
-        !delComp.isError && delComp.out?.selector === "0x4f6dc5f4" && lc(delComp.out?.to) === live("UnderwritingSlashingVault") &&
+      !resComp.isError && resComp.out?.selector === "0x9e46bc0d" && lc(resComp.out?.to) === live("UnderwritingSlashingVault") &&
+        !delComp.isError && delComp.out?.selector === "0xa7414d0f" && lc(delComp.out?.to) === live("UnderwritingSlashingVault") &&
         !expComp.isError && expComp.out?.selector === "0x1a7267ca" && lc(expComp.out?.to) === live("UnderwritingSlashingVault"),
       `res=${resComp.out?.selector} del=${delComp.out?.selector} exp=${expComp.out?.selector}`,
       "critical"
@@ -1935,9 +1937,10 @@ async function main() {
       "critical"
     );
 
-    const okProof = await mcpTool({
+    const unverifiedProof = await mcpTool({
       action: "proof_bundle_anchor",
       agentId: 1,
+      proofId: "0x" + "11".repeat(32),
       leanDigest: "0x" + "11".repeat(32),
       artifactDigest: "0x" + "22".repeat(32),
       verifierStatus: "PROVED",
@@ -1966,13 +1969,12 @@ async function main() {
     });
     record(
       "order0077_mcp_454_agora_hardening",
-      !okProof.isError && !okResearch.isError &&
-        okProof.out?.preflight?.kind === 2 &&
+      unverifiedProof.isError && /PROOF_NOT_VERIFIED_ON_CHAIN/.test(unverifiedProof.text) &&
+        !okResearch.isError &&
         okResearch.out?.preflight?.kind === 1 &&
-        okProof.out?.preflight?.contentHash !== okResearch.out?.preflight?.contentHash &&
         badUri.isError && /AGORA_URI_TOO_LONG/.test(badUri.text) &&
         badStateAnchor.isError && /STATE_ANCHOR_CLOBBER_FORBIDDEN/.test(badStateAnchor.text),
-      `proofKind=${okProof.out?.preflight?.kind} researchKind=${okResearch.out?.preflight?.kind}`,
+      `unverifiedFail=${unverifiedProof.isError} researchKind=${okResearch.out?.preflight?.kind}`,
       "critical"
     );
   } catch (err) {
@@ -2221,8 +2223,8 @@ async function main() {
     }
     const activeRepAddr = localDeploy.contracts?.ERC8004ReputationRegistry?.address || "";
     const inv14Ok =
-      briefTxt.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`19/19\`) omits \`ERC8004ReputationRegistry\` (\`${activeRepAddr}\`)`) &&
-      (!agentBriefLocal || agentBriefLocal.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`19/19\`) omits \`ERC8004ReputationRegistry\` (\`${activeRepAddr}\`)`));
+      briefTxt.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`20 anchors\`) includes \`ERC8004ReputationRegistry\` (\`${activeRepAddr}\`)`) &&
+      (!agentBriefLocal || agentBriefLocal.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`20 anchors\`) includes \`ERC8004ReputationRegistry\` (\`${activeRepAddr}\`)`));
     record(
       "order0084_briefings_non_section6_zero_revoked",
       nonSec6Hits.length === 0 && inv14Ok,
@@ -2309,11 +2311,11 @@ async function main() {
       fetch(`${PROD_BASE}/capital/v1/north-star`).then((r) => r.json()).catch(() => null),
     ]);
     const cmAdvOk =
-      cmAdvRes?.securityAdvisory?.status === "TRACK_A_AND_B_DEPLOYED_TRACK_C_DEFERRED" &&
+      cmAdvRes?.securityAdvisory?.status === "TRACK_A_B_C_TEMPLATES_DEPLOYED_CLONE_MIGRATION_OPEN" &&
       Array.isArray(cmAdvRes?.securityAdvisory?.revokedPointerCutovers) &&
       cmAdvRes.securityAdvisory.revokedPointerCutovers.length === 0;
     const nsAdvOk =
-      nsAdvRes?.securityAdvisory?.status === "TRACK_A_AND_B_DEPLOYED_TRACK_C_DEFERRED" &&
+      nsAdvRes?.securityAdvisory?.status === "TRACK_A_B_C_TEMPLATES_DEPLOYED_CLONE_MIGRATION_OPEN" &&
       Array.isArray(nsAdvRes?.securityAdvisory?.revokedPointerCutovers) &&
       nsAdvRes.securityAdvisory.revokedPointerCutovers.length === 0;
     record(
@@ -2377,6 +2379,110 @@ async function main() {
       jsonLeaks.length === 0,
       `endpoints=${jsonEndpoints.length} leaks=${jsonLeaks.join(",") || "none"}`,
       "critical"
+    );
+
+    // ORDER-0091 (#585): static-HTML denylist scanner across /, /principal-os, /principal-web, /constitution
+    const htmlRoutes = ["/", "/principal-os", "/principal-web", "/constitution"];
+    const htmlLeaks = [];
+    const htmlBodies = await Promise.all(
+      htmlRoutes.map(async (route) => {
+        const r = await fetch(`${PROD_BASE}${route}`);
+        const text = r.ok ? await r.text().catch(() => "") : "";
+        return { route, status: r.status, text };
+      })
+    );
+    for (const { route, status, text } of htmlBodies) {
+      if (status !== 200 || !text) {
+        htmlLeaks.push(`${route}:HTTP_${status}`);
+        continue;
+      }
+      for (const m of text.matchAll(/0x[0-9a-fA-F]{40}/g)) {
+        if (nestedRevokedSet.has(m[0].toLowerCase())) {
+          htmlLeaks.push(`${route}:${m[0]}`);
+        }
+      }
+    }
+    record(
+      "order0091_static_html_denylist",
+      htmlLeaks.length === 0,
+      `routes=${htmlRoutes.length} leaks=${htmlLeaks.join(",") || "none"}`,
+      "critical"
+    );
+
+    // ORDER-0091 (#605, #586): /browser/llms.txt & /api/browser-telemetry#chain.verifiedAnchors ORDER-0090 parity
+    const [bLlmsResp, bTelResp] = await Promise.all([
+      fetch(`${PROD_BASE}/browser/llms.txt`),
+      fetch(`${PROD_BASE}/api/browser-telemetry`),
+    ]);
+    const bLlmsText = bLlmsResp.ok ? await bLlmsResp.text().catch(() => "") : "";
+    const bTelJson = bTelResp.ok ? await bTelResp.json().catch(() => null) : null;
+    const activeKernelV321 = String(localDeploy.contracts.PrincipalRiskKernelV321?.address || "").toLowerCase();
+    const activeFactoryV32 = String(localDeploy.contracts.PrincipalAccountFactoryV32?.address || "").toLowerCase();
+    const activeRepReg = String(localDeploy.contracts.ERC8004ReputationRegistry?.address || "").toLowerCase();
+    const bLlmsLower = bLlmsText.toLowerCase();
+    const bLlmsOk =
+      bLlmsResp.status === 200 &&
+      activeKernelV321 &&
+      bLlmsLower.includes(activeKernelV321) &&
+      activeFactoryV32 &&
+      bLlmsLower.includes(activeFactoryV32) &&
+      !bLlmsLower.includes("0xe498f3b5c8f1598017dc154f6e212cc2ab161e39");
+    const anchorsArr = Array.isArray(bTelJson?.chain?.verifiedAnchors) ? bTelJson.chain.verifiedAnchors : [];
+    const anchorAddrs = new Set(anchorsArr.map((a) => String(a?.address || "").toLowerCase()));
+    const anchorLeaks = anchorsArr
+      .map((a) => String(a?.address || "").toLowerCase())
+      .filter((a) => nestedRevokedSet.has(a));
+    const bTelOk =
+      bTelResp.status === 200 &&
+      anchorAddrs.has(activeKernelV321) &&
+      anchorAddrs.has(activeFactoryV32) &&
+      anchorAddrs.has(activeRepReg) &&
+      anchorLeaks.length === 0;
+    record(
+      "order0091_browser_telemetry_and_llms_anchors",
+      Boolean(bLlmsOk && bTelOk),
+      `llmsOk=${bLlmsOk} telOk=${bTelOk} anchors=${anchorsArr.length} leaks=${anchorLeaks.join(",") || "none"}`,
+      "critical"
+    );
+
+    // ORDER-0091 (#576, #579, #594, #597): live selector-in-bytecode probe
+    const selectorProbes = [
+      {
+        name: "UnderwritingSlashingVault",
+        addr: localDeploy.contracts.UnderwritingSlashingVault?.address,
+        selectors: ["9e46bc0d", "a7414d0f", "ff7d3e20", "73c7b5b2"],
+      },
+      {
+        name: "ComputeStream",
+        addr: localDeploy.contracts.ComputeStream?.address,
+        selectors: ["f0ca465a"],
+      },
+      {
+        name: "SwarmFactory",
+        addr: localDeploy.contracts.SwarmFactory?.address,
+        selectors: ["f4500675"],
+      },
+    ];
+    const missingSelectors = [];
+    const probeCodes = await Promise.all(
+      selectorProbes.map(async (p) => {
+        if (!p.addr) return { ...p, code: "" };
+        const code = await rpcCall("eth_getCode", [p.addr, "latest"]).catch(() => "0x");
+        return { ...p, code: String(code || "").toLowerCase() };
+      })
+    );
+    for (const p of probeCodes) {
+      for (const sel of p.selectors) {
+        if (!p.code.includes(sel)) {
+          missingSelectors.push(`${p.name}:0x${sel}`);
+        }
+      }
+    }
+    record(
+      "order0091_live_selector_in_bytecode",
+      missingSelectors.length === 0,
+      `missing=${missingSelectors.join(",") || "none"}`,
+      "high"
     );
   } catch (err) {
     record("order0080_live_probe", false, String(err?.message || err), "high");
