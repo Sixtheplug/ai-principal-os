@@ -194,11 +194,14 @@ test("Phase 5: self-spawning lineage, Sybil immunity, Custody Firewall, and irre
   const valRegGrad = await env.deploy("ERC8004ValidationRegistry", [ADDR_OWNER.toString()]);
   const pkgStoreGrad = await env.deploy("DriverPackageStore", [
     ADDR_OWNER.toString(),
-    gatekeeper.address.toString(),
     valRegGrad.address.toString(),
+    gatekeeper.address.toString(),
+    teeVal.address.toString(),
     mockUsdg.address.toString(),
     osTreasury.address.toString(),
+    ADDR_OWNER.toString(),
     10n * 10n ** 6n,
+    86400,
   ]);
   await env.callTx(valRegGrad, "transferOwnership", [governor.address.toString()]);
   await env.callTx(pkgStoreGrad, "transferOwnership", [governor.address.toString()]);
@@ -217,14 +220,25 @@ test("Phase 5: DriverPackageStore 4-stage pipeline, slashing, canary promotion, 
   const idReg = await env.deploy("ERC8004IdentityRegistry", [ADDR_OWNER.toString()]);
   const valReg = await env.deploy("ERC8004ValidationRegistry", [ADDR_OWNER.toString()]);
   const teeVal = await env.deploy("TEEAttestationValidator", [ADDR_OWNER.toString(), idReg.address.toString(), 3600]);
+  const usdg = await env.deploy("MockUsdgToken", []);
+  const feed = await env.deploy("MockStockTokenPriceFeed", []);
+  await env.callTx(feed, "setFeed", [100_000_000n, false, env.getTs()]);
+  const osTreasury = await env.deploy("OSTreasuryRouter", [ADDR_OWNER.toString(), usdg.address.toString(), feed.address.toString(), 10_000_000_000n]);
   const store = await env.deploy("DriverPackageStore", [
     ADDR_OWNER.toString(),
     valReg.address.toString(),
     gatekeeper.address.toString(),
     teeVal.address.toString(),
+    usdg.address.toString(),
+    osTreasury.address.toString(),
+    ADDR_OWNER.toString(),
     parseEther("100"),
     3600,
   ]);
+  await env.callTx(usdg, "mint", [ADDR_AUTHOR.toString(), parseEther("1000")]);
+  await env.callTx(usdg, "approve", [store.address.toString(), parseEther("1000")], PK_AUTHOR, ADDR_AUTHOR);
+  await env.callTx(usdg, "mint", [ADDR_OWNER.toString(), parseEther("1000")]);
+  await env.callTx(usdg, "approve", [store.address.toString(), parseEther("1000")]);
 
   // Package 1: fails validation -> slashed
   const badHash = keccak256(toUtf8Bytes("BAD_DRIVER"));

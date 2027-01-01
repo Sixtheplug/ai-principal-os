@@ -63,6 +63,7 @@ contract PrincipalEvolutionGovernor {
 
     mapping(uint256 => uint256) public verifiedNavUsd18;
     mapping(uint256 => uint64) public lastTelemetrySyncAt;
+    mapping(uint256 => uint64) public lastVerifiedNavAt;
     mapping(uint256 => uint256) public activeSolvencyEpochs;
     mapping(uint256 => uint64) public lastEpochTickAt;
     mapping(uint256 => Proposal) private _proposals;
@@ -70,6 +71,7 @@ contract PrincipalEvolutionGovernor {
     mapping(uint256 => mapping(uint256 => uint256)) public proposalWeightSnapshot;
 
     uint256 public constant TELEMETRY_FRESHNESS_SEC = 7 days;
+    uint256 public constant MAX_STALE_NAV_AGE_SEC = 7 days;
     uint64 public constant MAX_CRISIS_LEASE_SEC = 7 days;
 
     struct CrisisLease {
@@ -218,7 +220,10 @@ contract PrincipalEvolutionGovernor {
         (navUsd18, hadStaleOrPaused) = _computeOnchainNavUsd18WithStatus(acct, sov);
         if (hadStaleOrPaused) {
             uint256 priorNav = verifiedNavUsd18[agentId];
-            if (priorNav == 0) revert StaleOracleTelemetry();
+            uint64 verifiedAt = lastVerifiedNavAt[agentId];
+            if (priorNav == 0 || verifiedAt == 0 || block.timestamp > uint256(verifiedAt) + MAX_STALE_NAV_AGE_SEC) {
+                revert StaleOracleTelemetry();
+            }
             navUsd18 = priorNav;
             telemetryOracleStale[agentId] = true;
             lastTelemetrySyncAt[agentId] = uint64(block.timestamp);
@@ -229,6 +234,7 @@ contract PrincipalEvolutionGovernor {
         telemetryOracleStale[agentId] = false;
         verifiedNavUsd18[agentId] = navUsd18;
         lastTelemetrySyncAt[agentId] = uint64(block.timestamp);
+        lastVerifiedNavAt[agentId] = uint64(block.timestamp);
 
         epochs = activeSolvencyEpochs[agentId];
         if (navUsd18 >= minNavUsd18 && teeValidator.isAttested(agentId)) {
@@ -326,6 +332,12 @@ contract PrincipalEvolutionGovernor {
     function evolutionWeight(uint256 agentId) public view returns (uint256) {
         if (!identityRegistry.isActive(agentId)) return 0;
         if (!teeValidator.isAttested(agentId)) return 0;
+        if (telemetryOracleStale[agentId]) {
+            uint64 verifiedAt = lastVerifiedNavAt[agentId];
+            if (verifiedAt == 0 || block.timestamp > uint256(verifiedAt) + MAX_STALE_NAV_AGE_SEC) {
+                return 0;
+            }
+        }
         uint256 epochs = activeSolvencyEpochs[agentId];
         uint256 navUsd = verifiedNavUsd18[agentId] / WAD;
         if (epochs == 0 || navUsd == 0) return 0;
@@ -334,7 +346,13 @@ contract PrincipalEvolutionGovernor {
 
     function _requireFreshTelemetry(uint256 agentId) internal view {
         uint64 syncedAt = lastTelemetrySyncAt[agentId];
-        if (syncedAt == 0 || block.timestamp > uint256(syncedAt) + TELEMETRY_FRESHNESS_SEC) {
+        uint64 verifiedAt = lastVerifiedNavAt[agentId];
+        if (
+            syncedAt == 0 ||
+            block.timestamp > uint256(syncedAt) + TELEMETRY_FRESHNESS_SEC ||
+            verifiedAt == 0 ||
+            block.timestamp > uint256(verifiedAt) + MAX_STALE_NAV_AGE_SEC
+        ) {
             revert StaleTelemetrySnapshot(agentId);
         }
     }

@@ -40,6 +40,7 @@ contract DriverPackageStore {
     TEEAttestationValidator public immutable teeValidator;
     address public usdg;
     address public osTreasury;
+    address public arbitrator;
 
     uint256 public minBondUsdg;
     uint64 public canaryDurationSec;
@@ -53,6 +54,7 @@ contract DriverPackageStore {
     event GovernanceTransferStaged(address indexed currentGovernance, address indexed pendingGovernance);
     event GovernanceTransferred(address indexed previousGovernance, address indexed newGovernance);
     event PaymentConfigUpdated(address indexed usdg, address indexed osTreasury);
+    event ArbitratorUpdated(address indexed arbitrator);
     event PackageSubmitted(uint256 indexed pkgId, address indexed author, address indexed driverImpl, bytes32 codeHash, uint256 bondUsdg);
     event PackageEnteredCanary(uint256 indexed pkgId, uint256 validationRequestId, uint16 maxAllocationBps);
     event PackageSlashed(uint256 indexed pkgId, bytes32 reasonHash, uint256 slashedBond);
@@ -63,6 +65,7 @@ contract DriverPackageStore {
     error NotOwner();
     error NotPendingGovernance();
     error ZeroAddress();
+    error InvalidPaymentConfig();
     error TransferFailed();
     error BondTooLow(uint256 supplied, uint256 required);
     error PackageNotFound(uint256 pkgId);
@@ -82,26 +85,43 @@ contract DriverPackageStore {
         address validationRegistry_,
         address gatekeeper_,
         address teeValidator_,
+        address usdg_,
+        address osTreasury_,
+        address arbitrator_,
         uint256 minBondUsdg_,
         uint64 canaryDurationSec_
     ) {
         if (initialOwner == address(0) || validationRegistry_ == address(0) || gatekeeper_ == address(0) || teeValidator_ == address(0)) {
             revert ZeroAddress();
         }
+        if (usdg_ == address(0) || osTreasury_ == address(0)) {
+            revert InvalidPaymentConfig();
+        }
         owner = initialOwner;
         validationRegistry = ERC8004ValidationRegistry(validationRegistry_);
         gatekeeper = NotarizedRegistry(gatekeeper_);
         teeValidator = TEEAttestationValidator(teeValidator_);
+        usdg = usdg_;
+        osTreasury = osTreasury_;
+        arbitrator = arbitrator_ == address(0) ? initialOwner : arbitrator_;
         minBondUsdg = minBondUsdg_;
         canaryDurationSec = canaryDurationSec_ == 0 ? 1 days : canaryDurationSec_;
         emit OwnershipTransferred(address(0), initialOwner);
+        emit PaymentConfigUpdated(usdg_, osTreasury_);
+        emit ArbitratorUpdated(arbitrator);
     }
 
     function setPaymentConfig(address usdg_, address osTreasury_) external onlyOwner {
-        if (usdg_ == address(0) || osTreasury_ == address(0)) revert ZeroAddress();
+        if (usdg_ == address(0) || osTreasury_ == address(0)) revert InvalidPaymentConfig();
         usdg = usdg_;
         osTreasury = osTreasury_;
         emit PaymentConfigUpdated(usdg_, osTreasury_);
+    }
+
+    function setArbitrator(address arbitrator_) external onlyOwner {
+        if (arbitrator_ == address(0)) revert ZeroAddress();
+        arbitrator = arbitrator_;
+        emit ArbitratorUpdated(arbitrator_);
     }
 
     function governance() external view returns (address) {
@@ -191,20 +211,24 @@ contract DriverPackageStore {
         uint64 claimedAt;
         bool contested;
         bool finalized;
+        bool resolvedNotUpheld;
     }
 
     mapping(uint256 => SlashClaim) public slashClaims;
 
     event CanarySlashClaimed(uint256 indexed pkgId, address indexed author, bytes32 codeHash, bytes32 faultProofHash, uint64 unlockAt);
     event CanarySlashContested(uint256 indexed pkgId, address indexed author, bytes32 rebuttalHash);
+    event CanarySlashResolved(uint256 indexed pkgId, bool upheld);
 
     error EmptyOrUnverifiableFaultProof();
     error Unauthorized();
+    error OnlyArbitrator();
     error SlashClaimAlreadyExists();
     error SlashClaimNotFound();
     error SlashChallengeWindowActive(uint64 unlockAt);
     error SlashChallengeWindowElapsed();
     error SlashClaimPending(uint256 pkgId);
+    error SlashClaimContested(uint256 pkgId);
 
     function slashCanary(uint256 pkgId, bytes32 faultProofHash) external onlyOwner {
         DriverPackage storage pkg = _packages[pkgId];
@@ -221,7 +245,8 @@ contract DriverPackageStore {
             rebuttalHash: bytes32(0),
             claimedAt: nowTs,
             contested: false,
-            finalized: false
+            finalized: false,
+            resolvedNotUpheld: false
         });
         emit CanarySlashClaimed(pkgId, pkg.author, pkg.codeHash, faultProofHash, unlockAt);
     }
@@ -247,6 +272,7 @@ contract DriverPackageStore {
         if (pkg.stage != PackageStage.CANARY) revert InvalidStage(pkg.stage, PackageStage.CANARY);
         SlashClaim storage sc = slashClaims[pkgId];
         if (sc.claimedAt == 0 || sc.finalized) revert SlashClaimNotFound();
+        if (sc.contested) revert SlashClaimContested(pkgId);
         uint64 unlockAt = uint64(uint256(sc.claimedAt) + SLASH_CHALLENGE_WINDOW_SEC);
         if (block.timestamp < unlockAt) revert SlashChallengeWindowActive(unlockAt);
 
@@ -255,6 +281,28 @@ contract DriverPackageStore {
         pkg.maxAllocationBps = 0;
         _sweepSlashed(pkg.bondUsdg);
         emit PackageSlashed(pkgId, sc.faultProofHash, pkg.bondUsdg);
+    }
+
+    /// @notice Neutral arbitration ruling for contested canary slash claims (#667).
+    function resolveContestedCanarySlash(uint256 pkgId, bool upholdSlash) external {
+        if (msg.sender != arbitrator) revert OnlyArbitrator();
+        DriverPackage storage pkg = _packages[pkgId];
+        if (pkg.submittedAt == 0) revert PackageNotFound(pkgId);
+        if (pkg.stage != PackageStage.CANARY) revert InvalidStage(pkg.stage, PackageStage.CANARY);
+        SlashClaim storage sc = slashClaims[pkgId];
+        if (sc.claimedAt == 0 || sc.finalized) revert SlashClaimNotFound();
+        if (!sc.contested) revert SlashClaimNotFound();
+
+        sc.finalized = true;
+        if (upholdSlash) {
+            pkg.stage = PackageStage.SLASHED;
+            pkg.maxAllocationBps = 0;
+            _sweepSlashed(pkg.bondUsdg);
+            emit PackageSlashed(pkgId, sc.faultProofHash, pkg.bondUsdg);
+        } else {
+            sc.resolvedNotUpheld = true;
+        }
+        emit CanarySlashResolved(pkgId, upholdSlash);
     }
 
     function _sweepSlashed(uint256 amount) internal {
@@ -270,7 +318,7 @@ contract DriverPackageStore {
         DriverPackage storage pkg = _packages[pkgId];
         if (pkg.submittedAt == 0) revert PackageNotFound(pkgId);
         if (pkg.stage != PackageStage.CANARY) revert InvalidStage(pkg.stage, PackageStage.CANARY);
-        if (slashClaims[pkgId].claimedAt != 0 && !slashClaims[pkgId].contested) {
+        if (slashClaims[pkgId].claimedAt != 0 && !slashClaims[pkgId].resolvedNotUpheld) {
             revert SlashClaimPending(pkgId);
         }
 

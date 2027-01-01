@@ -422,10 +422,12 @@ test("v3 regression [11]: DriverPackageStore escrows real USDG bonds/royalties &
     valReg.address.toString(),
     gatekeeper.address.toString(),
     tee.address.toString(),
+    usdg.address.toString(),
+    treasury.address.toString(),
+    ADDR_OWNER.toString(),
     100n * 10n ** 6n,
     60,
   ]);
-  await env.callTx(store, "setPaymentConfig", [usdg.address.toString(), treasury.address.toString()]);
   await env.callTx(gatekeeper, "transferGovernance", [store.address.toString()]);
   // Confirm store can receive ownership/approve on promotion if transferred
   await env.callTx(usdg, "mint", [ADDR_P1.toString(), 500n * 10n ** 6n]);

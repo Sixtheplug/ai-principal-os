@@ -43,6 +43,8 @@ contract EscrowArbitrator {
     address public taskOrderbook;
     address public owner;
 
+    uint256 public constant MIN_JURORS = 2;
+
     mapping(address => uint256) public jurorStake;
     mapping(address => uint256) public activeVotes;
     mapping(uint256 => mapping(address => bool)) public hasVoted;
@@ -50,6 +52,7 @@ contract EscrowArbitrator {
     mapping(uint256 => uint256) public votesForEmployer;
     mapping(uint256 => uint64) public votingOpenedAt;
     mapping(uint256 => address[]) public voters;
+    mapping(uint256 => uint256) public votersCount;
     mapping(uint256 => mapping(address => bool)) public voteChoiceWorker;
     mapping(uint256 => bool) public disputeResolved;
     mapping(uint256 => bool) public disputeAwardedWorker;
@@ -139,6 +142,7 @@ contract EscrowArbitrator {
         hasVoted[taskId][msg.sender] = true;
         voteChoiceWorker[taskId][msg.sender] = awardWorker;
         voters[taskId].push(msg.sender);
+        votersCount[taskId] += 1;
         activeVotes[msg.sender] += 1;
         if (awardWorker) votesForWorker[taskId] += weight;
         else votesForEmployer[taskId] += weight;
@@ -150,7 +154,7 @@ contract EscrowArbitrator {
         _requireTaskDisputed(taskId);
         uint256 w = votesForWorker[taskId];
         uint256 e = votesForEmployer[taskId];
-        if (w + e < minQuorum) revert QuorumNotMet();
+        if (votersCount[taskId] < MIN_JURORS || w + e < minQuorum) revert QuorumNotMet();
         if (block.timestamp < uint256(votingOpenedAt[taskId]) + uint256(votingDuration)) {
             revert VotingWindowActive();
         }
@@ -192,7 +196,7 @@ contract EscrowArbitrator {
         }
         uint256 w = votesForWorker[taskId];
         uint256 e = votesForEmployer[taskId];
-        if (w + e >= minQuorum) revert QuorumAlreadyMet();
+        if (votersCount[taskId] >= MIN_JURORS && w + e >= minQuorum) revert QuorumAlreadyMet();
 
         disputeResolved[taskId] = true;
         disputeAwardedWorker[taskId] = false;

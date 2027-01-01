@@ -145,6 +145,9 @@ export async function executeSovereignGenesisDryRun({
     p.validationRegistry.toLowerCase(),
     p.gatekeeper.toLowerCase(),
     p.teeValidator.toLowerCase(),
+    mockUsdg.address.toString(),
+    p.osTreasury.toLowerCase(),
+    deployerStr,
     minBondUsdg,
     canaryDurationSec,
   ]);
