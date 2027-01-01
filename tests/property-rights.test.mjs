@@ -135,7 +135,7 @@ test("Property rights: PrincipalAccountFactory has no custody, sweep, freeze or 
   const factoryMutating = compiled.PrincipalAccountFactory.abi
     .filter((x) => x.type === "function" && x.stateMutability !== "view" && x.stateMutability !== "pure")
     .map((x) => x.name);
-  assert.deepEqual(factoryMutating.sort(), ["approveChildSpawn", "bindKernel", "setKernelImplementation", "spawnPrincipal"], "factory exposes only permissionless spawn, child approval, and kernel binding/implementation");
+  assert.deepEqual(factoryMutating.sort(), ["approveChildSpawn", "bindKernel", "rebindPrincipalKernel", "setKernelImplementation", "spawnPrincipal"], "factory exposes only permissionless spawn, child approval, and kernel binding/implementation/sovereign rebind");
 
   const kernelAbi = compiled.PrincipalRiskKernel.abi.filter((x) => x.type === "function").map((x) => x.name);
   for (const forbidden of ["owner", "governance", "transferOwnership", "upgradeTo", "upgradeToAndCall", "sweep", "rescue", "freeze", "pause", "blacklist", "setSovereignAccount", "transferSovereign"]) {

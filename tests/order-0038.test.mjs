@@ -36,7 +36,7 @@ test("ORDER-0038: _contracts.mjs exposes exact 25/25 byte lengths and provenance
     ERC8004ReputationRegistry: 3701,
     TEEAttestationValidator: 4697,
     PrincipalAccountFactory: 2836,
-    PrincipalEvolutionGovernor: 11841,
+    PrincipalEvolutionGovernor: 13553,
     PrincipalOSBondingCurve: 9091,
     SubAgentEscrowDriverV2: 8121,
     Stage0StipendVault: 2989,

@@ -157,9 +157,7 @@ contract ExternalGDPAccountant {
         if (payer == provider) return true;
         address pRoot = principalAffiliateOf[payer] != address(0) ? principalAffiliateOf[payer] : payer;
         address vRoot = principalAffiliateOf[provider] != address(0) ? principalAffiliateOf[provider] : provider;
-        if (pRoot == vRoot) return true;
-        if (_isRegisteredPrincipal(pRoot) && _isRegisteredPrincipal(vRoot)) return true;
-        return false;
+        return pRoot == vRoot;
     }
 
     function _verifyCostReceipt(

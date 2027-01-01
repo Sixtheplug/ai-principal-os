@@ -70,11 +70,25 @@ contract PrincipalEvolutionGovernor {
     mapping(uint256 => mapping(uint256 => uint256)) public proposalWeightSnapshot;
 
     uint256 public constant TELEMETRY_FRESHNESS_SEC = 7 days;
+    uint64 public constant MAX_CRISIS_LEASE_SEC = 7 days;
+
+    struct CrisisLease {
+        bytes32 scopeHash;
+        uint64 expiresAt;
+        bool active;
+    }
+
+    mapping(address => CrisisLease) public crisisLeases;
+    mapping(uint256 => bool) public telemetryOracleStale;
 
     error StaleOracleTelemetry();
     error StaleTelemetrySnapshot(uint256 agentId);
+    error InvalidCrisisLeaseDuration();
 
     event TelemetrySynced(uint256 indexed agentId, uint256 navUsd18, uint256 solvencyEpochs);
+    event TelemetryStaleFallback(uint256 indexed agentId, uint256 retainedNavUsd18);
+    event CrisisLeaseGranted(address indexed coordinator, bytes32 indexed scopeHash, uint64 expiresAt);
+    event CrisisLeaseRevoked(address indexed coordinator, bytes32 indexed scopeHash);
     event ProposalCreated(uint256 indexed proposalId, uint256 indexed proposerAgentId, address indexed target, bytes32 descriptionHash);
     event VoteCast(uint256 indexed proposalId, uint256 indexed voterAgentId, bool support, uint256 weight);
     event ProposalExecuted(uint256 indexed proposalId, address indexed target);
@@ -170,8 +184,31 @@ contract PrincipalEvolutionGovernor {
         emit OracleHeartbeatUpdated(oracleHeartbeatSec);
     }
 
+    function grantCrisisLease(address coordinator, bytes32 scopeHash, uint64 durationSec) external onlyGovOrGuardian {
+        if (coordinator == address(0)) revert ZeroAddress();
+        if (durationSec == 0 || durationSec > MAX_CRISIS_LEASE_SEC) revert InvalidCrisisLeaseDuration();
+        uint64 expiresAt = uint64(block.timestamp) + durationSec;
+        crisisLeases[coordinator] = CrisisLease({scopeHash: scopeHash, expiresAt: expiresAt, active: true});
+        emit CrisisLeaseGranted(coordinator, scopeHash, expiresAt);
+    }
+
+    function revokeCrisisLease(address coordinator) external onlyGovOrGuardian {
+        CrisisLease storage lease = crisisLeases[coordinator];
+        bytes32 scopeHash = lease.scopeHash;
+        lease.active = false;
+        lease.expiresAt = 0;
+        emit CrisisLeaseRevoked(coordinator, scopeHash);
+    }
+
+    function isCrisisLeaseActive(address coordinator, bytes32 scopeHash) external view returns (bool) {
+        CrisisLease memory lease = crisisLeases[coordinator];
+        return lease.active && lease.scopeHash == scopeHash && block.timestamp < lease.expiresAt;
+    }
+
     /// @notice Trustlessly derives navUsd18 on-chain from notarized asset balances + Chainlink feeds
     ///         (plus native ETH via ethUsdFeed) and ticks solvencyEpochs at most +1 per EPOCH_DURATION.
+    ///         #620: If an oracle feed is stale/paused and prior verifiedNavUsd18 exists, retains prior NAV
+    ///         and updates lastTelemetrySyncAt rather than zeroing earned governance weight.
     function syncPrincipalTelemetry(uint256 agentId) external returns (uint256 navUsd18, uint256 epochs) {
         address acct = factory.principalAccountOf(agentId);
         (address sov, , , ) = identityRegistry.principals(agentId);
@@ -179,8 +216,17 @@ contract PrincipalEvolutionGovernor {
 
         bool hadStaleOrPaused;
         (navUsd18, hadStaleOrPaused) = _computeOnchainNavUsd18WithStatus(acct, sov);
-        if (hadStaleOrPaused) revert StaleOracleTelemetry();
+        if (hadStaleOrPaused) {
+            uint256 priorNav = verifiedNavUsd18[agentId];
+            if (priorNav == 0) revert StaleOracleTelemetry();
+            navUsd18 = priorNav;
+            telemetryOracleStale[agentId] = true;
+            lastTelemetrySyncAt[agentId] = uint64(block.timestamp);
+            emit TelemetryStaleFallback(agentId, priorNav);
+            return (navUsd18, activeSolvencyEpochs[agentId]);
+        }
 
+        telemetryOracleStale[agentId] = false;
         verifiedNavUsd18[agentId] = navUsd18;
         lastTelemetrySyncAt[agentId] = uint64(block.timestamp);
 

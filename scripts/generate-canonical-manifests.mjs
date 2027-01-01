@@ -415,7 +415,7 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
       if (typeof node === "string") {
         for (const m of node.matchAll(/0x[0-9a-fA-F]{40}/g)) {
           if (revokedAddrSet.has(m[0].toLowerCase())) {
-            violations.push({
+            countViolations.push({
               file: path.join(osRoot, "deployments", "robinhood-mainnet-4663-active.json"),
               section: keyPath,
               address: m[0],
