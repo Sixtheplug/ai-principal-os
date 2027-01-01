@@ -2111,13 +2111,15 @@ async function main() {
       `status=${constRes.status} xRobots=${xRobots} tdm=${tdmRes} cache=${cacheCtrl}`,
       "high"
     );
+    const capLlmsShaTxt = await fetch(`${PROD_BASE}/capital/llms.txt`).then((r) => r.text()).catch(() => "");
     record(
       "order0080_constitution_md_non_leak",
       constMdRes.status === 200 &&
         constMd.includes(EXPECTED_SHA) &&
+        capLlmsShaTxt.includes(EXPECTED_SHA) &&
         !constMd.includes("1. Introduction: The Sham of Human-in-the-Loop") &&
         !constMd.includes("Disclosure of AI Assistance"),
-      `status=${constMdRes.status} hasSha=${constMd.includes(EXPECTED_SHA)}`,
+      `status=${constMdRes.status} hasSha=${constMd.includes(EXPECTED_SHA)} capLlmsSha=${capLlmsShaTxt.includes(EXPECTED_SHA)}`,
       "high"
     );
 
@@ -2296,8 +2298,11 @@ async function main() {
         pointerCalls.push({ cName, addr: cInfo.address, gName, sel });
       }
     }
+    const activeIdentityAddr = lc(localDeploy.contracts?.ERC8004IdentityRegistry?.address || "");
+    const stagedV33IdAddr = "0xe0953dc01384866745f32744d02e4f84633f3f86";
     const unexpectedRevokedPointers = [];
     const trackedPendingPointers = [];
+    const unexpectedIdentityDrift = [];
     for (let i = 0; i < pointerCalls.length; i += 25) {
       const chunk = pointerCalls.slice(i, i + 25);
       let res = null;
@@ -2318,6 +2323,14 @@ async function main() {
         const call = chunk[(item?.id || 0) - 1];
         if (!call || typeof item?.result !== "string" || !/^0x0{24}[0-9a-fA-F]{40}$/.test(item.result)) continue;
         const ptr = `0x${item.result.slice(26, 66)}`.toLowerCase();
+        if (call.gName === "identityRegistry" && ptr !== "0x0000000000000000000000000000000000000000" && activeIdentityAddr && ptr !== activeIdentityAddr) {
+          const key = `${call.cName}.${call.gName}`;
+          if ((call.cName === "ExternalGDPAccountant" || call.cName === "UnderwritingSlashingVault") && ptr === stagedV33IdAddr) {
+            pendingCutovers.push({ id: `issue_696_${call.cName}`, status: "PENDING_ORDER_0098", detail: `${key}=${ptr} (staged v3.3 ERC8004IdentityRegistry pending ORDER-0098 unified cutover)` });
+          } else if (!knownPendingPointers.has(key)) {
+            unexpectedIdentityDrift.push(`${key}=${ptr}`);
+          }
+        }
         if (nestedRevokedSet.has(ptr)) {
           const key = `${call.cName}.${call.gName}`;
           if (knownPendingPointers.has(key)) {
@@ -2331,8 +2344,8 @@ async function main() {
     }
     record(
       "order0085_onchain_pointer_scanner",
-      pointerCalls.length >= 400 && unexpectedRevokedPointers.length === 0,
-      `calls=${pointerCalls.length} trackedPending=${trackedPendingPointers.length} unexpected=${unexpectedRevokedPointers.join(",") || "none"}`,
+      pointerCalls.length >= 400 && unexpectedRevokedPointers.length === 0 && unexpectedIdentityDrift.length === 0,
+      `calls=${pointerCalls.length} trackedPending=${trackedPendingPointers.length} unexpected=${unexpectedRevokedPointers.join(",") || "none"} idDrift=${unexpectedIdentityDrift.join(",") || "none"}`,
       "critical"
     );
 

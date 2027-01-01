@@ -823,6 +823,21 @@ export function syncAll({
     const bm = JSON.parse(fs.readFileSync(bmSyncPath, "utf8"));
     bm.deployedCount = activeCount;
     bm.contracts4663 = { ...contractMap };
+    if (bm.coreContracts && typeof bm.coreContracts === "object") {
+      for (const k of Object.keys(bm.coreContracts)) {
+        if (contractMap[k]) bm.coreContracts[k] = contractMap[k];
+      }
+    }
+    const order96Path = path.join(osRoot, "deployments", "robinhood-mainnet-4663-order-0096.json");
+    if (fs.existsSync(order96Path)) {
+      const o96 = JSON.parse(fs.readFileSync(order96Path, "utf8"))?.deployed || {};
+      bm.stagedV33Milestone1 = {
+        status: "DEPLOYED_STAGED_PENDING_ORDER_0098_MIGRATION",
+        ERC8004IdentityRegistry: o96.ERC8004IdentityRegistry?.address,
+        PrincipalAccountFactoryV32: o96.PrincipalAccountFactoryV32?.address,
+        PrincipalEvolutionGovernor: o96.PrincipalEvolutionGovernor?.address,
+      };
+    }
     fs.writeFileSync(bmSyncPath, JSON.stringify(bm, null, 2) + "\n");
   }
 
