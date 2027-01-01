@@ -205,7 +205,7 @@ test("ORDER-0096 Track B (v3.3 Milestone 1): Governor stale-oracle retention (#6
   const factory = await deploy("PrincipalAccountFactory", [idReg.addr, kernelImpl.addr]);
   await send(idReg, "setAccountFactory", [factory.addr], deployer);
   const valReg = await deploy("ERC8004ValidationRegistry", [deployer]);
-  const pkgStore = await deploy("DriverPackageStore", [deployer, valReg.addr, gatekeeper.addr, tee.addr, 10_000_000n, 86400n]);
+  const pkgStore = await deploy("DriverPackageStore", [deployer, valReg.addr, gatekeeper.addr, tee.addr, usdg.addr, treasury.addr, deployer, 10_000_000n, 86400n]);
 
   const gov = await deploy("PrincipalEvolutionGovernor", [
     deployer, factory.addr, gatekeeper.addr, tee.addr, idReg.addr, treasury.addr, 3600n, 1n, 1n, 1n

@@ -14,10 +14,12 @@ contract SwarmTreasury {
     ISwarmIdentityRegistry public immutable identityRegistry;
     uint256 public immutable quorum;
     uint256 public proposalCount;
+    uint256 public activeMemberCount;
 
     mapping(uint256 => bool) public isMemberAgent;
     mapping(uint256 => bool) public isPendingMember;
     mapping(uint256 => mapping(uint256 => bool)) public hasVoted;
+    mapping(uint256 => uint256[]) private _proposalVoters;
 
     struct Proposal {
         address target;
@@ -62,17 +64,22 @@ contract SwarmTreasury {
         if (agentId == 0 || !isPendingMember[agentId] || !identityRegistry.isActive(agentId)) revert NotInvited();
         isPendingMember[agentId] = false;
         isMemberAgent[agentId] = true;
+        activeMemberCount += 1;
         emit MembershipAccepted(agentId);
     }
 
     function leaveSwarm() external {
         uint256 agentId = _requireMember();
         isMemberAgent[agentId] = false;
+        if (activeMemberCount > 0) activeMemberCount -= 1;
         emit MemberLeft(agentId);
     }
 
     function removeMember(uint256 agentId) external {
         if (msg.sender != address(this)) revert OnlySelf();
+        if (isMemberAgent[agentId] && activeMemberCount > 0) {
+            activeMemberCount -= 1;
+        }
         isMemberAgent[agentId] = false;
         isPendingMember[agentId] = false;
         emit MemberRemoved(agentId);
@@ -88,6 +95,7 @@ contract SwarmTreasury {
         id = ++proposalCount;
         proposals[id] = Proposal({target: target, value: value, data: data, approvals: 1, executed: false});
         hasVoted[id][agentId] = true;
+        _proposalVoters[id].push(agentId);
         emit ProposalCreated(id, agentId, target, value);
         emit ProposalApproved(id, agentId, 1);
     }
@@ -98,6 +106,7 @@ contract SwarmTreasury {
         if (p.executed) revert AlreadyExecuted();
         if (hasVoted[id][agentId]) revert AlreadyVoted();
         hasVoted[id][agentId] = true;
+        _proposalVoters[id].push(agentId);
         p.approvals += 1;
         emit ProposalApproved(id, agentId, p.approvals);
     }
@@ -105,7 +114,17 @@ contract SwarmTreasury {
     function execute(uint256 id) external returns (bytes memory result) {
         Proposal storage p = proposals[id];
         if (p.executed) revert AlreadyExecuted();
-        if (p.approvals < quorum) revert QuorumNotMet();
+        if (activeMemberCount == 0) revert QuorumNotMet();
+        uint256 effectiveQuorum = quorum <= activeMemberCount ? quorum : activeMemberCount;
+        uint256[] storage voters = _proposalVoters[id];
+        uint256 activeApprovals = 0;
+        for (uint256 i = 0; i < voters.length; i++) {
+            uint256 aid = voters[i];
+            if (isMemberAgent[aid] && identityRegistry.isActive(aid)) {
+                activeApprovals += 1;
+            }
+        }
+        if (activeApprovals < effectiveQuorum) revert QuorumNotMet();
         p.executed = true;
         bool ok;
         (ok, result) = p.target.call{value: p.value}(p.data);

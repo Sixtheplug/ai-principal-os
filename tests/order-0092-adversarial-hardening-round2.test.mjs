@@ -374,7 +374,7 @@ test("ORDER-0092 (#573, #571, #577, #578, #620, #628, #629): Stake-weighted voti
   assert.equal((await send(cloud, "milestones", [1n])).decoded.assayPassed, false);
 
   // #629: DriverPackageStore slashCanary requires faultProofHash != codeHash & blocks promotion during challenge
-  const dps = await deploy("DriverPackageStore", [W1.address, validation.addr, notarized.addr, tee.addr, 0n, 86400n]);
+  const dps = await deploy("DriverPackageStore", [W1.address, validation.addr, notarized.addr, tee.addr, usdg.addr, treasury.addr, W1.address, 0n, 86400n]);
   const codeHash = keccak256(toUtf8Bytes("driver-code"));
   await send(dps, "submitPackage", [W3.address, codeHash, "ipfs://drv", 0n], W1.address);
   const valReq = await send(validation, "validationRequest", [1n, codeHash, keccak256(toUtf8Bytes("v"))], W1.address);

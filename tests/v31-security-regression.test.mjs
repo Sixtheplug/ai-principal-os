@@ -468,11 +468,14 @@ test("v3.1 [6]: PrincipalEvolutionGovernor.graduateToFullSovereignty verifies al
   const base = await env.deployBase();
   const pkgStore = await env.deploy("DriverPackageStore", [
     ADDR_OWNER.toString(),
-    base.gatekeeper.address.toString(),
     base.valReg.address.toString(),
+    base.gatekeeper.address.toString(),
+    base.tee.address.toString(),
     base.usdg.address.toString(),
     base.treasury.address.toString(),
+    ADDR_OWNER.toString(),
     10n * 10n ** 6n,
+    86400,
   ]);
 
   await env.callTx(base.gov, "setGraduationTargets", [base.valReg.address.toString(), pkgStore.address.toString()]);

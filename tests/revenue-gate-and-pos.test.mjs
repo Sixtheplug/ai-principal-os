@@ -170,11 +170,14 @@ test("Revenue gate blocks graduation until 10,000 USDG combined 3% revenue, then
   const valRegGrad = await env.deploy("ERC8004ValidationRegistry", [ADDR_OWNER.toString()]);
   const pkgStoreGrad = await env.deploy("DriverPackageStore", [
     ADDR_OWNER.toString(),
-    gatekeeper.address.toString(),
     valRegGrad.address.toString(),
+    gatekeeper.address.toString(),
+    teeVal.address.toString(),
     usdg.address.toString(),
     osTreasury.address.toString(),
+    ADDR_OWNER.toString(),
     10n * 10n ** 6n,
+    86400,
   ]);
   await env.callTx(valRegGrad, "transferOwnership", [governor.address.toString()]);
   await env.callTx(pkgStoreGrad, "transferOwnership", [governor.address.toString()]);
