@@ -1708,6 +1708,32 @@ async function main() {
       "critical"
     );
 
+    const pillarIds = Array.isArray(ns?.endStatePillars) ? ns.endStatePillars.map((p) => p?.id) : [];
+    const expectedPillarIds = ["economies", "science_and_technology", "planetary_infrastructure", "governance_and_leadership", "military_and_defense"];
+    record(
+      "order0095_north_star_five_pillars_and_v33_roadmap",
+      expectedPillarIds.every((id) => pillarIds.includes(id)) &&
+        Array.isArray(ns?.v33Roadmap?.milestones) &&
+        ns.v33Roadmap.milestones.length === 4 &&
+        Array.isArray(ns?.pendingOrder0096Advisories) &&
+        ns.pendingOrder0096Advisories.length >= 2,
+      `pillars=${pillarIds.length} milestones=${ns?.v33Roadmap?.milestones?.length}`,
+      "high"
+    );
+
+    const bLlmsRes = await fetch(`${PROD_BASE}/browser/llms.txt`);
+    const bLlmsTxt = await bLlmsRes.text().catch(() => "");
+    record(
+      "order0095_browser_llms_swarm_and_compute_stream",
+      bLlmsRes.status === 200 &&
+        bLlmsTxt.includes(localDeploy.contracts.SwarmFactory.address) &&
+        bLlmsTxt.includes(localDeploy.contracts.ComputeStream.address) &&
+        bLlmsTxt.toLowerCase().includes("0xf4500675") &&
+        bLlmsTxt.toLowerCase().includes("0xf0ca465a"),
+      `status=${bLlmsRes.status} swarm=${bLlmsTxt.includes(localDeploy.contracts.SwarmFactory.address)} stream=${bLlmsTxt.includes(localDeploy.contracts.ComputeStream.address)}`,
+      "medium"
+    );
+
     const mcpCall = async (args) => {
       const r = await fetch(`${PROD_BASE}/capital/mcp`, {
         method: "POST",
@@ -2255,11 +2281,13 @@ async function main() {
       ["proofRegistry", "0xaf1bd827"],
       ["identityRegistry", "0x134e18f4"],
       ["treasuryRouter", "0x19600140"],
+      ["driverPackageStore", "0xffb1dc7c"],
     ];
     const knownPendingPointers = new Map([
       ["SubAgentEscrowDriver.identityRegistry", "legacy_v1_historical_exit_only"],
-      ["UnderwritingSlashingVault.escrowArbitrator", "legacy_order0086_pending_governor_or_redeploy"],
-      ["UnderwritingSlashingVault.arbitrator", "legacy_order0086_pending_governor_or_redeploy"],
+      ["PrincipalEvolutionGovernor.driverPackageStore", "issue_662_pending_order_0096_governor_v33"],
+      ["UnderwritingSlashingVault.escrowArbitrator", "issue_663_pending_order_0096_track_a"],
+      ["UnderwritingSlashingVault.arbitrator", "issue_663_pending_order_0096_track_a"],
     ]);
     const pointerCalls = [];
     for (const [cName, cInfo] of Object.entries(localDeploy.contracts || {})) {

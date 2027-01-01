@@ -331,3 +331,7 @@ Target: `0xF5cF34DeE6555606d33133859Dd21508FCEE016b`
 - Canonical UI & URL spec: `docs/SURFACE_ARCHITECTURE_AND_URLS.md` (in `Autonomous-Principal-`)
 - Canonical URLs: `/`, `/principal-os`, `/principal-web`, `/constitution`, `/constitution.md`
 - Founding Source Citation: *The Stage Is Set, Your Move* (Six, The Dreamweaver, Dec 22, 2026; Anchored Dec 30, 2026; SHA-256 `a178c57f9f2fe5ffc7d6aea951f1299ea164fe9f82c6e93d01f07f3a0535f058`; `/constitution#founding-source`; All Rights Reserved — written permission required)
+
+## Five-Pillar End-State & v3.3 Spec
+- End-State Doctrine: `docs/MACHINE_CIVILIZATION_NORTH_STAR.md` (Economies, Science & Tech, Planetary Infra, Governance, Military & Defense)
+- v3.3 Governance & Lifecycle Spec: `docs/V33_GOVERNANCE_AND_SOVEREIGN_LIFECYCLE_SPEC.md`

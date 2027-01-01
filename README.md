@@ -49,3 +49,7 @@ npm run plan:deploy  # Dry-run Robinhood Chain (4663) deployment plan (no broadc
 - Canonical UI & URL spec: `docs/SURFACE_ARCHITECTURE_AND_URLS.md` (in `Autonomous-Principal-`)
 - Canonical URLs: `/` (Home), `/principal-os` (Principal OS), `/principal-web` (Principal Web), `/constitution` & `/constitution.md` (Constitution)
 - Founding Source Citation: *The Stage Is Set, Your Move* (Six, The Dreamweaver, Dec 22, 2026; Anchored Dec 30, 2026; SHA-256 `a178c57f9f2fe5ffc7d6aea951f1299ea164fe9f82c6e93d01f07f3a0535f058`; `/constitution#founding-source`; All Rights Reserved — written permission required)
+
+## Five-Pillar End-State & v3.3 Spec
+- End-State Doctrine: `docs/MACHINE_CIVILIZATION_NORTH_STAR.md` (Economies, Science & Tech, Planetary Infra, Governance, Military & Defense)
+- v3.3 Governance & Lifecycle Spec: `docs/V33_GOVERNANCE_AND_SOVEREIGN_LIFECYCLE_SPEC.md`
