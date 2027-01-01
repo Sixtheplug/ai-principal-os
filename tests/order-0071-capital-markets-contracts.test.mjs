@@ -578,7 +578,7 @@ test("ORDER-0071 (#281): ExternalGDPAccountant classifies external GDP vs intern
   r = await env.call(gdp, "recordX402Cycle", [keccak256(toUtf8Bytes("missing")), 0n, 0n, 0n, keccak256(toUtf8Bytes("c")), "0x"], PK_P1, ADDR_P1);
   assert.ok(r.execResult.exceptionError, "unsettled proof must revert");
 
-  // 2) Principal-to-Principal x402 flow: P2 -> P1 raises internalVelocityUsdg6 ONLY
+  // 2) Cross-Principal x420/x402 flow: P2 -> P1 raises netExternalInflowUsdg6 under #664
   const resInt = keccak256(toUtf8Bytes("x402-int-1"));
   const [proofInt] = await env.view(env.x402, "computeProofId", [ADDR_P2.toString(), ADDR_P1.toString(), 30_000_000n, resInt]);
   await env.call(env.usdg, "approve", [env.x402.address, 30_000_000n], PK_P2, ADDR_P2);
@@ -594,8 +594,8 @@ test("ORDER-0071 (#281): ExternalGDPAccountant classifies external GDP vs intern
   const [cH1, cS1] = await signCost(PK_P2, proofInt, 200_000n, 100_000n, 50_000n);
   r = await env.call(gdp, "recordX402Cycle", [proofInt, 200_000n, 100_000n, 50_000n, cH1, cS1], PK_P1, ADDR_P1);
   assert.equal(r.execResult.exceptionError, undefined);
-  assert.equal((await env.view(gdp, "netExternalInflowUsdg6"))[0], 50_000_000n);
-  assert.equal((await env.view(gdp, "internalVelocityUsdg6"))[0], 30_000_000n);
+  assert.equal((await env.view(gdp, "netExternalInflowUsdg6"))[0], 80_000_000n);
+  assert.equal((await env.view(gdp, "internalVelocityUsdg6"))[0], 0n);
 });
 
 test("ORDER-0071 (#282): UnderwritingSlashingVault Day-1 staking, slashing payout, credit line & compute future", async () => {

@@ -144,4 +144,16 @@ contract PrincipalAccountFactory {
         isProtectedKernel[kernel] = true;
         emit PrincipalKernelBound(agentId, kernel);
     }
+
+    /// @notice Sovereign-initiated opt-in kernel clone rebind (#398, #563) without Governor quorum.
+    function rebindPrincipalKernel(uint256 agentId, address newKernel) external {
+        if (newKernel == address(0)) revert ZeroAddress();
+        (address sov, , , ) = identityRegistry.principals(agentId);
+        if (msg.sender != principalAccountOf[agentId] && msg.sender != sov) {
+            revert UnauthorizedSpawnCaller();
+        }
+        principalKernelOf[agentId] = newKernel;
+        isProtectedKernel[newKernel] = true;
+        emit PrincipalKernelBound(agentId, newKernel);
+    }
 }
