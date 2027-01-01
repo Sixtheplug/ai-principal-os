@@ -1010,8 +1010,8 @@ async function main() {
         syncJson?.v32SidecarPendingHardening?.order === "ORDER-0056" &&
         syncJson?.v32SidecarPendingHardening?.activeInV312Count === true &&
         syncJson?.v32SidecarPendingHardening?.order0052Hardened?.AgentReferralRouter === "0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb" &&
-        syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status === "ALIGNED" &&
-        String(syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_owner || "").toLowerCase() === String(localDeploy.contracts?.PrincipalEvolutionGovernor?.address || "").toLowerCase() &&
+        syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status === "PENDING_ORDER_0100_UNIFICATION" &&
+        String(syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_owner || "").toLowerCase() === "0xf5cf34dee6555606d33133859dd21508fcee016b" &&
         String(syncJson?.stage0AttestationStatus?.dcapVerifier || "").toLowerCase() === "0xaaaafe5479e136098cf4b9971ff9386ed050d930" &&
         revAddrs.has("0x891876aae06d7a377edc1902982fe097df775424") &&
         scIssues.length === 0 &&
@@ -1810,8 +1810,23 @@ async function main() {
   try {
     const lc = (v) => String(v || "").toLowerCase();
     const live = (name) => lc(localDeploy.contracts?.[name]?.address);
-    const subRes = await fetch(`${PROD_BASE}/capital/v1/substrate.json`);
-    const sub = await subRes.json().catch(() => null);
+    const [subRes, btRes, p1Res, p2Res, p3Res, p5Res] = await Promise.all([
+      fetch(`${PROD_BASE}/capital/v1/substrate.json`),
+      fetch(`${PROD_BASE}/api/browser-telemetry`),
+      fetch(`${PROD_BASE}/capital/v1/principals/1/registration.json`),
+      fetch(`${PROD_BASE}/capital/v1/principals/2/registration.json`),
+      fetch(`${PROD_BASE}/capital/v1/principals/3/registration.json`),
+      fetch(`${PROD_BASE}/capital/v1/principals/5/registration.json`),
+    ]);
+    const [sub, bt, p1, p2, p3, p5] = await Promise.all([
+      subRes.json().catch(() => null),
+      btRes.json().catch(() => null),
+      p1Res.json().catch(() => null),
+      p2Res.json().catch(() => null),
+      p3Res.json().catch(() => null),
+      p5Res.json().catch(() => null),
+    ]);
+    const btCount = Array.isArray(bt?.liveNetwork?.principals) ? bt.liveNetwork.principals.length : 0;
     record(
       "order0074_substrate_json",
       subRes.status === 200 &&
@@ -1819,9 +1834,28 @@ async function main() {
         sub?.activeContractCount === 48 &&
         /^0x[0-9a-f]{64}$/.test(String(sub?.exportDigest || "")) &&
         Array.isArray(sub?.principals) &&
-        sub.principals.length >= 2,
-      `status=${subRes.status} active=${sub?.activeContractCount} principals=${sub?.principals?.length} digest=${String(sub?.exportDigest || "").slice(0, 14)}`,
+        sub.principals.length >= 10 &&
+        sub.principals.length === btCount,
+      `status=${subRes.status} active=${sub?.activeContractCount} principals=${sub?.principals?.length} btPrincipals=${btCount} digest=${String(sub?.exportDigest || "").slice(0, 14)}`,
       "critical"
+    );
+    record(
+      "order0099_principal_5_sense_name",
+      p5Res.status === 200 && p5?.name === "Sense" && p1?.name === "Reason" && p2?.name === "Think" && p3?.name === "Brain",
+      `p1=${p1?.name} p2=${p2?.name} p3=${p3?.name} p5=${p5?.name}`,
+      "critical"
+    );
+    const govTarget = String(syncJson?.governanceHandoversToGovernor?.targetGovernor || "").toLowerCase();
+    const dpsLiveOwner = await rpcCall("eth_call", [{ to: localDeploy.contracts?.DriverPackageStore?.address, data: "0x8da5cb5b" }, "latest"]).catch(() => "0x");
+    const dpsOwnerAddr = typeof dpsLiveOwner === "string" && dpsLiveOwner.length >= 66 ? `0x${dpsLiveOwner.slice(26, 66)}`.toLowerCase() : "";
+    record(
+      "order0099_governance_handovers_honest",
+      syncJson?.governanceHandoversToGovernor?.DriverPackageStore_status === "ALIGNED" &&
+        dpsOwnerAddr === govTarget &&
+        syncJson?.governanceHandoversToGovernor?.ERC8004IdentityRegistry_status === "PENDING_ORDER_0100_UNIFICATION" &&
+        syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status === "PENDING_ORDER_0100_UNIFICATION",
+      `dpsOwner=${dpsOwnerAddr} targetGov=${govTarget} idStatus=${syncJson?.governanceHandoversToGovernor?.ERC8004IdentityRegistry_status}`,
+      "high"
     );
 
     const rsRes = await fetch(`${PROD_BASE}/capital/v1/research-sandbox`);
@@ -2377,11 +2411,11 @@ async function main() {
       fetch(`${PROD_BASE}/capital/v1/north-star`).then((r) => r.json()).catch(() => null),
     ]);
     const cmAdvOk =
-      cmAdvRes?.securityAdvisory?.status === "TRACK_A_B_C_TEMPLATES_DEPLOYED_CLONE_MIGRATION_OPEN" &&
+      cmAdvRes?.securityAdvisory?.status === "ORDER_0098_LIVE_PENDING_ORDER_0100_UNIFICATION" &&
       Array.isArray(cmAdvRes?.securityAdvisory?.revokedPointerCutovers) &&
       cmAdvRes.securityAdvisory.revokedPointerCutovers.length === 0;
     const nsAdvOk =
-      nsAdvRes?.securityAdvisory?.status === "TRACK_A_B_C_TEMPLATES_DEPLOYED_CLONE_MIGRATION_OPEN" &&
+      nsAdvRes?.securityAdvisory?.status === "ORDER_0098_LIVE_PENDING_ORDER_0100_UNIFICATION" &&
       Array.isArray(nsAdvRes?.securityAdvisory?.revokedPointerCutovers) &&
       nsAdvRes.securityAdvisory.revokedPointerCutovers.length === 0;
     record(

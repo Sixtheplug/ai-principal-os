@@ -703,6 +703,19 @@ export function verifyCounts(osRoot, webRoot, browserRoot) {
     }
   }
 
+  const brDeployPath = path.join(browserRoot, "deployments", "robinhood-4663.json");
+  if (fs.existsSync(brDeployPath)) {
+    const brDeploy = JSON.parse(fs.readFileSync(brDeployPath, "utf8"));
+    if (String(brDeploy.order || "") !== String(deploy.order || "")) {
+      countViolations.push({
+        file: brDeployPath,
+        field: "order",
+        expected: deploy.order,
+        actual: brDeploy.order || null,
+      });
+    }
+  }
+
   return {
     activeCount,
     osTestCount,

@@ -40,7 +40,7 @@ test("ORDER-0097 (#696, #666-#670): AGENT_BRIEFING.md and securityAdvisory discl
   }
   if (!fs.existsSync(WEB_ROOT)) return t.skip("standalone checkout without ../Autonomous-Principal-");
   const { ORDER_0086_SECURITY_ADVISORY } = await import(path.join(WEB_ROOT, "api", "_capital-markets.mjs"));
-  for (const id of [696, 666, 669, 667, 668, 670]) {
+  for (const id of [709, 710, 714, 715, 670, 398]) {
     assert.ok(ORDER_0086_SECURITY_ADVISORY.pendingSecurityIssues.includes(id), `missing ${id} in pendingSecurityIssues`);
   }
 });
@@ -74,5 +74,5 @@ test("ORDER-0097 (#674-#693): Pass-4 UI, WCAG AA contrast, mobile drawer, citati
   assert.ok(homeHtml.includes("153/153 denylist"), "#676 Home denylist denominator");
   assert.ok(homeHtml.includes("POST /capital/mcp"), "#689 Home MCP Gateway copy");
   const osHtml = fs.readFileSync(path.join(WEB_ROOT, "public", "principal-os", "index.html"), "utf8");
-  assert.ok(osHtml.includes("233/233 Pass"), "#677 unified OS test count");
+  assert.ok(osHtml.includes("235/235 Pass"), "#677 unified OS test count");
 });

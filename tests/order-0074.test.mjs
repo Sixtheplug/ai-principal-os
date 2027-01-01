@@ -36,7 +36,7 @@ test("ORDER-0074 (web): /capital/v1/substrate.json, /capital/v1/research-sandbox
   assert.equal(sub.ok, true);
   assert.equal(sub.activeContractCount, 48);
   assert.match(sub.exportDigest, /^0x[0-9a-f]{64}$/);
-  assert.equal(sub.principals.length, 3);
+  assert.equal(sub.principals.length, 10);
 
   const { default: intel } = await import(pathToFileURL(path.join(WEB_ROOT, "api", "intel.mjs")).href);
   let rsBody = null;
