@@ -1638,14 +1638,18 @@ async function main() {
       ["capital/llms.txt", capLlmsTxt],
       ["capital/briefing.md", briefTxt],
     ].filter(([, t]) => findStale(t).length > 0).map(([n]) => n);
+    const coreMismatches = Object.entries(bmJson?.coreContracts || {})
+      .filter(([k, addr]) => bmJson?.contracts4663?.[k] && String(addr).toLowerCase() !== String(bmJson.contracts4663[k]).toLowerCase())
+      .map(([k]) => k);
     record(
       "order0072_427_six_surfaces_43_parity_no_stale_39",
       acRes.status === 200 &&
         bmRes.status === 200 &&
         Object.keys(acJson?.deployedContracts4663 || {}).length === activeNames.length &&
         missingBm.length === 0 &&
+        coreMismatches.length === 0 &&
         staleHits.length === 0,
-      `acMap=${Object.keys(acJson?.deployedContracts4663 || {}).length}/${activeNames.length} missingBm=${missingBm.length} staleCounts=${staleHits.join(",") || "none"}`,
+      `acMap=${Object.keys(acJson?.deployedContracts4663 || {}).length}/${activeNames.length} missingBm=${missingBm.length} coreMismatches=${coreMismatches.join(",") || "none"} staleCounts=${staleHits.join(",") || "none"}`,
       "high"
     );
   } catch (err) {
@@ -2298,7 +2302,7 @@ async function main() {
         pointerCalls.push({ cName, addr: cInfo.address, gName, sel });
       }
     }
-    const activeIdentityAddr = lc(localDeploy.contracts?.ERC8004IdentityRegistry?.address || "");
+    const activeIdentityAddr = String(localDeploy.contracts?.ERC8004IdentityRegistry?.address || "").toLowerCase();
     const stagedV33IdAddr = "0xe0953dc01384866745f32744d02e4f84633f3f86";
     const unexpectedRevokedPointers = [];
     const trackedPendingPointers = [];
