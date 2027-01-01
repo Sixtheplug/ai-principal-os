@@ -1787,8 +1787,8 @@ async function main() {
         sub?.activeContractCount === 48 &&
         /^0x[0-9a-f]{64}$/.test(String(sub?.exportDigest || "")) &&
         Array.isArray(sub?.principals) &&
-        sub.principals.length === 3,
-      `status=${subRes.status} active=${sub?.activeContractCount} digest=${String(sub?.exportDigest || "").slice(0, 14)}`,
+        sub.principals.length >= 10,
+      `status=${subRes.status} active=${sub?.activeContractCount} principals=${sub?.principals?.length} digest=${String(sub?.exportDigest || "").slice(0, 14)}`,
       "critical"
     );
 
@@ -2463,6 +2463,26 @@ async function main() {
         addr: localDeploy.contracts.SwarmFactory?.address,
         selectors: ["f4500675"],
       },
+      {
+        name: "X402SettlementProofDriver",
+        addr: localDeploy.contracts.X402SettlementProofDriver?.address,
+        selectors: ["4766f817"],
+      },
+      {
+        name: "ERC8004ReputationRegistry",
+        addr: localDeploy.contracts.ERC8004ReputationRegistry?.address,
+        selectors: ["0e4603b8"],
+      },
+      {
+        name: "SubAgentEscrowDriverV2",
+        addr: localDeploy.contracts.SubAgentEscrowDriverV2?.address,
+        selectors: ["5a7e0dd8", "34b25ee2", "1dc52421"],
+      },
+      {
+        name: "TaskOrderbook",
+        addr: localDeploy.contracts.TaskOrderbook?.address,
+        selectors: ["e6330218", "7eec20a8", "61ee030c"],
+      },
     ];
     const missingSelectors = [];
     const probeCodes = await Promise.all(
@@ -2484,6 +2504,26 @@ async function main() {
       missingSelectors.length === 0,
       `missing=${missingSelectors.join(",") || "none"}`,
       "high"
+    );
+
+    // ORDER-0094 (#657): sync.json#intentionalInvariants.INV-14 matches live /api/browser-telemetry verifiedAnchors
+    const inv14 = (syncJson?.intentionalInvariants || []).find((x) => x.id === "INV-14");
+    const btJson94 = await fetchJson(`${PROD_BASE}/api/browser-telemetry`).catch(() => ({}));
+    const btAnchors = btJson94?.chain?.verifiedAnchors || btJson94?.verifiedAnchors || [];
+    const repAddr = String(localDeploy.contracts.ERC8004ReputationRegistry?.address || "").toLowerCase();
+    const inv14Text = `${inv14?.behavior || ""} ${inv14?.rationale || ""}`;
+    record(
+      "order0094_inv14_telemetry_parity",
+      Boolean(
+        inv14 &&
+          btAnchors.length > 0 &&
+          inv14Text.includes(`${btAnchors.length}/${btAnchors.length}`) &&
+          repAddr &&
+          inv14Text.toLowerCase().includes(repAddr) &&
+          !inv14Text.includes("19/19")
+      ),
+      `anchors=${btAnchors.length} inv14=${inv14?.behavior || "missing"}`,
+      "medium"
     );
 
     // ORDER-0093: 48/48 /principal-os contracts, branded 404, citation.json anchors in /constitution, Article V parity
