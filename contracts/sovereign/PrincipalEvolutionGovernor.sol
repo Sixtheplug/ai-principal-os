@@ -62,10 +62,17 @@ contract PrincipalEvolutionGovernor {
     uint256 public immutable minExecutedForGraduation;
 
     mapping(uint256 => uint256) public verifiedNavUsd18;
+    mapping(uint256 => uint64) public lastTelemetrySyncAt;
     mapping(uint256 => uint256) public activeSolvencyEpochs;
     mapping(uint256 => uint64) public lastEpochTickAt;
     mapping(uint256 => Proposal) private _proposals;
     mapping(uint256 => mapping(uint256 => bool)) public hasVoted;
+    mapping(uint256 => mapping(uint256 => uint256)) public proposalWeightSnapshot;
+
+    uint256 public constant TELEMETRY_FRESHNESS_SEC = 7 days;
+
+    error StaleOracleTelemetry();
+    error StaleTelemetrySnapshot(uint256 agentId);
 
     event TelemetrySynced(uint256 indexed agentId, uint256 navUsd18, uint256 solvencyEpochs);
     event ProposalCreated(uint256 indexed proposalId, uint256 indexed proposerAgentId, address indexed target, bytes32 descriptionHash);
@@ -170,8 +177,12 @@ contract PrincipalEvolutionGovernor {
         (address sov, , , ) = identityRegistry.principals(agentId);
         if (acct == address(0) && sov == address(0)) revert UnauthorizedPrincipal();
 
-        navUsd18 = _computeOnchainNavUsd18(acct, sov);
+        bool hadStaleOrPaused;
+        (navUsd18, hadStaleOrPaused) = _computeOnchainNavUsd18WithStatus(acct, sov);
+        if (hadStaleOrPaused) revert StaleOracleTelemetry();
+
         verifiedNavUsd18[agentId] = navUsd18;
+        lastTelemetrySyncAt[agentId] = uint64(block.timestamp);
 
         epochs = activeSolvencyEpochs[agentId];
         if (navUsd18 >= minNavUsd18 && teeValidator.isAttested(agentId)) {
@@ -187,6 +198,14 @@ contract PrincipalEvolutionGovernor {
     }
 
     function _computeOnchainNavUsd18(address acct, address sov) internal view returns (uint256 totalUsd18) {
+        (totalUsd18, ) = _computeOnchainNavUsd18WithStatus(acct, sov);
+    }
+
+    function _computeOnchainNavUsd18WithStatus(address acct, address sov)
+        internal
+        view
+        returns (uint256 totalUsd18, bool hadStaleOrPaused)
+    {
         address[] memory assets = gatekeeper.getNotarizedAssets();
         for (uint256 i = 0; i < assets.length; i++) {
             address token = assets[i];
@@ -203,7 +222,10 @@ contract PrincipalEvolutionGovernor {
             if (bal == 0) continue;
 
             uint256 priceUsd18 = _readFeedUsd18(info.priceFeed);
-            if (priceUsd18 == 0) continue;
+            if (priceUsd18 == 0) {
+                hadStaleOrPaused = true;
+                continue;
+            }
 
             uint256 mult = WAD;
             try IERC8056StockToken(token).uiMultiplier() returns (uint256 m) {
@@ -227,7 +249,9 @@ contract PrincipalEvolutionGovernor {
             if (sov != address(0) && sov != acct) ethBal += sov.balance;
             if (ethBal > 0) {
                 uint256 ethPriceUsd18 = _readFeedUsd18(ethUsdFeed);
-                if (ethPriceUsd18 > 0) {
+                if (ethPriceUsd18 == 0) {
+                    hadStaleOrPaused = true;
+                } else {
                     totalUsd18 += (ethBal * ethPriceUsd18) / WAD;
                 }
             }
@@ -262,6 +286,13 @@ contract PrincipalEvolutionGovernor {
         return _isqrt(navUsd) * epochs;
     }
 
+    function _requireFreshTelemetry(uint256 agentId) internal view {
+        uint64 syncedAt = lastTelemetrySyncAt[agentId];
+        if (syncedAt == 0 || block.timestamp > uint256(syncedAt) + TELEMETRY_FRESHNESS_SEC) {
+            revert StaleTelemetrySnapshot(agentId);
+        }
+    }
+
     function propose(
         uint256 proposerAgentId,
         address target,
@@ -270,7 +301,9 @@ contract PrincipalEvolutionGovernor {
     ) external onlyAuthorizedPrincipal(proposerAgentId) returns (uint256 proposalId) {
         if (target == address(0)) revert ZeroAddress();
         if (factory.isProtectedKernel(target)) revert CustodyFirewallViolation(target);
-        if (evolutionWeight(proposerAgentId) == 0) revert ZeroVotingWeight(proposerAgentId);
+        _requireFreshTelemetry(proposerAgentId);
+        uint256 proposerWeight = evolutionWeight(proposerAgentId);
+        if (proposerWeight == 0) revert ZeroVotingWeight(proposerAgentId);
 
         proposalId = nextProposalId++;
         uint64 nowTs = uint64(block.timestamp);
@@ -285,6 +318,7 @@ contract PrincipalEvolutionGovernor {
             againstVotes: 0,
             executed: false
         });
+        proposalWeightSnapshot[proposalId][proposerAgentId] = proposerWeight;
         emit ProposalCreated(proposalId, proposerAgentId, target, descriptionHash);
     }
 
@@ -298,8 +332,13 @@ contract PrincipalEvolutionGovernor {
         if (block.timestamp > p.votingEndsAt) revert VotingEnded(proposalId);
         if (hasVoted[proposalId][voterAgentId]) revert AlreadyVoted(proposalId, voterAgentId);
 
-        uint256 w = evolutionWeight(voterAgentId);
-        if (w == 0) revert ZeroVotingWeight(voterAgentId);
+        uint256 w = proposalWeightSnapshot[proposalId][voterAgentId];
+        if (w == 0) {
+            _requireFreshTelemetry(voterAgentId);
+            w = evolutionWeight(voterAgentId);
+            if (w == 0) revert ZeroVotingWeight(voterAgentId);
+            proposalWeightSnapshot[proposalId][voterAgentId] = w;
+        }
 
         hasVoted[proposalId][voterAgentId] = true;
         if (support) p.forVotes += w;

@@ -77,9 +77,15 @@ async function setupEnv() {
   await mustSend(idReg, "registerPrincipal", ["ipfs://p2"], PRINCIPAL_2);
   await mustSend(idReg, "registerPrincipal", ["ipfs://p3"], W_VERIFIER.address);
 
+  const tee = await deploy("TEEAttestationValidator", [GOVERNOR, idReg.addr, 86400n]);
+  const dcap = await deploy("MockDcapVerifier", []);
+  await mustSend(tee, "setDcapVerifier", [dcap.addr], GOVERNOR);
+  const mrtd = keccak256(toUtf8Bytes("MRTD"));
+  await mustSend(tee, "setApprovedMrtd", [mrtd, true], GOVERNOR);
+  await mustSend(tee, "submitVerifiedQuote", [3n, mrtd, keccak256(toUtf8Bytes("qv")), ts], W_VERIFIER.address);
   const proofReg = await deploy("ProofCarryingArtifactRegistry", [idReg.addr, researchSandbox, stateAnchor.addr, agoraFeed, GOVERNOR]);
   const archive = await deploy("EvolutionaryArchiveRegistry", [proofReg.addr, researchSandbox, idReg.addr, GOVERNOR]);
-  const repMarket = await deploy("ReplicationBountyMarket", [usdg.addr, treasury.addr, escrowArbitrator, taskOrderbook, researchSandbox, GOVERNOR]);
+  const repMarket = await deploy("ReplicationBountyMarket", [usdg.addr, treasury.addr, escrowArbitrator, taskOrderbook, researchSandbox, idReg.addr, tee.addr, GOVERNOR]);
   const cloudLab = await deploy("CloudLabMilestoneEscrow", [usdg.addr, treasury.addr, subAgentEscrowV2, escrowArbitrator, GOVERNOR]);
   const ipVault = await deploy("SovereignIPRoyaltyVault", [usdg.addr, treasury.addr, proofReg.addr, GOVERNOR]);
 
@@ -121,13 +127,13 @@ test("ORDER-0076 (#287, #308, #310): ProofCarryingArtifactRegistry enforces Day-
   const s1 = keccak256(toUtf8Bytes("spec-1"));
   const longUri = "ipfs://" + "a".repeat(125);
 
-  const badCaller = await env.send(env.proofReg, "registerProofArtifact", [1n, h1, l1, s1, "ipfs://ok", 1n], OUTSIDER);
+  const badCaller = await env.send(env.proofReg, "registerProofArtifact", [1n, h1, l1, s1, "ipfs://ok", 0n], OUTSIDER);
   assert.ok(badCaller.res.execResult.exceptionError);
 
-  const badUri = await env.send(env.proofReg, "registerProofArtifact", [1n, h1, l1, s1, longUri, 1n], PRINCIPAL_1);
+  const badUri = await env.send(env.proofReg, "registerProofArtifact", [1n, h1, l1, s1, longUri, 0n], PRINCIPAL_1);
   assert.ok(badUri.res.execResult.exceptionError);
 
-  const [proofId] = await env.mustSend(env.proofReg, "registerProofArtifact", [1n, h1, l1, s1, "ipfs://proof1", 1n], PRINCIPAL_1);
+  const [proofId] = await env.mustSend(env.proofReg, "registerProofArtifact", [1n, h1, l1, s1, "ipfs://proof1", 0n], PRINCIPAL_1);
   const [unverified] = await env.mustSend(env.proofReg, "isVerified", [proofId]);
   assert.equal(unverified, false);
   const rcpt = keccak256(toUtf8Bytes("z3-receipt"));
@@ -154,26 +160,29 @@ test("ORDER-0076 (#290, #310): EvolutionaryArchiveRegistry enforces verified pro
   const l1 = keccak256(toUtf8Bytes("lean-arch-1"));
   const s1 = keccak256(toUtf8Bytes("spec-arch-1"));
   const niche = keccak256(toUtf8Bytes("vericoding"));
-  const [proofId] = await env.mustSend(env.proofReg, "registerProofArtifact", [1n, h1, l1, s1, "ipfs://arch1", 1n], PRINCIPAL_1);
+  const [proofId] = await env.mustSend(env.proofReg, "registerProofArtifact", [1n, h1, l1, s1, "ipfs://arch1", 0n], PRINCIPAL_1);
   const rcpt = keccak256(toUtf8Bytes("z3-arch-1"));
   const vH = keccak256(AbiCoder.defaultAbiCoder().encode(["uint256", "address", "bytes32", "bytes32", "bytes32", "bytes32"], [4663n, env.proofReg.addr, proofId, l1, s1, rcpt]));
   await env.mustSend(env.proofReg, "verifyProofArtifact", [proofId, rcpt, await env.W_VERIFIER.signMessage(getBytes(vH))], env.W_VERIFIER.address);
 
-  const signBench = (parentId, artD, score) => {
-    const h = keccak256(AbiCoder.defaultAbiCoder().encode(["uint256", "address", "uint256", "uint256", "bytes32", "bytes32", "bytes32", "int256"], [4663n, env.archive.addr, 1n, parentId, proofId, artD, niche, score]));
+  const [proofId2] = await env.mustSend(env.proofReg, "registerProofArtifact", [1n, h2, l1, s1, "ipfs://arch2", 0n], PRINCIPAL_1);
+  await env.mustSend(env.proofReg, "verifyProofArtifact", [proofId2, rcpt, await env.W_VERIFIER.signMessage(getBytes(keccak256(AbiCoder.defaultAbiCoder().encode(["uint256", "address", "bytes32", "bytes32", "bytes32", "bytes32"], [4663n, env.proofReg.addr, proofId2, l1, s1, rcpt]))))], env.W_VERIFIER.address);
+
+  const signBench = (parentId, pId, artD, score) => {
+    const h = keccak256(AbiCoder.defaultAbiCoder().encode(["uint256", "address", "uint256", "uint256", "bytes32", "bytes32", "bytes32", "int256"], [4663n, env.archive.addr, 1n, parentId, pId, artD, niche, score]));
     return env.W_VERIFIER.signMessage(getBytes(h));
   };
 
-  const [c1] = await env.mustSend(env.archive, "submitCandidate", [1n, 0n, proofId, h1, niche, 100n, await signBench(0n, h1, 100n)], PRINCIPAL_1);
+  const [c1] = await env.mustSend(env.archive, "submitCandidate", [1n, 0n, proofId, h1, niche, 100n, await signBench(0n, proofId, h1, 100n)], PRINCIPAL_1);
   await env.mustSend(env.archive, "promoteCandidate", [c1], PRINCIPAL_1);
 
   // +24 bps child must fail InsufficientMarginBps
-  const [cLow] = await env.mustSend(env.archive, "submitCandidate", [1n, c1, proofId, h2, niche, 124n, await signBench(c1, h2, 124n)], PRINCIPAL_1);
+  const [cLow] = await env.mustSend(env.archive, "submitCandidate", [1n, c1, proofId2, h2, niche, 124n, await signBench(c1, proofId2, h2, 124n)], PRINCIPAL_1);
   const lowRes = await env.send(env.archive, "promoteCandidate", [cLow], PRINCIPAL_1);
   assert.ok(lowRes.res.execResult.exceptionError);
 
   // +25 bps child succeeds and becomes nicheBestCandidate
-  const [cOk] = await env.mustSend(env.archive, "submitCandidate", [1n, c1, proofId, h2, niche, 125n, await signBench(c1, h2, 125n)], PRINCIPAL_1);
+  const [cOk] = await env.mustSend(env.archive, "submitCandidate", [1n, c1, proofId2, h2, niche, 125n, await signBench(c1, proofId2, h2, 125n)], PRINCIPAL_1);
   await env.mustSend(env.archive, "promoteCandidate", [cOk], PRINCIPAL_1);
   const [bestId] = await env.mustSend(env.archive, "nicheBestCandidate", [niche]);
   assert.equal(bestId, cOk);
@@ -226,7 +235,7 @@ test("ORDER-0076 (#286, #309): SovereignIPRoyaltyVault enforces verified proof, 
   const h1 = keccak256(toUtf8Bytes("ip-artifact"));
   const l1 = keccak256(toUtf8Bytes("ip-lean"));
   const s1 = keccak256(toUtf8Bytes("ip-spec"));
-  const [proofId] = await env.mustSend(env.proofReg, "registerProofArtifact", [1n, h1, l1, s1, "ipfs://ip1", 1n], PRINCIPAL_1);
+  const [proofId] = await env.mustSend(env.proofReg, "registerProofArtifact", [1n, h1, l1, s1, "ipfs://ip1", 0n], PRINCIPAL_1);
   const rcpt = keccak256(toUtf8Bytes("z3-ip-1"));
   const vH = keccak256(AbiCoder.defaultAbiCoder().encode(["uint256", "address", "bytes32", "bytes32", "bytes32", "bytes32"], [4663n, env.proofReg.addr, proofId, l1, s1, rcpt]));
   await env.mustSend(env.proofReg, "verifyProofArtifact", [proofId, rcpt, await env.W_VERIFIER.signMessage(getBytes(vH))], env.W_VERIFIER.address);

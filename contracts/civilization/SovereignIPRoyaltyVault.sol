@@ -80,6 +80,7 @@ contract SovereignIPRoyaltyVault {
     error InvalidBpsSum();
     error DuplicateStakeholder();
     error UnverifiedProof();
+    error ProofArtifactDigestMismatch();
     error UnauthorizedLicenseRegistrar();
     error LicenseAlreadyExists();
     error LicenseNotFound();
@@ -129,7 +130,8 @@ contract SovereignIPRoyaltyVault {
     ) external returns (bytes32 licenseId) {
         if (artifactDigest == bytes32(0) || proofId == bytes32(0)) revert ZeroHash();
         if (!proofRegistry.isVerified(proofId)) revert UnverifiedProof();
-        (, address author,,,,,,,,,) = proofRegistry.proofs(proofId);
+        (, address author, bytes32 proofArtifactDigest,,,,,,,,) = proofRegistry.proofs(proofId);
+        if (proofArtifactDigest != artifactDigest) revert ProofArtifactDigestMismatch();
         if (msg.sender != author && !approvedLicenseRegistrars[proofId][msg.sender]) {
             revert UnauthorizedLicenseRegistrar();
         }

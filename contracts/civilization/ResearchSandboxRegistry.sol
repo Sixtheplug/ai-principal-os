@@ -60,12 +60,15 @@ contract ResearchSandboxRegistry {
     uint256 public constant STRATEGY_TIMELOCK_SEC = 1 days;
     /// @notice Minimum on-chain score gain in basis points required for KEEP (Blood App Spec 6 §3.3).
     uint256 public constant MIN_MARGIN_BPS = 25;
+    uint256 public constant EVALUATION_EXPIRY_SEC = 7 days;
 
     enum Decision {
         NONE,
         KEEP,
         DISCARD,
-        CRASH
+        CRASH,
+        CANCELLED,
+        EXPIRED
     }
 
     struct Experiment {
@@ -117,6 +120,7 @@ contract ResearchSandboxRegistry {
     event ManifestRevealed(uint256 indexed experimentId, bytes32 manifestDigest);
     event OosReceiptAccepted(uint256 indexed experimentId, uint256 sessionCount, int256 oosScore, uint80 roundId);
     event ExperimentDecided(uint256 indexed experimentId, Decision decision, bytes32 resultDigest);
+    event ExperimentCancelledOrExpired(uint256 indexed experimentId, Decision decision);
     event PromotionProposed(uint256 indexed experimentId, uint64 readyAt);
     event PromotionActivated(uint256 indexed experimentId, uint256 indexed agentId);
     event ResultDigestAnchored(uint256 indexed experimentId, uint256 indexed agentId, bytes32 digest);
@@ -325,6 +329,25 @@ contract ResearchSandboxRegistry {
             abi.encode(experimentId, e.agentId, e.manifestDigest, sessionCount, candidateScore, complexityScore, decision, roundId)
         );
         emit ExperimentDecided(experimentId, decision, e.resultDigest);
+    }
+
+    function cancelOrExpireExperiment(uint256 experimentId) external {
+        Experiment storage e = experiments[experimentId];
+        if (e.author == address(0)) revert Unauthorized();
+        if (e.decision != Decision.NONE) revert DecisionAlreadyRecorded(experimentId);
+        uint64 clockStart = e.revealed ? e.revealedAt : e.committedAt;
+        if (msg.sender != e.author && block.timestamp < uint256(clockStart) + EVALUATION_EXPIRY_SEC) {
+            revert Unauthorized();
+        }
+        Decision d = msg.sender == e.author ? Decision.CANCELLED : Decision.EXPIRED;
+        e.decision = d;
+        if (encumberedUsdg6[e.agentId] >= e.callBudgetUsdg6) {
+            encumberedUsdg6[e.agentId] -= e.callBudgetUsdg6;
+        }
+        if (activeExperimentsOf[e.agentId] > 0) {
+            activeExperimentsOf[e.agentId] -= 1;
+        }
+        emit ExperimentCancelledOrExpired(experimentId, d);
     }
 
     function _verifyEvaluatorAttestation(

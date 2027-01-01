@@ -3,6 +3,22 @@ pragma solidity ^0.8.28;
 
 interface IProofRegistryArchive {
     function isVerified(bytes32 proofId) external view returns (bool);
+    function proofs(bytes32 proofId)
+        external
+        view
+        returns (
+            uint256 agentId,
+            address author,
+            bytes32 artifactDigest,
+            bytes32 leanProofDigest,
+            bytes32 specHash,
+            string memory artifactUri,
+            uint256 sandboxExperimentId,
+            uint64 registeredAt,
+            uint32 attestations,
+            bool verified,
+            bool deprecated
+        );
 }
 
 interface IIdentityRegistryArchive {
@@ -14,9 +30,9 @@ interface IIdentityRegistryArchive {
 }
 
 /// @title EvolutionaryArchiveRegistry
-/// @notice ORDER-0076 (#290, #310) + ORDER-0086 (#538): On-chain evolutionary archive & lineage DAG.
+/// @notice ORDER-0076 (#290, #310) + ORDER-0086 (#538) + ORDER-0092 (#574, #580): On-chain evolutionary archive & lineage DAG.
 ///         Enforces independent benchmark attestation on submitCandidate, verified formal proofs
-///         (ProofCarryingArtifactRegistry.isVerified), and a strict MIN_MARGIN_BPS = 25 bps gate.
+///         with artifactDigest binding, same-niche parent lineage, and a strict MIN_MARGIN_BPS = 25 bps gate.
 contract EvolutionaryArchiveRegistry {
     uint256 public constant MIN_MARGIN_BPS = 25;
 
@@ -57,8 +73,10 @@ contract EvolutionaryArchiveRegistry {
     error ZeroHash();
     error UnauthorizedPrincipal();
     error UnknownParentCandidate();
+    error ParentNicheMismatch();
     error CandidateNotFound();
     error UnverifiedProof();
+    error ProofArtifactDigestMismatch();
     error InsufficientMarginBps();
     error AlreadyPromoted();
     error InvalidBenchmarkAttestation();
@@ -94,7 +112,12 @@ contract EvolutionaryArchiveRegistry {
         (address sovereignAccount,,, bool active) = identityRegistry.principals(agentId);
         if (!active || sovereignAccount != msg.sender) revert UnauthorizedPrincipal();
 
-        if (parentId != 0 && candidates[parentId].submittedAt == 0) revert UnknownParentCandidate();
+        if (parentId != 0) {
+            if (candidates[parentId].submittedAt == 0) revert UnknownParentCandidate();
+            if (candidates[parentId].niche != niche) revert ParentNicheMismatch();
+        }
+        (,, bytes32 proofArtifactDigest,,,,,,,,) = proofRegistry.proofs(proofId);
+        if (proofArtifactDigest != artifactDigest) revert ProofArtifactDigestMismatch();
         if (benchmarkSig.length != 65) revert InvalidBenchmarkAttestation();
         bytes32 structHash = keccak256(
             abi.encode(block.chainid, address(this), agentId, parentId, proofId, artifactDigest, niche, scoreBps)
@@ -139,6 +162,8 @@ contract EvolutionaryArchiveRegistry {
         if (c.submittedAt == 0) revert CandidateNotFound();
         if (c.promoted) revert AlreadyPromoted();
         if (!proofRegistry.isVerified(c.proofId)) revert UnverifiedProof();
+        (,, bytes32 proofArtifactDigest,,,,,,,,) = proofRegistry.proofs(c.proofId);
+        if (proofArtifactDigest != c.artifactDigest) revert ProofArtifactDigestMismatch();
 
         if (c.parentId != 0) {
             Candidate storage p = candidates[c.parentId];

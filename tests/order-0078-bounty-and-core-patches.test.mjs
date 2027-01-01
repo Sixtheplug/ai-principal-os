@@ -87,16 +87,26 @@ async function setupVm() {
 
 test("ORDER-0078 (#468 Track A): ReplicationBountyMarket pays 0 on non-reproducing (100 vs 100, 50 vs 100) & 97/3 on >= 25 bps (125 vs 100)", async () => {
   const { now, advanceTime, deploy, mustSend, callView, usdg, treasury } = await setupVm();
+  const VERIFIER_W = new Wallet("0x" + "88".repeat(32));
+  const idReg = await deploy("ERC8004IdentityRegistry", [ADMIN]);
+  const tee = await deploy("TEEAttestationValidator", [ADMIN, idReg.addr, 86400n]);
+  const dcap = await deploy("MockDcapVerifier", []);
+  await mustSend(tee, "setDcapVerifier", [dcap.addr]);
+  const mrtd = keccak256(Buffer.from("MRTD"));
+  await mustSend(tee, "setApprovedMrtd", [mrtd, true]);
+  await mustSend(idReg, "registerPrincipal", ["ipfs://v"], VERIFIER_W.address);
+  await mustSend(tee, "submitVerifiedQuote", [1n, mrtd, keccak256(Buffer.from("qv")), now()], VERIFIER_W.address);
+
   const market = await deploy("ReplicationBountyMarket", [
     usdg.addr,
     treasury.addr,
     ADMIN,
     ADMIN,
     ADMIN,
+    idReg.addr,
+    tee.addr,
     GOVERNOR,
   ]);
-
-  const VERIFIER_W = new Wallet("0x" + "88".repeat(32));
   const coder78 = AbiCoder.defaultAbiCoder();
   const signRep78 = (bId, cDig, evDig, obs, base) => {
     const h = keccak256(coder78.encode(
@@ -150,7 +160,7 @@ test("ORDER-0078 (#463 Track B): EscrowArbitrator.finalizeUnresolvedDispute hand
     treasury.addr,
     1_000_000n,
     2500n,
-    2n,
+    2_000_000n,
     600n,
   ]);
   const ob = await deploy("TaskOrderbook", [usdg.addr, treasury.addr, arb.addr]);

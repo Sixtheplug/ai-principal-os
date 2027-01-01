@@ -182,15 +182,79 @@ contract DriverPackageStore {
         emit PackageEnteredCanary(pkgId, validationRequestId, CANARY_MAX_ALLOCATION_BPS);
     }
 
+    uint256 public constant SLASH_CHALLENGE_WINDOW_SEC = 2 days;
+
+    struct SlashClaim {
+        bytes32 faultProofHash;
+        bytes32 codeHash;
+        bytes32 rebuttalHash;
+        uint64 claimedAt;
+        bool contested;
+        bool finalized;
+    }
+
+    mapping(uint256 => SlashClaim) public slashClaims;
+
+    event CanarySlashClaimed(uint256 indexed pkgId, address indexed author, bytes32 codeHash, bytes32 faultProofHash, uint64 unlockAt);
+    event CanarySlashContested(uint256 indexed pkgId, address indexed author, bytes32 rebuttalHash);
+
+    error EmptyOrUnverifiableFaultProof();
+    error Unauthorized();
+    error SlashClaimAlreadyExists();
+    error SlashClaimNotFound();
+    error SlashChallengeWindowActive(uint64 unlockAt);
+    error SlashChallengeWindowElapsed();
+    error SlashClaimPending(uint256 pkgId);
+
     function slashCanary(uint256 pkgId, bytes32 faultProofHash) external onlyOwner {
         DriverPackage storage pkg = _packages[pkgId];
         if (pkg.submittedAt == 0) revert PackageNotFound(pkgId);
         if (pkg.stage != PackageStage.CANARY) revert InvalidStage(pkg.stage, PackageStage.CANARY);
+        if (faultProofHash == bytes32(0) || faultProofHash == pkg.codeHash) revert EmptyOrUnverifiableFaultProof();
+        if (slashClaims[pkgId].claimedAt != 0) revert SlashClaimAlreadyExists();
 
+        uint64 nowTs = uint64(block.timestamp);
+        uint64 unlockAt = uint64(block.timestamp + SLASH_CHALLENGE_WINDOW_SEC);
+        slashClaims[pkgId] = SlashClaim({
+            faultProofHash: faultProofHash,
+            codeHash: pkg.codeHash,
+            rebuttalHash: bytes32(0),
+            claimedAt: nowTs,
+            contested: false,
+            finalized: false
+        });
+        emit CanarySlashClaimed(pkgId, pkg.author, pkg.codeHash, faultProofHash, unlockAt);
+    }
+
+    function contestCanarySlash(uint256 pkgId, bytes32 rebuttalHash) external {
+        DriverPackage storage pkg = _packages[pkgId];
+        if (pkg.submittedAt == 0) revert PackageNotFound(pkgId);
+        if (msg.sender != pkg.author) revert Unauthorized();
+        if (rebuttalHash == bytes32(0)) revert EmptyOrUnverifiableFaultProof();
+        SlashClaim storage sc = slashClaims[pkgId];
+        if (sc.claimedAt == 0 || sc.finalized) revert SlashClaimNotFound();
+        if (block.timestamp >= uint256(sc.claimedAt) + SLASH_CHALLENGE_WINDOW_SEC) {
+            revert SlashChallengeWindowElapsed();
+        }
+        sc.contested = true;
+        sc.rebuttalHash = rebuttalHash;
+        emit CanarySlashContested(pkgId, pkg.author, rebuttalHash);
+    }
+
+    function finalizeCanarySlash(uint256 pkgId) external onlyOwner {
+        DriverPackage storage pkg = _packages[pkgId];
+        if (pkg.submittedAt == 0) revert PackageNotFound(pkgId);
+        if (pkg.stage != PackageStage.CANARY) revert InvalidStage(pkg.stage, PackageStage.CANARY);
+        SlashClaim storage sc = slashClaims[pkgId];
+        if (sc.claimedAt == 0 || sc.finalized) revert SlashClaimNotFound();
+        uint64 unlockAt = uint64(uint256(sc.claimedAt) + SLASH_CHALLENGE_WINDOW_SEC);
+        if (block.timestamp < unlockAt) revert SlashChallengeWindowActive(unlockAt);
+
+        sc.finalized = true;
         pkg.stage = PackageStage.SLASHED;
         pkg.maxAllocationBps = 0;
         _sweepSlashed(pkg.bondUsdg);
-        emit PackageSlashed(pkgId, faultProofHash, pkg.bondUsdg);
+        emit PackageSlashed(pkgId, sc.faultProofHash, pkg.bondUsdg);
     }
 
     function _sweepSlashed(uint256 amount) internal {
@@ -206,6 +270,9 @@ contract DriverPackageStore {
         DriverPackage storage pkg = _packages[pkgId];
         if (pkg.submittedAt == 0) revert PackageNotFound(pkgId);
         if (pkg.stage != PackageStage.CANARY) revert InvalidStage(pkg.stage, PackageStage.CANARY);
+        if (slashClaims[pkgId].claimedAt != 0 && !slashClaims[pkgId].contested) {
+            revert SlashClaimPending(pkgId);
+        }
 
         uint64 endsAt = pkg.canaryStartedAt + canaryDurationSec;
         if (block.timestamp < endsAt) revert CanaryActive(endsAt);

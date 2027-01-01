@@ -204,7 +204,7 @@ test("ORDER-0075 (#431): TaskOrderbook & EscrowArbitrator finalizeUnresolvedDisp
   const { accounts: [owner, employer, worker, juror], deploy, call, view, advanceTime } = await setupVm();
   const usdg = await deploy(owner, compiled.MockUsdgToken);
   const treasury = { address: owner.address };
-  const arb = await deploy(owner, compiled.EscrowArbitrator, [usdg.address, treasury.address, 1_000_000n, 1000n, 2n, 3600n]);
+  const arb = await deploy(owner, compiled.EscrowArbitrator, [usdg.address, treasury.address, 1_000_000n, 1000n, 2_000_000n, 3600n]);
   const book = await deploy(owner, compiled.TaskOrderbook, [usdg.address, treasury.address, arb.address]);
   await call(owner, arb, "setTaskOrderbook", [book.address]);
 

@@ -68,6 +68,7 @@ contract ProofCarryingArtifactRegistry {
     error ProofIsDeprecated();
     error AlreadyAttested();
     error InvalidVerifierSignature();
+    error InvalidSandboxExperiment();
 
     constructor(
         address _identityRegistry,
@@ -113,6 +114,18 @@ contract ProofCarryingArtifactRegistry {
 
         (address sovereignAccount,,, bool active) = identityRegistry.principals(agentId);
         if (!active || sovereignAccount != msg.sender) revert UnauthorizedPrincipal();
+
+        if (sandboxExperimentId != 0) {
+            (bool ok, bytes memory ret) = researchSandbox.staticcall(
+                abi.encodeWithSignature("experiments(uint256)", sandboxExperimentId)
+            );
+            if (!ok || ret.length < 18 * 32) revert InvalidSandboxExperiment();
+            (uint256 expAgentId, address expAuthor,,,,,,,,,,,, uint8 decision,,,,) =
+                abi.decode(ret, (uint256, address, address, bytes32, bytes32, bytes32, uint256, uint64, uint64, bool, uint256, int256, uint256, uint8, bytes32, bool, bool, uint64));
+            if (expAuthor == address(0) || expAgentId != agentId || decision < 1 || decision > 3) {
+                revert InvalidSandboxExperiment();
+            }
+        }
 
         proofId = computeProofId(agentId, artifactDigest, leanProofDigest, specHash);
         if (proofs[proofId].registeredAt != 0) revert ProofAlreadyExists();

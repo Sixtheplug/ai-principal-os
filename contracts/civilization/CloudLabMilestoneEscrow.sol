@@ -134,7 +134,6 @@ contract CloudLabMilestoneEscrow {
         if (msg.sender != m.provider && msg.sender != m.sponsor) revert UnauthorizedCaller();
         if (observedSpecHash != m.specHash) revert SpecHashMismatch();
         if (milestoneDigest == bytes32(0)) revert ZeroHash();
-        if (!passed) revert AssayDidNotPass();
         if (labSig.length != 65) revert InvalidLabSignature();
 
         bytes32 structHash = keccak256(
@@ -155,8 +154,8 @@ contract CloudLabMilestoneEscrow {
         if (signer == address(0) || signer != m.provider) revert InvalidLabSignature();
 
         m.milestoneDigest = milestoneDigest;
-        m.assayPassed = true;
-        emit AssaySubmitted(escrowId, milestoneDigest, true);
+        m.assayPassed = passed;
+        emit AssaySubmitted(escrowId, milestoneDigest, passed);
     }
 
     function settleMilestone(uint256 escrowId) external nonReentrant {

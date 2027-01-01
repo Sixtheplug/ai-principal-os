@@ -211,7 +211,7 @@ test("ORDER-0045 Track C: SwarmFactory, RevenueSplitter, AgoraFeed, TaskOrderboo
   const sf = await env.deploy("SwarmFactory", [id.address, usdg.address, ADDR_TREASURY.toString()]);
   let r = await env.call(sf, "createSwarm", [[1n, 2n], 2n, [ADDR_P1.toString(), ADDR_P2.toString()], [5000, 5000]]);
   assert.equal(r.execResult.exceptionError, undefined);
-  const evLog = r.execResult.logs[0];
+  const evLog = r.execResult.logs[r.execResult.logs.length - 1];
   const splitterAddr = "0x" + Buffer.from(evLog[1][3]).toString("hex").slice(24);
   const splitter = { addrObj: createAddressFromString(splitterAddr), iface: new Interface(loadArt("RevenueSplitter").abi) };
   await env.call(usdg, "mint", [splitterAddr, 100_000_000n]);

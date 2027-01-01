@@ -132,15 +132,16 @@ contract EscrowArbitrator {
         _requireTaskDisputed(taskId);
         (address employer, address worker, , , , , , ) = IArbTaskOrderbook(taskOrderbook).tasks(taskId);
         if (msg.sender == employer || msg.sender == worker) revert PartyCannotVote();
-        if (jurorStake[msg.sender] < minJurorStake) revert InsufficientStake();
+        uint256 weight = jurorStake[msg.sender];
+        if (weight < minJurorStake) revert InsufficientStake();
         if (hasVoted[taskId][msg.sender]) revert AlreadyVoted();
         if (votingOpenedAt[taskId] == 0) votingOpenedAt[taskId] = uint64(block.timestamp);
         hasVoted[taskId][msg.sender] = true;
         voteChoiceWorker[taskId][msg.sender] = awardWorker;
         voters[taskId].push(msg.sender);
         activeVotes[msg.sender] += 1;
-        if (awardWorker) votesForWorker[taskId] += 1;
-        else votesForEmployer[taskId] += 1;
+        if (awardWorker) votesForWorker[taskId] += weight;
+        else votesForEmployer[taskId] += weight;
         emit DisputeVoteCast(taskId, msg.sender, awardWorker);
     }
 

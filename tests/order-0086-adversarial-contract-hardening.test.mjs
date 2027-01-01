@@ -224,8 +224,10 @@ test("ORDER-0086 Track A (#525, #526, #549, #550): ExternalGDPAccountant affilia
   const escrowV2 = await env.deploy("SubAgentEscrowDriverV2", [env.usdg.addr, env.treasury.addr, env.identity.addr, W1.address, 1_000_000n]);
   const gdp = await env.deploy("ExternalGDPAccountant", [x402.addr, escrowV2.addr, env.identity.addr, GOVERNOR]);
 
-  // Settle an x402 payment from affiliate W4 -> provider W2 (W2 registers W4 as affiliate)
-  await env.send(gdp, "registerAffiliate", [W4.address], W2.address);
+  // Settle an x402 payment from affiliate W4 -> provider W2 (W2 registers W4 as affiliate with W4 consent sig #571)
+  const affStruct = keccak256(coder.encode(["uint256", "address", "address", "address"], [4663n, gdp.addr, W2.address, W4.address]));
+  const affSig = await W4.signMessage(getBytes(affStruct));
+  await env.send(gdp, "registerAffiliate", [W4.address, affSig], W2.address);
   await env.send(env.usdg, "approve", [x402.addr, 100_000_000n], W4.address);
   const inv = keccak256(toUtf8Bytes("x402-aff-1"));
   const xRes = await env.send(x402, "settleX402Payment", [W2.address, 10_000_000n, inv], W4.address);
@@ -290,14 +292,14 @@ test("ORDER-0086 Track B (#527, #535, #538, #539, #540, #542, #544): Vericoding,
   const proofReg = await env.deploy("ProofCarryingArtifactRegistry", [env.identity.addr, W1.address, env.anchor.addr, env.agora.addr, GOVERNOR]);
   const archive = await env.deploy("EvolutionaryArchiveRegistry", [proofReg.addr, W1.address, env.identity.addr, GOVERNOR]);
   const cloudLab = await env.deploy("CloudLabMilestoneEscrow", [env.usdg.addr, env.treasury.addr, W1.address, arb.addr, GOVERNOR]);
-  const bounty = await env.deploy("ReplicationBountyMarket", [env.usdg.addr, env.treasury.addr, arb.addr, book.addr, W1.address, GOVERNOR]);
+  const bounty = await env.deploy("ReplicationBountyMarket", [env.usdg.addr, env.treasury.addr, arb.addr, book.addr, W1.address, env.identity.addr, env.tee.addr, GOVERNOR]);
   const royalty = await env.deploy("SovereignIPRoyaltyVault", [env.usdg.addr, env.treasury.addr, proofReg.addr, GOVERNOR]);
 
   // #535: registerProofArtifact starts unverified
   const artD = keccak256(toUtf8Bytes("art"));
   const leanD = keccak256(toUtf8Bytes("lean"));
   const specH = keccak256(toUtf8Bytes("spec"));
-  const pRes = await env.send(proofReg, "registerProofArtifact", [1n, artD, leanD, specH, "ipfs://proof", 1n], W1.address);
+  const pRes = await env.send(proofReg, "registerProofArtifact", [1n, artD, leanD, specH, "ipfs://proof", 0n], W1.address);
   const proofId = pRes.decoded[0];
   assert.equal((await env.send(proofReg, "isVerified", [proofId])).decoded[0], false);
 

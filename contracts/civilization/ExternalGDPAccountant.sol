@@ -120,9 +120,29 @@ contract ExternalGDPAccountant {
         owner = owner_;
     }
 
-    function registerAffiliate(address affiliate) external {
+    error AffiliateAlreadyBound();
+    error InvalidAffiliateConsent();
+
+    function registerAffiliate(address affiliate, bytes calldata affiliateConsentSig) external {
         if (affiliate == address(0)) revert ZeroAddress();
         if (!_isRegisteredPrincipal(msg.sender)) revert UnauthorizedRecorder(msg.sender);
+        if (principalAffiliateOf[affiliate] != address(0)) revert AffiliateAlreadyBound();
+        if (affiliateConsentSig.length != 65) revert InvalidAffiliateConsent();
+        bytes32 structHash = keccak256(abi.encode(block.chainid, address(this), msg.sender, affiliate));
+        bytes32 digest = keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", structHash));
+        bytes32 r;
+        bytes32 s;
+        uint8 v;
+        assembly {
+            r := calldataload(affiliateConsentSig.offset)
+            s := calldataload(add(affiliateConsentSig.offset, 32))
+            v := byte(0, calldataload(add(affiliateConsentSig.offset, 64)))
+        }
+        if (v < 27) v += 27;
+        if (v != 27 && v != 28) revert InvalidAffiliateConsent();
+        address recovered = ecrecover(digest, v, r, s);
+        if (recovered == address(0) || recovered != affiliate) revert InvalidAffiliateConsent();
+
         principalAffiliateOf[affiliate] = msg.sender;
         emit AffiliateRegistered(msg.sender, affiliate);
     }
@@ -138,11 +158,8 @@ contract ExternalGDPAccountant {
         address pRoot = principalAffiliateOf[payer] != address(0) ? principalAffiliateOf[payer] : payer;
         address vRoot = principalAffiliateOf[provider] != address(0) ? principalAffiliateOf[provider] : provider;
         if (pRoot == vRoot) return true;
-        uint256 pId = identityRegistry.agentIdOf(pRoot);
-        uint256 vId = identityRegistry.agentIdOf(vRoot);
-        if (pId != 0 && vId != 0 && pId == vId) return true;
-        if (principalAffiliateOf[payer] != address(0) && _isRegisteredPrincipal(vRoot)) return true;
-        return _isRegisteredPrincipal(pRoot) && _isRegisteredPrincipal(vRoot);
+        if (_isRegisteredPrincipal(pRoot) && _isRegisteredPrincipal(vRoot)) return true;
+        return false;
     }
 
     function _verifyCostReceipt(

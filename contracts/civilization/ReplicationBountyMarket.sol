@@ -11,16 +11,29 @@ interface IOSTreasuryReplication {
     function depositUsdgRevenue(uint256 amountUsdg6, uint8 bucket) external;
 }
 
+interface IIdentityRegistryRep {
+    function principals(uint256 agentId)
+        external
+        view
+        returns (address sovereignAccount, string memory agentUri, uint64 registeredAt, bool active);
+    function agentIdOf(address account) external view returns (uint256);
+}
+
+interface ITeeValidatorRep {
+    function isAttested(uint256 agentId) external view returns (bool);
+}
+
 /// @title ReplicationBountyMarket
-/// @notice ORDER-0076 (#288, #311): Independent replication & falsification bounty market.
+/// @notice ORDER-0076 (#288, #311) + ORDER-0092 (#568, #569, #570): Independent replication & falsification bounty market.
 ///         Sponsors fund USDG bounties; replicators submit observed vs baseline metrics
-///         (>= 25 bps gain for reproduction); settlement routes 300 bps ceiling OS fee to
-///         OSTreasuryRouter. Includes permissionless claimExpiredBounty() escape hatch
-///         returning 100% of funds to sponsor after deadline.
+///         (>= 25 bps gain for reproduction) attested by an active, TEE-attested Principal;
+///         settlement routes 300 bps ceiling OS fee to OSTreasuryRouter. Includes permissionless
+///         claimExpiredBounty() and claimUnslashedAuthorBond() escape hatches.
 contract ReplicationBountyMarket {
     uint256 public constant MAINTENANCE_FEE_BPS = 300;
     uint256 public constant BPS_DENOM = 10_000;
     uint256 public constant MIN_GAIN_BPS = 25;
+    uint256 public constant SLASH_WINDOW_SEC = 7 days;
     uint8 public constant BUCKET_MAINTENANCE_3PCT = 0;
 
     struct Bounty {
@@ -30,6 +43,7 @@ contract ReplicationBountyMarket {
         uint256 rewardUsdg6;
         uint256 authorBondUsdg6;
         uint64 deadline;
+        uint64 failedAt;
         address winningReplicator;
         bytes32 evidenceDigest;
         bool reproduced;
@@ -45,6 +59,8 @@ contract ReplicationBountyMarket {
     address public immutable escrowArbitrator;
     address public immutable taskOrderbook;
     address public immutable researchSandbox;
+    address public immutable identityRegistry;
+    address public immutable teeValidator;
 
     uint256 public totalBounties;
     mapping(uint256 => Bounty) public bounties;
@@ -62,10 +78,13 @@ contract ReplicationBountyMarket {
     error InvalidDeadline();
     error BountyNotFound();
     error AlreadyClosed();
+    error ReplicationAlreadyRecorded();
     error DeadlinePassed();
     error DeadlineNotReached();
+    error SlashWindowActive();
     error UnauthorizedCaller();
     error InvalidVerifierSignature();
+    error UnattestedVerifier();
     error ClaimNotFalsified();
     error TransferFailed();
     error Reentrancy();
@@ -83,6 +102,8 @@ contract ReplicationBountyMarket {
         address _escrowArbitrator,
         address _taskOrderbook,
         address _researchSandbox,
+        address _identityRegistry,
+        address _teeValidator,
         address _owner
     ) {
         if (
@@ -91,6 +112,8 @@ contract ReplicationBountyMarket {
             _escrowArbitrator == address(0) ||
             _taskOrderbook == address(0) ||
             _researchSandbox == address(0) ||
+            _identityRegistry == address(0) ||
+            _teeValidator == address(0) ||
             _owner == address(0)
         ) revert ZeroAddress();
         usdg = IUsdgReplication(_usdg);
@@ -98,6 +121,8 @@ contract ReplicationBountyMarket {
         escrowArbitrator = _escrowArbitrator;
         taskOrderbook = _taskOrderbook;
         researchSandbox = _researchSandbox;
+        identityRegistry = _identityRegistry;
+        teeValidator = _teeValidator;
         owner = _owner;
     }
 
@@ -123,6 +148,7 @@ contract ReplicationBountyMarket {
             rewardUsdg6: rewardUsdg6,
             authorBondUsdg6: authorBondUsdg6,
             deadline: deadline,
+            failedAt: 0,
             winningReplicator: address(0),
             evidenceDigest: bytes32(0),
             reproduced: false,
@@ -146,6 +172,7 @@ contract ReplicationBountyMarket {
         Bounty storage b = bounties[bountyId];
         if (b.sponsor == address(0)) revert BountyNotFound();
         if (b.settled || b.refunded) revert AlreadyClosed();
+        if (b.evidenceDigest != bytes32(0)) revert ReplicationAlreadyRecorded();
         if (block.timestamp > b.deadline) revert DeadlinePassed();
         if (replicator == address(0)) revert ZeroAddress();
         if (evidenceDigest == bytes32(0)) revert ZeroHash();
@@ -169,6 +196,12 @@ contract ReplicationBountyMarket {
         if (verifier == address(0) || verifier == b.sponsor || verifier == b.author || verifier == replicator) {
             revert InvalidVerifierSignature();
         }
+        uint256 vAgentId = IIdentityRegistryRep(identityRegistry).agentIdOf(verifier);
+        if (vAgentId == 0) revert UnattestedVerifier();
+        (address vSov,,, bool vActive) = IIdentityRegistryRep(identityRegistry).principals(vAgentId);
+        if (!vActive || vSov != verifier || !ITeeValidatorRep(teeValidator).isAttested(vAgentId)) {
+            revert UnattestedVerifier();
+        }
 
         bool reproduced = (observedScoreBps - baselineScoreBps) >= int256(MIN_GAIN_BPS);
         b.winningReplicator = replicator;
@@ -176,6 +209,7 @@ contract ReplicationBountyMarket {
         b.reproduced = reproduced;
 
         if (!reproduced) {
+            b.failedAt = uint64(block.timestamp);
             emit BountySettled(bountyId, replicator, evidenceDigest, false, 0, 0);
             return;
         }
@@ -245,5 +279,20 @@ contract ReplicationBountyMarket {
             if (!usdg.transfer(b.author, b.authorBondUsdg6)) revert TransferFailed();
         }
         emit BountyRefunded(bountyId, b.sponsor, b.rewardUsdg6);
+    }
+
+    /// @notice Permissionless refund of unslashed authorBondUsdg6 after deadline + bounded slash window (#568).
+    function claimUnslashedAuthorBond(uint256 bountyId) external nonReentrant {
+        Bounty storage b = bounties[bountyId];
+        if (b.sponsor == address(0)) revert BountyNotFound();
+        if (b.authorBondSlashed || b.authorBondWithdrawn) revert AlreadyClosed();
+        if (block.timestamp <= b.deadline) revert DeadlineNotReached();
+        if (b.failedAt != 0 && block.timestamp <= uint256(b.failedAt) + SLASH_WINDOW_SEC) {
+            revert SlashWindowActive();
+        }
+
+        b.authorBondWithdrawn = true;
+        if (!usdg.transfer(b.author, b.authorBondUsdg6)) revert TransferFailed();
+        emit AuthorBondWithdrawn(bountyId, b.author, b.authorBondUsdg6);
     }
 }

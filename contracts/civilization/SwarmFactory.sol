@@ -16,6 +16,7 @@ contract SwarmTreasury {
     uint256 public proposalCount;
 
     mapping(uint256 => bool) public isMemberAgent;
+    mapping(uint256 => bool) public isPendingMember;
     mapping(uint256 => mapping(uint256 => bool)) public hasVoted;
 
     struct Proposal {
@@ -27,11 +28,17 @@ contract SwarmTreasury {
     }
     mapping(uint256 => Proposal) public proposals;
 
+    event MembershipInvited(uint256 indexed agentId);
+    event MembershipAccepted(uint256 indexed agentId);
+    event MemberLeft(uint256 indexed agentId);
+    event MemberRemoved(uint256 indexed agentId);
     event ProposalCreated(uint256 indexed id, uint256 indexed proposerAgentId, address target, uint256 value);
     event ProposalApproved(uint256 indexed id, uint256 indexed agentId, uint256 approvals);
     event ProposalExecuted(uint256 indexed id, bool success);
 
     error NotMember();
+    error NotInvited();
+    error OnlySelf();
     error InvalidQuorum();
     error AlreadyVoted();
     error AlreadyExecuted();
@@ -43,11 +50,33 @@ contract SwarmTreasury {
         identityRegistry = ISwarmIdentityRegistry(identityRegistry_);
         quorum = quorum_;
         for (uint256 i = 0; i < memberAgentIds_.length; i++) {
-            isMemberAgent[memberAgentIds_[i]] = true;
+            isPendingMember[memberAgentIds_[i]] = true;
+            emit MembershipInvited(memberAgentIds_[i]);
         }
     }
 
     receive() external payable {}
+
+    function acceptMembership() external {
+        uint256 agentId = identityRegistry.agentIdOf(msg.sender);
+        if (agentId == 0 || !isPendingMember[agentId] || !identityRegistry.isActive(agentId)) revert NotInvited();
+        isPendingMember[agentId] = false;
+        isMemberAgent[agentId] = true;
+        emit MembershipAccepted(agentId);
+    }
+
+    function leaveSwarm() external {
+        uint256 agentId = _requireMember();
+        isMemberAgent[agentId] = false;
+        emit MemberLeft(agentId);
+    }
+
+    function removeMember(uint256 agentId) external {
+        if (msg.sender != address(this)) revert OnlySelf();
+        isMemberAgent[agentId] = false;
+        isPendingMember[agentId] = false;
+        emit MemberRemoved(agentId);
+    }
 
     function _requireMember() internal view returns (uint256 agentId) {
         agentId = identityRegistry.agentIdOf(msg.sender);
