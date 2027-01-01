@@ -17,6 +17,7 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
     address public pendingGovernance;
     address public accountFactory;
     uint256 public nextAgentId = 1;
+    bool public legacyImportSealed;
 
     struct PendingRotation {
         address newSovereign;
@@ -39,6 +40,8 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
     event SovereignRotationInitiated(uint256 indexed agentId, address indexed currentSovereign, address indexed newSovereign, uint64 readyAt);
     event SovereignRotationAccepted(uint256 indexed agentId, address indexed previousSovereign, address indexed newSovereign);
     event SovereignRotationCancelled(uint256 indexed agentId, address indexed cancelledNewSovereign);
+    event LegacyPrincipalsImported(uint256 count, uint256 nextAgentId);
+    event LegacyImportSealed();
 
     error NotOwner();
     error NotPendingGovernance();
@@ -49,6 +52,10 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
     error RotationTimelockActive(uint256 nowTs, uint256 readyTs);
     error NoPendingRotation();
     error NotPendingSovereign();
+    error LegacyImportAlreadySealed();
+    error InvalidImportInput();
+    error InvalidAgentId(uint256 agentId);
+    error AgentIdAlreadyExists(uint256 agentId);
 
     constructor(address initialOwner) {
         if (initialOwner == address(0)) revert ZeroAddress();
@@ -88,6 +95,52 @@ contract ERC8004IdentityRegistry is IERC8004Registry {
         if (factory_ == address(0)) revert ZeroAddress();
         accountFactory = factory_;
         emit AccountFactoryUpdated(factory_);
+    }
+
+    /// @notice One-shot ID-preserving legacy principal migration (#714).
+    ///         Only callable by owner while legacyImportSealed == false.
+    function importLegacyPrincipals(
+        uint256[] calldata agentIds,
+        address[] calldata sovereigns,
+        string[] calldata agentUris
+    ) external {
+        if (msg.sender != owner) revert NotOwner();
+        if (legacyImportSealed) revert LegacyImportAlreadySealed();
+        uint256 len = agentIds.length;
+        if (len == 0 || sovereigns.length != len || agentUris.length != len) revert InvalidImportInput();
+
+        uint256 maxId = nextAgentId > 1 ? nextAgentId - 1 : 0;
+        for (uint256 i = 0; i < len; ++i) {
+            uint256 agentId = agentIds[i];
+            address sovereign = sovereigns[i];
+            if (agentId == 0) revert InvalidAgentId(agentId);
+            if (sovereign == address(0)) revert ZeroAddress();
+            if (principals[agentId].sovereignAccount != address(0)) revert AgentIdAlreadyExists(agentId);
+            if (agentIdOf[sovereign] != 0) revert AlreadyRegistered(sovereign);
+
+            principals[agentId] = PrincipalRecord({
+                sovereignAccount: sovereign,
+                agentUri: agentUris[i],
+                registeredAt: uint64(block.timestamp),
+                active: true
+            });
+            agentIdOf[sovereign] = agentId;
+            if (agentId > maxId) maxId = agentId;
+            emit PrincipalRegistered(agentId, sovereign, agentUris[i]);
+        }
+
+        if (maxId + 1 > nextAgentId) {
+            nextAgentId = maxId + 1;
+        }
+        emit LegacyPrincipalsImported(len, nextAgentId);
+    }
+
+    /// @notice Permanently seals legacy principal imports so historical IDs cannot be backfilled.
+    function sealLegacyImport() external {
+        if (msg.sender != owner) revert NotOwner();
+        if (legacyImportSealed) revert LegacyImportAlreadySealed();
+        legacyImportSealed = true;
+        emit LegacyImportSealed();
     }
 
     /// @notice Registers msg.sender as an ERC-8004 AI Principal and returns its agentId.

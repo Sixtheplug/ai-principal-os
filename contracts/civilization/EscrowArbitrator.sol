@@ -25,6 +25,37 @@ interface IArbTaskOrderbook {
         );
 }
 
+interface IDriverPackageStore {
+    struct DriverPackageView {
+        address author;
+        address driverImpl;
+        bytes32 codeHash;
+        string metadataUri;
+        uint256 bondUsdg;
+        uint64 submittedAt;
+        uint64 canaryStartedAt;
+        uint16 maxAllocationBps;
+        uint8 stage;
+        uint256 totalRoyalties;
+    }
+
+    function owner() external view returns (address);
+    function getPackage(uint256 pkgId) external view returns (DriverPackageView memory);
+    function slashClaims(uint256 pkgId)
+        external
+        view
+        returns (
+            bytes32 faultProofHash,
+            bytes32 codeHash,
+            bytes32 rebuttalHash,
+            uint64 claimedAt,
+            bool contested,
+            bool finalized,
+            bool resolvedNotUpheld
+        );
+    function resolveContestedCanarySlash(uint256 pkgId, bool upholdSlash) external;
+}
+
 /// @title EscrowArbitrator
 /// @notice Staked jury dispute resolver for TaskOrderbook escrows (hardened #303, #529).
 ///         - Enforces strict vote-lock on unstake() while a juror participates in unresolved disputes.
@@ -41,6 +72,7 @@ contract EscrowArbitrator {
     uint256 public immutable minQuorum;
     uint64 public immutable votingDuration;
     address public taskOrderbook;
+    address public driverPackageStore;
     address public owner;
 
     uint256 public constant MIN_JURORS = 2;
@@ -57,15 +89,34 @@ contract EscrowArbitrator {
     mapping(uint256 => bool) public disputeResolved;
     mapping(uint256 => bool) public disputeAwardedWorker;
 
+    mapping(uint256 => bool) public canaryDisputeOpened;
+    mapping(uint256 => uint64) public canaryVotingOpenedAt;
+    mapping(uint256 => mapping(address => bool)) public canaryHasVoted;
+    mapping(uint256 => mapping(address => bool)) public canaryVoteUphold;
+    mapping(uint256 => address[]) public canaryVoters;
+    mapping(uint256 => uint256) public canaryVotersCount;
+    mapping(uint256 => uint256) public canaryVotesUphold;
+    mapping(uint256 => uint256) public canaryVotesReject;
+    mapping(uint256 => bool) public canaryDisputeResolved;
+    mapping(uint256 => bool) public canaryDisputeUpheld;
+
     event TaskOrderbookBound(address indexed orderbook);
+    event DriverPackageStoreBound(address indexed store);
     event JurorStaked(address indexed juror, uint256 amount, uint256 totalStake);
     event JurorUnstaked(address indexed juror, uint256 amount);
     event DisputeVoteCast(uint256 indexed taskId, address indexed juror, bool awardWorker);
     event DisputeResolved(uint256 indexed taskId, bool awardWorker, uint256 slashedTotal);
+    event CanarySlashDisputeOpened(uint256 indexed pkgId, address indexed opener);
+    event CanarySlashVoteCast(uint256 indexed pkgId, address indexed juror, bool upholdSlash);
+    event CanarySlashDisputeResolved(uint256 indexed pkgId, bool upholdSlash, uint256 slashedTotal);
 
     error ZeroAddress();
     error Unauthorized();
     error OrderbookAlreadyBound();
+    error PackageStoreAlreadyBound();
+    error CanarySlashNotContested();
+    error CanaryDisputeAlreadyOpened();
+    error CanaryDisputeNotOpened();
     error InsufficientStake();
     error StakeLockedByActiveVote();
     error TaskNotDisputed();
@@ -96,6 +147,15 @@ contract EscrowArbitrator {
         minQuorum = minQuorum_;
         votingDuration = votingDuration_;
         owner = msg.sender;
+    }
+
+    /// @notice Strict one-time bind (#715): binds DriverPackageStore before setTaskOrderbook renounces owner.
+    function setDriverPackageStore(address store_) external {
+        if (driverPackageStore != address(0)) revert PackageStoreAlreadyBound();
+        if (msg.sender != owner) revert Unauthorized();
+        if (store_ == address(0)) revert ZeroAddress();
+        driverPackageStore = store_;
+        emit DriverPackageStoreBound(store_);
     }
 
     /// @notice Strict one-time bind (#321): permanently locks taskOrderbook and renounces owner.
@@ -207,5 +267,107 @@ contract EscrowArbitrator {
             if (activeVotes[juror] > 0) activeVotes[juror] -= 1;
         }
         emit DisputeResolved(taskId, false, 0);
+    }
+
+    function _requireCanaryContested(uint256 pkgId) internal view returns (address author, address claimant) {
+        if (driverPackageStore == address(0)) revert ZeroAddress();
+        IDriverPackageStore.DriverPackageView memory pkg = IDriverPackageStore(driverPackageStore).getPackage(pkgId);
+        (, , , , bool contested, bool finalized, ) = IDriverPackageStore(driverPackageStore).slashClaims(pkgId);
+        if (!contested || finalized) revert CanarySlashNotContested();
+        return (pkg.author, IDriverPackageStore(driverPackageStore).owner());
+    }
+
+    /// @notice Opens a staked-jury arbitration window for a contested DriverPackageStore canary slash (#715).
+    function openCanarySlashDispute(uint256 pkgId) external {
+        if (canaryDisputeResolved[pkgId]) revert AlreadyResolved();
+        if (canaryDisputeOpened[pkgId]) revert CanaryDisputeAlreadyOpened();
+        _requireCanaryContested(pkgId);
+        canaryDisputeOpened[pkgId] = true;
+        canaryVotingOpenedAt[pkgId] = uint64(block.timestamp);
+        emit CanarySlashDisputeOpened(pkgId, msg.sender);
+    }
+
+    /// @notice Staked independent juror votes on whether to uphold a contested canary slash (#715).
+    function castCanaryVote(uint256 pkgId, bool upholdSlash) external {
+        if (canaryDisputeResolved[pkgId]) revert AlreadyResolved();
+        (address author, address claimant) = _requireCanaryContested(pkgId);
+        if (msg.sender == author || msg.sender == claimant) revert PartyCannotVote();
+        uint256 weight = jurorStake[msg.sender];
+        if (weight < minJurorStake) revert InsufficientStake();
+        if (canaryHasVoted[pkgId][msg.sender]) revert AlreadyVoted();
+
+        if (!canaryDisputeOpened[pkgId]) {
+            canaryDisputeOpened[pkgId] = true;
+            canaryVotingOpenedAt[pkgId] = uint64(block.timestamp);
+            emit CanarySlashDisputeOpened(pkgId, msg.sender);
+        }
+
+        canaryHasVoted[pkgId][msg.sender] = true;
+        canaryVoteUphold[pkgId][msg.sender] = upholdSlash;
+        canaryVoters[pkgId].push(msg.sender);
+        canaryVotersCount[pkgId] += 1;
+        activeVotes[msg.sender] += 1;
+        if (upholdSlash) canaryVotesUphold[pkgId] += weight;
+        else canaryVotesReject[pkgId] += weight;
+        emit CanarySlashVoteCast(pkgId, msg.sender, upholdSlash);
+    }
+
+    /// @notice Resolves a contested canary slash dispute after votingDuration & quorum, calling DriverPackageStore.
+    function resolveCanaryDispute(uint256 pkgId) external returns (bool upholdSlash, uint256 slashedTotal) {
+        if (canaryDisputeResolved[pkgId]) revert AlreadyResolved();
+        _requireCanaryContested(pkgId);
+        uint256 u = canaryVotesUphold[pkgId];
+        uint256 r = canaryVotesReject[pkgId];
+        if (canaryVotersCount[pkgId] < MIN_JURORS || u + r < minQuorum) revert QuorumNotMet();
+        if (block.timestamp < uint256(canaryVotingOpenedAt[pkgId]) + uint256(votingDuration)) {
+            revert VotingWindowActive();
+        }
+
+        upholdSlash = u >= r;
+        canaryDisputeResolved[pkgId] = true;
+        canaryDisputeUpheld[pkgId] = upholdSlash;
+
+        address[] storage list = canaryVoters[pkgId];
+        for (uint256 i = 0; i < list.length; i++) {
+            address juror = list[i];
+            if (activeVotes[juror] > 0) activeVotes[juror] -= 1;
+            if (canaryVoteUphold[pkgId][juror] != upholdSlash) {
+                uint256 slashAmt = (jurorStake[juror] * slashBps) / 10_000;
+                if (slashAmt > 0) {
+                    jurorStake[juror] -= slashAmt;
+                    slashedTotal += slashAmt;
+                }
+            }
+        }
+        if (slashedTotal > 0) {
+            if (!usdg.transfer(osTreasury, slashedTotal)) revert TransferFailed();
+        }
+
+        IDriverPackageStore(driverPackageStore).resolveContestedCanarySlash(pkgId, upholdSlash);
+        emit CanarySlashDisputeResolved(pkgId, upholdSlash, slashedTotal);
+    }
+
+    /// @notice Unlocks juror stakes and rejects unquorumed contested canary slash after votingDuration (#715).
+    function finalizeUnresolvedCanaryDispute(uint256 pkgId) external {
+        if (canaryDisputeResolved[pkgId]) revert AlreadyResolved();
+        if (!canaryDisputeOpened[pkgId]) revert CanaryDisputeNotOpened();
+        _requireCanaryContested(pkgId);
+        if (block.timestamp < uint256(canaryVotingOpenedAt[pkgId]) + uint256(votingDuration)) {
+            revert VotingWindowActive();
+        }
+        uint256 u = canaryVotesUphold[pkgId];
+        uint256 r = canaryVotesReject[pkgId];
+        if (canaryVotersCount[pkgId] >= MIN_JURORS && u + r >= minQuorum) revert QuorumAlreadyMet();
+
+        canaryDisputeResolved[pkgId] = true;
+        canaryDisputeUpheld[pkgId] = false;
+
+        address[] storage list = canaryVoters[pkgId];
+        for (uint256 i = 0; i < list.length; i++) {
+            address juror = list[i];
+            if (activeVotes[juror] > 0) activeVotes[juror] -= 1;
+        }
+        IDriverPackageStore(driverPackageStore).resolveContestedCanarySlash(pkgId, false);
+        emit CanarySlashDisputeResolved(pkgId, false, 0);
     }
 }
