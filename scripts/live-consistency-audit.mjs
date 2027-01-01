@@ -1160,7 +1160,7 @@ async function main() {
     const hasAll13SidecarAbis =
       abisRes.status === 200 &&
       abisJson?.contractCount === 48 &&
-      scAbis.AgentReferralRouter?.address === "0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb" &&
+      scAbis.AgentReferralRouter?.address === "0xfC14CC7e8fF4Bb9E80896E0542078d71a3293Bfd" &&
       expectedSidecars.every((k) => Array.isArray(scAbis[k]?.abi) && scAbis[k].abi.length > 0 && scAbis[k].status === "HARDENED_READY");
     record(
       "order0054_abis_json_exposes_all_13_sidecar_abis",
@@ -1317,7 +1317,7 @@ async function main() {
         Number(sandboxJson?.minOosSessions) === 15 &&
         Number(sandboxJson?.maxPromotionsPerWeek) === 2 &&
         sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0086" &&
-        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0x4df69033781dc21eda48027de67df7ebf5f953bf" &&
+        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0x8d48bc8084f419e2a9da6071c05b62508fa2dd67" &&
         String(sandboxJson?.strategySealRegistry || "").toLowerCase() === "0xd9cdbb5f7d3e4a8ad9887597dddf7d21a8c5e795" &&
         String(sandboxJson?.stateAnchor || "").toLowerCase() === "0x01fa3743124add44a8e4ccd2b1c053454dd2a60c",
       `status=${sandboxRes.status} maxCall=${sandboxJson?.maxCallUsdg6} registry=${sandboxJson?.onchainRegistryStatus}`,
@@ -1352,7 +1352,7 @@ async function main() {
     record(
       "order0065_400_research_manifest_commit",
       commitOut?.unsignedOnly === true &&
-        String(commitOut?.to || "").toLowerCase() === "0x4df69033781dc21eda48027de67df7ebf5f953bf" &&
+        String(commitOut?.to || "").toLowerCase() === "0x8d48bc8084f419e2a9da6071c05b62508fa2dd67" &&
         String(commitOut?.selector || "") === "0x494a6ef2" &&
         String(commitOut?.data || "").startsWith("0x494a6ef2"),
       `selector=${commitOut?.selector} to=${commitOut?.to}`,
@@ -1374,12 +1374,12 @@ async function main() {
       `selector=${anchorOut?.selector} to=${anchorOut?.to}`,
       "critical"
     );
-    const registryAddr = "0x4DF69033781dc21EDa48027dE67DF7eBF5F953Bf";
+    const registryAddr = "0x8d48bC8084f419E2a9dA6071c05b62508Fa2dd67";
     const registryCode = await rpcCall("eth_getCode", [registryAddr, "latest"]);
     const registryBytes = registryCode && registryCode !== "0x" ? (registryCode.length - 2) / 2 : 0;
     record(
       "order0067_research_sandbox_bytecode",
-      registryBytes === 9193,
+      registryBytes === 9625,
       `addr=${registryAddr} bytes=${registryBytes}`,
       "critical"
     );
@@ -2258,7 +2258,8 @@ async function main() {
     ];
     const knownPendingPointers = new Map([
       ["SubAgentEscrowDriver.identityRegistry", "legacy_v1_historical_exit_only"],
-      ["AgentReferralRouter.x402ProofDriver", "legacy_order0052_pending_followup"],
+      ["UnderwritingSlashingVault.escrowArbitrator", "legacy_order0086_pending_governor_or_redeploy"],
+      ["UnderwritingSlashingVault.arbitrator", "legacy_order0086_pending_governor_or_redeploy"],
     ]);
     const pointerCalls = [];
     for (const [cName, cInfo] of Object.entries(localDeploy.contracts || {})) {

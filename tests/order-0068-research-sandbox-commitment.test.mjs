@@ -14,7 +14,7 @@ const RUNNER_PATH = path.join(BROWSER_ROOT, "src", "research", "research-sandbox
 const hasWeb = fs.existsSync(MCP_PATH);
 const hasBrowser = fs.existsSync(RUNNER_PATH);
 
-const REGISTRY = "0x4DF69033781dc21EDa48027dE67DF7eBF5F953Bf";
+const REGISTRY = "0x8d48bC8084f419E2a9dA6071c05b62508Fa2dd67";
 const FROZEN_SCORER = "0x526573656172636853616e64626f7853636f7265725631000000000000000000";
 const VECTOR = {
   author: "0x5fFD27d236441190a93D7E8435bb21000b56b7be",

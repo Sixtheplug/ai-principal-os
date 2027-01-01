@@ -57,7 +57,7 @@ test("ORDER-0085 (#505): public/capital/briefing.md and AGENT_BRIEFING.md match 
       assert.equal(r.docBytes, r.deployedBytes, `public/capital/briefing.md ${r.name} bytes mismatch`);
     }
   }
-  assert.match(pubBrief, /ResearchSandboxRegistry`\s*\|\s*`0x4DF69033781dc21EDa48027dE67DF7eBF5F953Bf`\s*\|\s*9193 B/);
+  assert.match(pubBrief, /ResearchSandboxRegistry`\s*\|\s*`0x8d48bC8084f419E2a9dA6071c05b62508Fa2dd67`\s*\|\s*9625 B/);
 });
 
 test("ORDER-0085 (#536): proof-checker-worker fails closed to UNVERIFIED when verifierRunner is omitted", async (t) => {
