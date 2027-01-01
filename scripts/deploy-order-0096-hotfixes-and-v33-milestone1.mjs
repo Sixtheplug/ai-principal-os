@@ -22,7 +22,7 @@ import { Interface, Wallet, JsonRpcProvider, Contract, formatEther, getCreateAdd
 import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
 import { compileAll } from "../src/compile.mjs";
 
-enforceBroadcastGuard(import.meta.url, { historical: false });
+enforceBroadcastGuard(import.meta.url, { historical: true });
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -123,7 +123,7 @@ async function main() {
         args: [
           USDG,
           OS_TREASURY,
-          IDENTITY,
+          predictedId,
           REPUTATION,
           ESCROW_ARB,
           CREDIT_BUS,
@@ -131,13 +131,13 @@ async function main() {
           10_000n,
           1_000_000n,
           50_000_000_000n,
-          GOVERNOR,
+          predictedGov,
         ],
       },
       {
         track: "A",
         name: "ExternalGDPAccountant",
-        args: [X402_V2, ESCROW_V2, IDENTITY, GOVERNOR],
+        args: [X402_V2, ESCROW_V2, predictedId, predictedGov],
       }
     );
   }
@@ -146,7 +146,8 @@ async function main() {
       {
         track: "B",
         name: "ERC8004IdentityRegistry",
-        args: [predictedGov],
+        args: [PRINCIPAL_1],
+        bootstrapIdentitySetup: { factory: predictedFactory, governor: predictedGov },
       },
       {
         track: "B",
@@ -180,6 +181,20 @@ async function main() {
       estimatedCostWei: costWei.toString(),
       estimatedCostEth: formatEther(costWei),
     });
+    if (spec.bootstrapIdentitySetup) {
+      const idGas = 75_000n;
+      const idCost = idGas * gasPrice;
+      trackTotals[spec.track] += idCost;
+      estimates.push({
+        track: spec.track,
+        name: "ERC8004IdentityRegistry.setAccountFactory+transferOwnership",
+        runtimeBytes: 0,
+        estimatedGas: idGas.toString(),
+        bufferedGas: idGas.toString(),
+        estimatedCostWei: idCost.toString(),
+        estimatedCostEth: formatEther(idCost),
+      });
+    }
     if (spec.bootstrapSetGraduationTargets) {
       const bootGas = 55_000n;
       const bootCost = bootGas * gasPrice;
@@ -245,8 +260,20 @@ async function main() {
       gasUsed: receipt.gasUsed.toString(),
       deployedBytes: (code.length - 2) / 2,
     };
+  }
+  for (const spec of specs) {
+    const key = spec.label || spec.name;
+    if (spec.bootstrapIdentitySetup) {
+      const idReg = new Contract(deployed[key].address, compiled.ERC8004IdentityRegistry.abi, wallet);
+      const fTx = await idReg.setAccountFactory(spec.bootstrapIdentitySetup.factory);
+      const fRec = await fTx.wait();
+      const oTx = await idReg.transferOwnership(spec.bootstrapIdentitySetup.governor);
+      const oRec = await oTx.wait();
+      deployed[key].setAccountFactoryTxHash = fRec.hash;
+      deployed[key].transferOwnershipTxHash = oRec.hash;
+    }
     if (spec.bootstrapSetGraduationTargets) {
-      const gov = new Contract(receipt.contractAddress, compiled.PrincipalEvolutionGovernor.abi, wallet);
+      const gov = new Contract(deployed[key].address, compiled.PrincipalEvolutionGovernor.abi, wallet);
       const gTx = await gov.setGraduationTargets(...spec.bootstrapSetGraduationTargets);
       const gRec = await gTx.wait();
       deployed[key].setGraduationTargetsTxHash = gRec.hash;

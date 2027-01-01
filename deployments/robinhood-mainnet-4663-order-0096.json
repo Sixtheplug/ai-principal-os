@@ -1,0 +1,54 @@
+{
+  "order": "ORDER-0096",
+  "chainId": 4663,
+  "network": "robinhood-mainnet",
+  "executedAt": "2027-01-01T15:53:56Z",
+  "deployerWallet": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+  "track": "ALL",
+  "issues": ["#663", "#664", "#395", "#398", "#429", "#563", "#620", "#628", "#662"],
+  "deployed": {
+    "UnderwritingSlashingVault": {
+      "track": "A",
+      "address": "0x60146376a623398529d69a44aD7C0e2cc71b2C7E",
+      "txHash": "0x18086ffecb6e729194d8f82bf4d76f202750da852c890e0dc0da576328ff6ab9",
+      "blockNumber": 151209792,
+      "gasUsed": "3246527",
+      "deployedBytes": 13969
+    },
+    "ExternalGDPAccountant": {
+      "track": "A",
+      "address": "0x8A39f16C5A05b87685bd08710633e6633D1AB47A",
+      "txHash": "0xaf3061ab700a5f7ca01a53e77322641de31e4d7cd0993d5c0bca8408a330ee96",
+      "blockNumber": 151209828,
+      "gasUsed": "1003088",
+      "deployedBytes": 4349
+    },
+    "ERC8004IdentityRegistry": {
+      "track": "B",
+      "address": "0xe0953dc01384866745f32744d02E4F84633F3F86",
+      "txHash": "0x09e93ccc4381847a4dd929a332f23aee3096b6330d8c40ae7b4903232984c842",
+      "blockNumber": 151209868,
+      "gasUsed": "978806",
+      "deployedBytes": 4032,
+      "setAccountFactoryTxHash": "0x2a1c635c4733ff932de0dcf94a866c836fee8de1edc891de7cc84a2f2c64f231",
+      "transferOwnershipTxHash": "0x59ce66ad0e234b5a5bf2931278cb15803bcbb4416573252a4d81f769d509825e"
+    },
+    "PrincipalAccountFactoryV32": {
+      "track": "B",
+      "address": "0x95c73Bb4eC7962DE03B480B434D7b409ba5d862a",
+      "txHash": "0xa4e94131abcf195db9cd37c50e18d316bc477cb618fdbd50d647b19ac0690156",
+      "blockNumber": 151209908,
+      "gasUsed": "904432",
+      "deployedBytes": 3796
+    },
+    "PrincipalEvolutionGovernor": {
+      "track": "B",
+      "address": "0xE75A6Cc86091bB5CB62250d63Ab5EAC40C0034F3",
+      "txHash": "0x70b0e2de382b56ce6bc0ee351c2d3dfdd0456a6f72ee1c2d330c4d7c3ea78c13",
+      "blockNumber": 151209943,
+      "gasUsed": "3090082",
+      "deployedBytes": 13553,
+      "setGraduationTargetsTxHash": "0x071c584fb824b1be2e4bb75aef17e381236f4aa14e148ea0577dbf1d13709cc8"
+    }
+  }
+}
