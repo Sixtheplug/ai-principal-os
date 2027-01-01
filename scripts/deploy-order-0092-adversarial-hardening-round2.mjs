@@ -14,7 +14,7 @@
  *   Track C (#620, #628, #629):
  *     - DriverPackageStore, PrincipalEvolutionGovernor (staged for sovereign governance cutover)
  *
- * Defaults to --dry-run (ZERO gas). Supports --track=A | --track=B | --track=C | --track=ALL.
+ * Defaults to --dry-run (ZERO gas). Supports --track=A | --track=B | --track=C | --track=APPROVED | --track=ALL.
  * Refuses --execute/--broadcast unless ORDER_0092_APPROVED=1 AND enforces
  * _broadcast-guard.mjs (blocks broadcast under NODE_TEST_CONTEXT / CI).
  */
@@ -34,7 +34,7 @@ const wantsExecute = args.includes("--execute") || args.includes("--broadcast");
 const approved = process.env.ORDER_0092_APPROVED === "1";
 
 const trackArg = args.find((a) => a.startsWith("--track="))?.split("=")[1]?.toUpperCase() || "ALL";
-if (!["A", "B", "C", "ALL"].includes(trackArg)) {
+if (!["A", "B", "C", "APPROVED", "ALL"].includes(trackArg)) {
   console.error(JSON.stringify({ ok: false, error: `INVALID_TRACK:${trackArg}` }));
   process.exit(2);
 }
@@ -126,9 +126,10 @@ async function main() {
   ]);
   const gasPrice = feeData.gasPrice || 100_000_000n;
 
-  const includeA = trackArg === "A" || trackArg === "ALL";
-  const includeB = trackArg === "B" || trackArg === "ALL";
-  const includeC = trackArg === "C" || trackArg === "ALL";
+  const includeA = trackArg === "A" || trackArg === "APPROVED" || trackArg === "ALL";
+  const includeB = trackArg === "B" || trackArg === "APPROVED" || trackArg === "ALL";
+  const includeDriverPackageStore = trackArg === "C" || trackArg === "APPROVED" || trackArg === "ALL";
+  const includeGovernor = trackArg === "C" || trackArg === "ALL";
 
   let simNonce1 = nonce1;
   if (includeA) {
@@ -173,9 +174,13 @@ async function main() {
     );
   }
 
-  if (includeC) {
+  if (includeDriverPackageStore) {
     specs.push(
-      { track: "C", name: "DriverPackageStore", args: [GOVERNOR, VALIDATION, NOTARIZED_REGISTRY, TEE_VALIDATOR, 10_000_000n, 86400n] },
+      { track: "C", name: "DriverPackageStore", args: [GOVERNOR, VALIDATION, NOTARIZED_REGISTRY, TEE_VALIDATOR, 10_000_000n, 86400n] }
+    );
+  }
+  if (includeGovernor) {
+    specs.push(
       { track: "C", name: "PrincipalEvolutionGovernor", args: [PRINCIPAL_1, FACTORY_V32, NOTARIZED_REGISTRY, TEE_VALIDATOR, IDENTITY, OS_TREASURY, 259200n, 1n, 3n, 1n] }
     );
   }
