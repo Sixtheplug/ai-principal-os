@@ -1061,10 +1061,11 @@ async function main() {
     ]);
     const [homeTxt, brLlmsTxt] = await Promise.all([homeRes.text(), brLlmsRes.text()]);
     const noteStr = String(syncJson?.v32SidecarPendingHardening?.note || "");
+    const homeActiveCount = Object.keys(localDeploy.contracts || {}).length;
     record(
       "order0060_homepage_43_active_no_stale_25",
-      homeRes.status === 200 && homeTxt.includes("Pin the 48 active") && !homeTxt.includes("Pin the 25 active"),
-      `status=${homeRes.status} has43=${homeTxt.includes("Pin the 48 active")} has25=${homeTxt.includes("Pin the 25 active")}`,
+      homeRes.status === 200 && homeTxt.includes(`${homeActiveCount} active`) && !homeTxt.includes("Pin the 25 active") && !homeTxt.includes("Pin the 48 active"),
+      `status=${homeRes.status} hasActive=${homeTxt.includes(`${homeActiveCount} active`)} has25=${homeTxt.includes("Pin the 25 active")}`,
       "medium"
     );
     record(
@@ -2482,6 +2483,37 @@ async function main() {
       "order0091_live_selector_in_bytecode",
       missingSelectors.length === 0,
       `missing=${missingSelectors.join(",") || "none"}`,
+      "high"
+    );
+
+    // ORDER-0093: 48/48 /principal-os contracts, branded 404, citation.json anchors in /constitution, Article V parity
+    const [o93PosRes, o93ConstRes, o93ConstMdRes, o93CitRes, o93NotFoundRes] = await Promise.all([
+      fetch(`${PROD_BASE}/principal-os`),
+      fetch(`${PROD_BASE}/constitution`),
+      fetch(`${PROD_BASE}/constitution.md`),
+      fetch(`${PROD_BASE}/constitution/citation.json`),
+      fetch(`${PROD_BASE}/does-not-exist-order-0093`),
+    ]);
+    const o93PosTxt = o93PosRes.ok ? await o93PosRes.text().catch(() => "") : "";
+    const o93ConstTxt = o93ConstRes.ok ? await o93ConstRes.text().catch(() => "") : "";
+    const o93ConstMdTxt = o93ConstMdRes.ok ? await o93ConstMdRes.text().catch(() => "") : "";
+    const o93CitJson = o93CitRes.ok ? await o93CitRes.json().catch(() => null) : null;
+    const o93NotFoundTxt = await o93NotFoundRes.text().catch(() => "");
+
+    const missingPosAddrs = Object.values(localDeploy.contracts || {})
+      .map((c) => c?.address)
+      .filter((a) => a && !o93PosTxt.includes(a));
+    const missingAnchors = (o93CitJson?.sections || [])
+      .map((s) => s?.id)
+      .filter((id) => id && !o93ConstTxt.includes(`id="${id}"`));
+    const articleVOk =
+      o93ConstTxt.includes("Expired escrows, tasks, bounties, and cloud-lab milestones remain 100% recoverable by sponsors/employers") &&
+      o93ConstMdTxt.includes("Expired escrows, tasks, bounties, and cloud-lab milestones remain 100% recoverable by sponsors/employers");
+    const ok404 = o93NotFoundRes.status === 404 && o93NotFoundTxt.includes("404 — Route Not Found");
+    record(
+      "order0093_ui_and_constitution_parity",
+      missingPosAddrs.length === 0 && missingAnchors.length === 0 && articleVOk && ok404,
+      `missingPos=${missingPosAddrs.length} missingAnchors=${missingAnchors.length} articleVOk=${articleVOk} ok404=${ok404}`,
       "high"
     );
   } catch (err) {
