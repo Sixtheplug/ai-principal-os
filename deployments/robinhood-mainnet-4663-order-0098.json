@@ -1,0 +1,82 @@
+{
+  "ok": true,
+  "order": "ORDER-0098",
+  "mode": "EXECUTE",
+  "option": "OPTION_1_UNIFIED_V33_CUTOVER_NO_SEED670",
+  "chainId": 4663,
+  "executedAt": "2027-01-01T18:16:13Z",
+  "principal1": "0x5fFD27d236441190a93D7E8435bb21000b56b7be",
+  "principal1BalanceBeforeEth": "0.000226543676216052",
+  "principal1BalanceAfterEth": "0.000033711053972052",
+  "principal2BalanceAfterEth": "0.000407805678732935",
+  "deployed": {
+    "EscrowArbitrator": {
+      "address": "0xb7Abc4D592097830dC024E232b12dE6b8A159431",
+      "txHash": "0x370a1cf8227e34df29c9abde3f255fc8a7dfe26bd5968f81cb8649ed566809a0",
+      "blockNumber": 151274719,
+      "gasUsed": "1152079",
+      "deployedBytes": 4926
+    },
+    "TaskOrderbook": {
+      "address": "0x07465a5B776D2fBe18F6Bca04B178299086D6f9c",
+      "txHash": "0x03475ed526463894e64c47b836fe9dcc8a88c9cae430c37c2725a69511e41e54",
+      "blockNumber": 151274759,
+      "gasUsed": "1066576",
+      "deployedBytes": 4648
+    },
+    "DriverPackageStore": {
+      "address": "0x554bEEff125c634018A67107540672b929Ca70C8",
+      "txHash": "0xa178cfe6b60e9c3407c70df09a18761cc66836a8e14a3962098688fac2aa5bab",
+      "blockNumber": 151274796,
+      "gasUsed": "1984881",
+      "deployedBytes": 8085
+    },
+    "SwarmFactory": {
+      "address": "0xad277FE6E6F2708e8a800a295Ff3aD9F584C7814",
+      "txHash": "0x6b7b952054df395b973132911cb2c3e89739aa796ca85cab4d9845383c757866",
+      "blockNumber": 151274829,
+      "gasUsed": "1776530",
+      "deployedBytes": 7928
+    },
+    "PrincipalEvolutionGovernor": {
+      "address": "0xFa91455F92C740c35A45efA7506C29b37E67BFa1",
+      "txHash": "0xb2826085a43a687f8e86085b545d536af21627959b99f400a98176ce01771c2b",
+      "blockNumber": 151274865,
+      "gasUsed": "3169327",
+      "deployedBytes": 13900
+    }
+  },
+  "txs": [
+    {
+      "action": "EscrowArbitrator.setTaskOrderbook",
+      "txHash": "0xb0798f2967b17388939129b5444cac9a2ad9241356168534a4705705d8de70eb",
+      "blockNumber": 151274899,
+      "gasUsed": "45542"
+    },
+    {
+      "action": "PrincipalEvolutionGovernor.setGraduationTargets",
+      "txHash": "0x3c81d587aaa69c95c9e0565825d8b22504fbd908d218ace9ae396682c5dc7dcd",
+      "blockNumber": 151274934,
+      "gasUsed": "71684"
+    },
+    {
+      "action": "ERC8004IdentityRegistryV33.registerPrincipal(P1)",
+      "txHash": "0x58308c541ebbfcc7d8f8b3fdb496c47b893a5a5c2334bc28f97f4feab802d688",
+      "gasUsed": "188198"
+    },
+    {
+      "action": "ERC8004IdentityRegistryV33.registerPrincipal(P2)",
+      "txHash": "0xe31af5219cc063384ad8f3ae96e10cc331947cf49eb832e353e56aefa2bb2ca7",
+      "gasUsed": "188371"
+    }
+  ],
+  "verification": {
+    "escrowArbitrator_taskOrderbook": "0x07465a5B776D2fBe18F6Bca04B178299086D6f9c",
+    "driverPackageStore_owner": "0xFa91455F92C740c35A45efA7506C29b37E67BFa1",
+    "governor_validationRegistry": "0x609E2ddaE15415B2204Fa790f8120a36B012bA39",
+    "governor_driverPackageStore": "0x554bEEff125c634018A67107540672b929Ca70C8",
+    "v33_identityRegistry": "0xe0953dc01384866745f32744d02E4F84633F3F86",
+    "v33_p1_agentId": "1",
+    "v33_p2_agentId": "2"
+  }
+}

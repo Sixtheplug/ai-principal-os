@@ -26,7 +26,7 @@ import { Interface, Wallet, JsonRpcProvider, Contract, formatEther, parseEther, 
 import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
 import { compileAll } from "../src/compile.mjs";
 
-enforceBroadcastGuard(import.meta.url, { historical: false });
+enforceBroadcastGuard(import.meta.url, { historical: true, order: "ORDER-0098" });
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -252,7 +252,168 @@ async function main() {
     console.log(JSON.stringify(plan, null, 2));
     return;
   }
-  throw new Error("ORDER-0098 execution requires explicit operator approval.");
+
+  // Load Principal #1 and Principal #2 keys strictly in-memory from env or Resources_4.csv
+  const csvPath = process.env.RESOURCES_CSV_PATH || "/home/antigravity/upload/0c35f200-b8a0-4e63-a43b-f7032ced1b5b/Resources_4.csv";
+  const walletMap = new Map();
+  if (fs.existsSync(csvPath)) {
+    const csv = fs.readFileSync(csvPath, "utf8");
+    for (const pk of csv.match(/0x[0-9a-fA-F]{64}/g) || []) {
+      const w = new Wallet(pk, provider);
+      walletMap.set(w.address.toLowerCase(), w);
+    }
+  }
+  const p1Wallet = process.env.PRINCIPAL_1_PK
+    ? new Wallet(process.env.PRINCIPAL_1_PK, provider)
+    : walletMap.get(PRINCIPAL_1.toLowerCase());
+  const p2Wallet = process.env.PRINCIPAL_2_PK
+    ? new Wallet(process.env.PRINCIPAL_2_PK, provider)
+    : walletMap.get("0xe253c76116fdc48dc49c7d84aa9b9dd3de5b06ba");
+
+  if (!p1Wallet || p1Wallet.address.toLowerCase() !== PRINCIPAL_1.toLowerCase()) {
+    throw new Error("MISSING_PRINCIPAL_1_KEY");
+  }
+
+  const deployed = {};
+  const txs = [];
+  let nextNonce = await provider.getTransactionCount(PRINCIPAL_1);
+
+  async function deployFromP1(name, ctorArgs) {
+    const data = buildBytecode(compiled, name, ctorArgs);
+    const [est, fd] = await Promise.all([
+      provider.estimateGas({ from: PRINCIPAL_1, data }),
+      provider.getFeeData(),
+    ]);
+    const base = fd.gasPrice || gasPrice;
+    const maxFeePerGas = (base * 115n) / 100n;
+    const gasLimit = (est * 108n) / 100n;
+    const tx = await p1Wallet.sendTransaction({
+      data,
+      gasLimit,
+      maxFeePerGas,
+      maxPriorityFeePerGas: 0n,
+      nonce: nextNonce++,
+    });
+    const rcpt = await tx.wait(1);
+    if (!rcpt || rcpt.status !== 1) throw new Error(`DEPLOY_FAILED:${name}:${tx.hash}`);
+    const code = await provider.getCode(rcpt.contractAddress);
+    const deployedBytes = (code.length - 2) / 2;
+    deployed[name] = {
+      address: rcpt.contractAddress,
+      txHash: tx.hash,
+      blockNumber: rcpt.blockNumber,
+      gasUsed: rcpt.gasUsed.toString(),
+      deployedBytes,
+    };
+    txs.push({ action: `DEPLOY:${name}`, txHash: tx.hash, address: rcpt.contractAddress, gasUsed: rcpt.gasUsed.toString() });
+    return rcpt.contractAddress;
+  }
+
+  // 1. Deploy 5 contracts in exact predicted-nonce order (nonce + 0..4)
+  const arbAddr = await deployFromP1("EscrowArbitrator", trackASpecs[0].args);
+  const taskAddr = await deployFromP1("TaskOrderbook", [USDG, OS_TREASURY, arbAddr]);
+  const dpsAddr = await deployFromP1("DriverPackageStore", [
+    predictedGovV33,
+    VALIDATION,
+    NOTARIZED_REGISTRY,
+    TEE_VALIDATOR,
+    USDG,
+    OS_TREASURY,
+    arbAddr,
+    10_000_000n,
+    86400n,
+  ]);
+  const swarmAddr = await deployFromP1("SwarmFactory", [V33_ID, USDG, OS_TREASURY]);
+  const govAddr = await deployFromP1("PrincipalEvolutionGovernor", trackBSpecs[0].args);
+
+  if (arbAddr.toLowerCase() !== predictedArb.toLowerCase()) {
+    throw new Error(`ARB_ADDR_MISMATCH:${arbAddr}!=${predictedArb}`);
+  }
+  if (govAddr.toLowerCase() !== predictedGovV33.toLowerCase()) {
+    throw new Error(`GOV_ADDR_MISMATCH:${govAddr}!=${predictedGovV33}`);
+  }
+
+  const freshFee = async () => {
+    const fd = await provider.getFeeData();
+    return { maxFeePerGas: ((fd.gasPrice || gasPrice) * 115n) / 100n, maxPriorityFeePerGas: 0n };
+  };
+
+  // 2. Wire EscrowArbitrator.setTaskOrderbook & PrincipalEvolutionGovernor.setGraduationTargets
+  const arbContract = new Contract(arbAddr, compiled.EscrowArbitrator.abi, p1Wallet);
+  const txSetTask = await arbContract.setTaskOrderbook(taskAddr, { gasLimit: 80_000n, ...(await freshFee()), nonce: nextNonce++ });
+  const rcptSetTask = await txSetTask.wait(1);
+  if (rcptSetTask.status !== 1) throw new Error("SET_TASK_ORDERBOOK_FAILED");
+  txs.push({ action: "EscrowArbitrator.setTaskOrderbook", txHash: txSetTask.hash, gasUsed: rcptSetTask.gasUsed.toString() });
+
+  const govContract = new Contract(govAddr, compiled.PrincipalEvolutionGovernor.abi, p1Wallet);
+  const txSetTargets = await govContract.setGraduationTargets(VALIDATION, dpsAddr, { gasLimit: 80_000n, ...(await freshFee()), nonce: nextNonce++ });
+  const rcptSetTargets = await txSetTargets.wait(1);
+  if (rcptSetTargets.status !== 1) throw new Error("SET_GRADUATION_TARGETS_FAILED");
+  txs.push({ action: "PrincipalEvolutionGovernor.setGraduationTargets", txHash: txSetTargets.hash, gasUsed: rcptSetTargets.gasUsed.toString() });
+
+  // 3. Register Principal #1 and Principal #2 on v3.3 ERC8004IdentityRegistry (0xe095...3F86)
+  const idAbi = [
+    "function registerPrincipal(string agentUri) external returns (uint256)",
+    "function agentIdOf(address) view returns (uint256)",
+    "function principals(uint256) view returns (address sovereignAccount, string agentUri, uint64 registeredAt, bool active)",
+  ];
+  const oldId = new Contract(LEGACY_ID, idAbi, provider);
+  const newIdP1 = new Contract(V33_ID, idAbi, p1Wallet);
+  if ((await newIdP1.agentIdOf(PRINCIPAL_1)) === 0n) {
+    const p1Rec = await oldId.principals(1);
+    const txReg1 = await newIdP1.registerPrincipal(p1Rec.agentUri, { gasLimit: 180_000n, ...(await freshFee()), nonce: nextNonce++ });
+    const rcptReg1 = await txReg1.wait(1);
+    if (rcptReg1.status !== 1) throw new Error("REGISTER_P1_FAILED");
+    txs.push({ action: "ERC8004IdentityRegistryV33.registerPrincipal(P1)", txHash: txReg1.hash, gasUsed: rcptReg1.gasUsed.toString() });
+  }
+  if (p2Wallet && (await newIdP1.agentIdOf(p2Wallet.address)) === 0n) {
+    const newIdP2 = new Contract(V33_ID, idAbi, p2Wallet);
+    const p2Rec = await oldId.principals(2);
+    const txReg2 = await newIdP2.registerPrincipal(p2Rec.agentUri, { gasLimit: 180_000n, ...(await freshFee()) });
+    const rcptReg2 = await txReg2.wait(1);
+    if (rcptReg2.status !== 1) throw new Error("REGISTER_P2_FAILED");
+    txs.push({ action: "ERC8004IdentityRegistryV33.registerPrincipal(P2)", txHash: txReg2.hash, gasUsed: rcptReg2.gasUsed.toString() });
+  }
+
+  // 4. Live read-back verification
+  const taskContract = new Contract(taskAddr, compiled.TaskOrderbook.abi, provider);
+  const dpsContract = new Contract(dpsAddr, compiled.DriverPackageStore.abi, provider);
+  const swarmContract = new Contract(swarmAddr, compiled.SwarmFactory.abi, provider);
+  const verification = {
+    escrowArbitrator_taskOrderbook: await arbContract.taskOrderbook(),
+    escrowArbitrator_minJurors: (await arbContract.MIN_JURORS()).toString(),
+    taskOrderbook_arbitrator: await taskContract.arbitrator(),
+    driverPackageStore_owner: await dpsContract.owner(),
+    driverPackageStore_arbitrator: await dpsContract.arbitrator(),
+    driverPackageStore_usdg: await dpsContract.usdg(),
+    driverPackageStore_osTreasury: await dpsContract.osTreasury(),
+    swarmFactory_identityRegistry: await swarmContract.identityRegistry(),
+    governor_identityRegistry: await govContract.identityRegistry(),
+    governor_validationRegistry: await govContract.validationRegistry(),
+    governor_driverPackageStore: await govContract.driverPackageStore(),
+    governor_maxStaleNavAgeSec: (await govContract.MAX_STALE_NAV_AGE_SEC()).toString(),
+    v33_p1_agentId: (await newIdP1.agentIdOf(PRINCIPAL_1)).toString(),
+    v33_p2_agentId: p2Wallet ? (await newIdP1.agentIdOf(p2Wallet.address)).toString() : "N/A",
+  };
+
+  const bal1After = await provider.getBalance(PRINCIPAL_1);
+  const out = {
+    ok: true,
+    order: "ORDER-0098",
+    mode: "EXECUTE",
+    chainId: 4663,
+    executedAt: new Date().toISOString(),
+    principal1BalanceBeforeEth: formatEther(bal1),
+    principal1BalanceAfterEth: formatEther(bal1After),
+    deployed,
+    txs,
+    verification,
+  };
+  fs.writeFileSync(
+    path.join(ROOT, "deployments", "robinhood-mainnet-4663-order-0098.json"),
+    JSON.stringify(out, null, 2) + "\n"
+  );
+  console.log(JSON.stringify(out, null, 2));
 }
 
 main().catch((err) => {

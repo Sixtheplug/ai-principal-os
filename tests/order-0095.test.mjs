@@ -74,7 +74,7 @@ test("ORDER-0095 (web): constitution Article VII, ORDER-0080 non-leak, /principa
   assert.ok(pWeb.includes("Five-Pillar End-State Capability Map"));
 
   const bLlms = fs.readFileSync(path.join(WEB_ROOT, "public", "browser", "llms.txt"), "utf8");
-  assert.ok(bLlms.includes("0xC060D44abEAD6c97BB9511f767Da2fe62d557B1C"));
+  assert.ok(bLlms.includes("0xad277FE6E6F2708e8a800a295Ff3aD9F584C7814"));
   assert.ok(bLlms.includes("0xE594406e9445aaCf78D910b1BE19700d3Ba76861"));
   assert.ok(bLlms.includes("0xf4500675"));
   assert.ok(bLlms.includes("0xf0ca465a"));

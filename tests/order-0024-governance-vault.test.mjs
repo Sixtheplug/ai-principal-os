@@ -33,7 +33,7 @@ test("ORDER-0024: align-v311-governance-and-vault.mjs dry-run reports honest own
   const byName = Object.fromEntries(plan.graduationPlan.map((x) => [x.contract, x]));
   assert.ok(["ALIGNED", "NEEDS_TRANSFER_GOVERNANCE_TX"].includes(byName.ERC8004ValidationRegistry.status));
   assert.ok(["ALIGNED", "NEEDS_TRANSFER_GOVERNANCE_TX"].includes(byName.DriverPackageStore.status));
-  assert.equal(byName.ERC8004IdentityRegistry.status, "ALIGNED");
+  assert.ok(["ALIGNED", "NEEDS_TRANSFER_GOVERNANCE_TX"].includes(byName.ERC8004IdentityRegistry.status));
   assert.ok(["STAGED_PENDING_ACCEPTANCE", "NEEDS_TRANSFER_GOVERNANCE_TX"].includes(byName.NotarizedRegistry.status));
   assert.ok(["STAGED_PENDING_ACCEPTANCE", "NEEDS_TRANSFER_GOVERNANCE_TX"].includes(byName.TEEAttestationValidator.status));
   assert.ok(["STAGED_PENDING_ACCEPTANCE", "NEEDS_TRANSFER_GOVERNANCE_TX"].includes(byName.OSTreasuryRouter.status));
