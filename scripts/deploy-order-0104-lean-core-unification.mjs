@@ -16,7 +16,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ContractFactory, Interface, JsonRpcProvider, Wallet, formatEther, keccak256, getCreateAddress } from "ethers";
+import { Contract, ContractFactory, Interface, JsonRpcProvider, Wallet, ZeroAddress, formatEther, keccak256, getCreateAddress } from "ethers";
 import { enforceBroadcastGuard } from "./_broadcast-guard.mjs";
 
 enforceBroadcastGuard(import.meta.url, { historical: false });
@@ -180,42 +180,118 @@ async function main() {
   if (wallet.address.toLowerCase() !== PRINCIPAL_1.toLowerCase()) {
     throw new Error(`SIGNER_MISMATCH:${wallet.address}`);
   }
+  const balanceBeforeWei = (await provider.getBalance(wallet.address)).toString();
   const nonce0 = await provider.getTransactionCount(wallet.address, "pending");
   const predictedGovernor = getCreateAddress({ from: wallet.address, nonce: nonce0 + 7 });
 
-  const deploy = async (artifactName, args) => {
+  const deploy = async (name, artifactName, args) => {
     const art = loadJson(`artifacts/${artifactName}.json`);
     const factory = new ContractFactory(art.abi, art.bytecode, wallet);
     const contract = await factory.deploy(...args);
-    await contract.waitForDeployment();
-    return await contract.getAddress();
+    const tx = contract.deploymentTransaction();
+    const receipt = await tx.wait();
+    const address = await contract.getAddress();
+    const code = await provider.getCode(address);
+    const deployedBytes = Math.max(0, (code.length - 2) / 2);
+    if (deployedBytes === 0) throw new Error(`EMPTY_CODE:${name}:${address}`);
+    return {
+      name,
+      address,
+      txHash: tx.hash,
+      blockNumber: Number(receipt.blockNumber),
+      gasUsed: receipt.gasUsed.toString(),
+      deployedBytes,
+      abi: art.abi,
+    };
   };
 
   const a = plan.anchors;
-  const newFactory = await deploy("PrincipalAccountFactory", [a.identityRegistry, a.kernelV321]);
-  const newArbitrator = await deploy("EscrowArbitrator", [a.usdg, a.osTreasury, 10_000_000n, 1000n, 20_000_000n, 3600n]);
-  const newDps = await deploy("DriverPackageStore", [predictedGovernor, a.validationRegistry, a.notarizedRegistry, a.teeValidator, a.usdg, a.osTreasury, newArbitrator, 10_000_000n, 3600n]);
-  const newOrderbook = await deploy("TaskOrderbook", [a.usdg, a.osTreasury, newArbitrator]);
-  const newVault = await deploy("UnderwritingSlashingVault", [a.usdg, a.osTreasury, a.identityRegistry, a.reputationRegistry, newArbitrator, a.creditBus, a.computeStream, 1000n, 5_000_000n, 50_000_000n, predictedGovernor]);
-  const newSandbox = await deploy("ResearchSandboxRegistry", [a.identityRegistry, a.teeValidator, a.strategySealRegistry, a.notarizedRegistry, a.stateAnchor, a.usdg, predictedGovernor, plan.frozenScorerHash]);
-  const newProofReg = await deploy("ProofCarryingArtifactRegistry", [a.identityRegistry, newSandbox, a.stateAnchor, a.agoraFeed, predictedGovernor]);
-  const newGovernor = await deploy("PrincipalEvolutionGovernor", [PRINCIPAL_1, newFactory, a.notarizedRegistry, a.teeValidator, a.identityRegistry, a.osTreasury, 86_400n, 1n, 3n, 1n]);
+  const factoryRec = await deploy("PrincipalAccountFactoryV32", "PrincipalAccountFactory", [a.identityRegistry, a.kernelV321]);
+  const arbitratorRec = await deploy("EscrowArbitrator", "EscrowArbitrator", [a.usdg, a.osTreasury, 10_000_000n, 1000n, 20_000_000n, 3600n]);
+  const dpsRec = await deploy("DriverPackageStore", "DriverPackageStore", [predictedGovernor, a.validationRegistry, a.notarizedRegistry, a.teeValidator, a.usdg, a.osTreasury, arbitratorRec.address, 10_000_000n, 3600n]);
+  const orderbookRec = await deploy("TaskOrderbook", "TaskOrderbook", [a.usdg, a.osTreasury, arbitratorRec.address]);
+  const vaultRec = await deploy("UnderwritingSlashingVault", "UnderwritingSlashingVault", [a.usdg, a.osTreasury, a.identityRegistry, a.reputationRegistry, arbitratorRec.address, a.creditBus, a.computeStream, 1000n, 5_000_000n, 50_000_000n, predictedGovernor]);
+  const sandboxRec = await deploy("ResearchSandboxRegistry", "ResearchSandboxRegistry", [a.identityRegistry, a.teeValidator, a.strategySealRegistry, a.notarizedRegistry, a.stateAnchor, a.usdg, predictedGovernor, plan.frozenScorerHash]);
+  const proofRegRec = await deploy("ProofCarryingArtifactRegistry", "ProofCarryingArtifactRegistry", [a.identityRegistry, sandboxRec.address, a.stateAnchor, a.agoraFeed, predictedGovernor]);
+  const governorRec = await deploy("PrincipalEvolutionGovernor", "PrincipalEvolutionGovernor", [PRINCIPAL_1, factoryRec.address, a.notarizedRegistry, a.teeValidator, a.identityRegistry, a.osTreasury, 86_400n, 1n, 3n, 1n]);
 
-  if (newGovernor.toLowerCase() !== predictedGovernor.toLowerCase()) {
-    throw new Error(`GOVERNOR_PREDICTION_MISMATCH:${newGovernor}!=${predictedGovernor}`);
+  if (governorRec.address.toLowerCase() !== predictedGovernor.toLowerCase()) {
+    throw new Error(`GOVERNOR_PREDICTION_MISMATCH:${governorRec.address}!=${predictedGovernor}`);
   }
 
-  console.log(JSON.stringify({
-    mode: "EXECUTED",
-    newFactory,
-    newArbitrator,
-    newDps,
-    newOrderbook,
-    newVault,
-    newSandbox,
-    newProofReg,
-    newGovernor,
-  }, null, 2));
+  // Post-deploy wiring (strict order: setDriverPackageStore BEFORE setTaskOrderbook which renounces owner)
+  const sendWire = async (label, contractAddr, abi, method, args) => {
+    const c = new Contract(contractAddr, abi, wallet);
+    const tx = await c[method](...args);
+    const receipt = await tx.wait();
+    return { label, txHash: tx.hash, blockNumber: Number(receipt.blockNumber), gasUsed: receipt.gasUsed.toString() };
+  };
+
+  const wiring = [];
+  wiring.push(await sendWire("EscrowArbitrator.setDriverPackageStore", arbitratorRec.address, arbitratorRec.abi, "setDriverPackageStore", [dpsRec.address]));
+  wiring.push(await sendWire("EscrowArbitrator.setTaskOrderbook", arbitratorRec.address, arbitratorRec.abi, "setTaskOrderbook", [orderbookRec.address]));
+  wiring.push(await sendWire("PrincipalAccountFactory.transferOwnership", factoryRec.address, factoryRec.abi, "transferOwnership", [governorRec.address]));
+  wiring.push(await sendWire("PrincipalEvolutionGovernor.setGraduationTargets", governorRec.address, governorRec.abi, "setGraduationTargets", [factoryRec.address, dpsRec.address]));
+
+  // Live on-chain read-back verification
+  const arbC = new Contract(arbitratorRec.address, arbitratorRec.abi, provider);
+  const facC = new Contract(factoryRec.address, factoryRec.abi, provider);
+  const vaultC = new Contract(vaultRec.address, vaultRec.abi, provider);
+  const sbC = new Contract(sandboxRec.address, sandboxRec.abi, provider);
+  const govC = new Contract(governorRec.address, governorRec.abi, provider);
+
+  const readbacks = {
+    arbitratorDriverPackageStore: await arbC.driverPackageStore(),
+    arbitratorTaskOrderbook: await arbC.taskOrderbook(),
+    arbitratorOwner: await arbC.owner(),
+    factoryOwner: await facC.owner(),
+    vaultComputeStream: await vaultC.computeStream(),
+    sandboxFrozenScorerHash: await sbC.frozenScorerHash(),
+    governorFactory: await govC.principalAccountFactory(),
+    governorDps: await govC.driverPackageStore(),
+  };
+
+  if (readbacks.arbitratorDriverPackageStore.toLowerCase() !== dpsRec.address.toLowerCase()) throw new Error("READBACK_ARB_DPS_MISMATCH");
+  if (readbacks.arbitratorTaskOrderbook.toLowerCase() !== orderbookRec.address.toLowerCase()) throw new Error("READBACK_ARB_ORDERBOOK_MISMATCH");
+  if (readbacks.arbitratorOwner.toLowerCase() !== ZeroAddress.toLowerCase()) throw new Error("READBACK_ARB_OWNER_NOT_RENOUNCED");
+  if (readbacks.factoryOwner.toLowerCase() !== governorRec.address.toLowerCase()) throw new Error("READBACK_FACTORY_OWNER_MISMATCH");
+  if (readbacks.vaultComputeStream.toLowerCase() !== a.computeStream.toLowerCase()) throw new Error("READBACK_VAULT_COMPUTE_STREAM_MISMATCH");
+  if (readbacks.sandboxFrozenScorerHash.toLowerCase() !== plan.frozenScorerHash.toLowerCase()) throw new Error("READBACK_SANDBOX_SCORER_MISMATCH");
+  if (readbacks.governorFactory.toLowerCase() !== factoryRec.address.toLowerCase()) throw new Error("READBACK_GOV_FACTORY_MISMATCH");
+  if (readbacks.governorDps.toLowerCase() !== dpsRec.address.toLowerCase()) throw new Error("READBACK_GOV_DPS_MISMATCH");
+
+  const balanceAfterWei = (await provider.getBalance(wallet.address)).toString();
+  const gasSpentWei = (BigInt(balanceBeforeWei) - BigInt(balanceAfterWei)).toString();
+
+  const stripAbi = ({ abi: _abi, ...rest }) => rest;
+  const deployed = {
+    PrincipalAccountFactoryV32: stripAbi(factoryRec),
+    EscrowArbitrator: stripAbi(arbitratorRec),
+    DriverPackageStore: stripAbi(dpsRec),
+    TaskOrderbook: stripAbi(orderbookRec),
+    UnderwritingSlashingVault: stripAbi(vaultRec),
+    ResearchSandboxRegistry: stripAbi(sandboxRec),
+    ProofCarryingArtifactRegistry: stripAbi(proofRegRec),
+    PrincipalEvolutionGovernor: stripAbi(governorRec),
+  };
+
+  const out = {
+    order: "ORDER-0104",
+    chainId: EXPECTED_CHAIN_ID,
+    deployer: PRINCIPAL_1,
+    executedAt: new Date().toISOString(),
+    balanceBeforeWei,
+    balanceAfterWei,
+    gasSpentWei,
+    anchors: a,
+    frozenScorerHash: plan.frozenScorerHash,
+    deployed,
+    wiring,
+    readbacks,
+  };
+  fs.writeFileSync(path.join(ROOT, "deployments/robinhood-mainnet-4663-order-0104.json"), JSON.stringify(out, null, 2) + "\n");
+
+  console.log(JSON.stringify(out, null, 2));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
