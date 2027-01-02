@@ -57,7 +57,7 @@ test("ORDER-0085 (#505): public/capital/briefing.md and AGENT_BRIEFING.md match 
       assert.equal(r.docBytes, r.deployedBytes, `public/capital/briefing.md ${r.name} bytes mismatch`);
     }
   }
-  assert.match(pubBrief, /ResearchSandboxRegistry`\s*\|\s*`0x8d48bC8084f419E2a9dA6071c05b62508Fa2dd67`\s*\|\s*9625 B/);
+  assert.match(pubBrief, /ResearchSandboxRegistry`\s*\|\s*`0xE1Ce2479F57A6DD4b680F4d034E8B79aA74aB829`\s*\|\s*9625 B/);
 });
 
 test("ORDER-0085 (#536): proof-checker-worker fails closed to UNVERIFIED when verifierRunner is omitted", async (t) => {
@@ -118,8 +118,8 @@ test("ORDER-0085: capital-markets and north-star handlers expose ORDER-0086 secu
   const cm = await mockCall(cmHandler);
   const ns = await mockCall(nsHandler);
   for (const body of [cm, ns]) {
-    assert.equal(body?.securityAdvisory?.status, "ORDER_0098_LIVE_PENDING_ORDER_0100_UNIFICATION");
-    assert.equal(body?.securityAdvisory?.liveStateExposure, "ROSTER_AND_POINTER_UNIFICATION_PENDING");
+    assert.equal(body?.securityAdvisory?.status, "ORDER_0100_LIVE");
+    assert.equal(body?.securityAdvisory?.liveStateExposure, "UNIFIED_V331_LIVE");
     assert.equal(body?.securityAdvisory?.revokedPointerCutovers?.length, 0);
   }
 });

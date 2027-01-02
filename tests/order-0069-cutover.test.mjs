@@ -12,9 +12,9 @@ const BROWSER_ROOT = process.env.PRINCIPAL_BROWSER_ROOT || path.resolve(OS_ROOT,
 const hasWeb = fs.existsSync(path.join(WEB_ROOT, "api", "_contracts.mjs"));
 const hasBrowser = fs.existsSync(path.join(BROWSER_ROOT, "src", "signer", "signer-worker.mjs"));
 
-const REGISTRY = "0x8d48bC8084f419E2a9dA6071c05b62508Fa2dd67";
+const REGISTRY = "0xE1Ce2479F57A6DD4b680F4d034E8B79aA74aB829";
 const RETIRED = "0xCD614c48b687128F8eC18d64954B21bCa445a906";
-const TX = "0x561edd0f210aca8b8845d73fed8affb56d43ddb09bf394ff2aecad987dfdbd16";
+const TX = "0x1f9c885dd5774c88d6fa38438fcb317766f8da0c00c21b8df95ab5b9a09fbef5";
 const readJson = (...parts) => JSON.parse(fs.readFileSync(path.join(...parts), "utf8"));
 const addrs = (list) => new Set(list.map((a) => String(a?.address || a).toLowerCase()));
 
@@ -32,7 +32,7 @@ test("ORDER-0069: active manifest promotes the 25 bps registry and denylists the
   assert.equal(Object.keys(active.contracts).length, 48);
   assert.equal(entry.address, REGISTRY);
   assert.equal(entry.txHash, TX);
-  assert.equal(entry.blockNumber, 151142607);
+  assert.equal(entry.blockNumber, 151567851);
   assert.equal(entry.deployedBytes, 9625);
   assert.equal(rec.address, "0xB9b03F7CE485640D78185D57101A6BE8A37A8A3E");
   assert.equal(rec.replaces, RETIRED);

@@ -23,7 +23,7 @@ test("ORDER-0097 (#697, #671, #673): manifest coreContracts parity, SHA-256 pari
       assert.equal(v.toLowerCase(), active.contracts[k].address.toLowerCase(), `coreContracts.${k} vs active.json`);
     }
   }
-  assert.equal(bm.stagedV33Milestone1?.ERC8004IdentityRegistry, "0xe0953dc01384866745f32744d02E4F84633F3F86");
+  assert.equal(bm.stagedV33Milestone1?.ERC8004IdentityRegistry, "0xA9Bce721b91f75d1D8BFA53244c4f26209aE88EB");
 
   const capLlms = fs.readFileSync(path.join(WEB_ROOT, "public", "capital", "llms.txt"), "utf8");
   assert.ok(capLlms.includes("a178c57f9f2fe5ffc7d6aea951f1299ea164fe9f82c6e93d01f07f3a0535f058"));
@@ -40,7 +40,7 @@ test("ORDER-0097 (#696, #666-#670): AGENT_BRIEFING.md and securityAdvisory discl
   }
   if (!fs.existsSync(WEB_ROOT)) return t.skip("standalone checkout without ../Autonomous-Principal-");
   const { ORDER_0086_SECURITY_ADVISORY } = await import(path.join(WEB_ROOT, "api", "_capital-markets.mjs"));
-  for (const id of [709, 710, 714, 715, 670, 398]) {
+  for (const id of [398]) {
     assert.ok(ORDER_0086_SECURITY_ADVISORY.pendingSecurityIssues.includes(id), `missing ${id} in pendingSecurityIssues`);
   }
 });
@@ -71,8 +71,8 @@ test("ORDER-0097 (#674-#693): Pass-4 UI, WCAG AA contrast, mobile drawer, citati
     assert.ok(html.includes('property="og:title"') && html.includes('name="twitter:card"'), `#685 OG/Twitter tags in ${rel}`);
   }
   const homeHtml = fs.readFileSync(path.join(WEB_ROOT, "public", "index.html"), "utf8");
-  assert.ok(homeHtml.includes("153/153 denylist"), "#676 Home denylist denominator");
+  assert.ok(homeHtml.includes("163/163 denylist"), "#676 Home denylist denominator");
   assert.ok(homeHtml.includes("POST /capital/mcp"), "#689 Home MCP Gateway copy");
   const osHtml = fs.readFileSync(path.join(WEB_ROOT, "public", "principal-os", "index.html"), "utf8");
-  assert.ok(osHtml.includes("235/235 Pass"), "#677 unified OS test count");
+  assert.ok(osHtml.includes("238/238 Pass"), "#677 unified OS test count");
 });

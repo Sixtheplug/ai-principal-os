@@ -11,8 +11,8 @@ const BROWSER_ROOT = process.env.PRINCIPAL_BROWSER_ROOT || path.resolve(OS_ROOT,
 const hasWeb = fs.existsSync(path.join(WEB_ROOT, "api", "_contracts.mjs"));
 const hasBrowser = fs.existsSync(path.join(BROWSER_ROOT, "src", "signer", "signer-worker.mjs"));
 
-const REGISTRY = "0x8d48bC8084f419E2a9dA6071c05b62508Fa2dd67";
-const TX = "0x561edd0f210aca8b8845d73fed8affb56d43ddb09bf394ff2aecad987dfdbd16";
+const REGISTRY = "0xE1Ce2479F57A6DD4b680F4d034E8B79aA74aB829";
+const TX = "0x1f9c885dd5774c88d6fa38438fcb317766f8da0c00c21b8df95ab5b9a09fbef5";
 const RETIRED_REGISTRY = "0xCD614c48b687128F8eC18d64954B21bCa445a906";
 const RETIRED_TX = "0x59cc32c02eeb8f0ecbc89f2b458a22d484cc889afc6ea19684aea0dbc57763e9";
 

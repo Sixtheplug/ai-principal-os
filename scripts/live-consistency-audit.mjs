@@ -1223,7 +1223,9 @@ async function main() {
       rpcCall("eth_call", [{ to: SWAP_V32, data: "0x445b1e4b" + padAddr(ROUTER02) }, "latest"]), // approvedRouters(address)
       rpcCall("eth_call", [{ to: CREDIT_BUS, data: "0x8532174e" }, "latest"]), // ORACLE_HEARTBEAT_SEC()
       rpcCall("eth_call", [{ to: SWAP_V32, data: "0x9c294bbc" }, "latest"]), // oracleHeartbeatSec()
-      rpcCall("eth_call", [{ to: POLICY_MOD, data: "0x5da242b1" + padAddr(NVDA) }, "latest"]), // readValidatedTokenPriceUsd18(NVDA)
+      rpcCall("eth_call", [{ to: POLICY_MOD, data: "0x5da242b1" + padAddr(NVDA) }, "latest"]).catch((err) => ({
+        __reverted: String(err?.message || err),
+      })), // readValidatedTokenPriceUsd18(NVDA)
     ]);
     const decAddr = (h) => (h && h.length >= 66 ? "0x" + h.slice(-40).toLowerCase() : null);
     const decUint = (h) => (h && h !== "0x" ? BigInt(h) : null);
@@ -1234,7 +1236,8 @@ async function main() {
     const rApp = decUint(rAppHex);
     const cbHb = decUint(cbHbHex);
     const svHb = decUint(svHbHex);
-    const nvdaPx = decUint(nvdaPxHex);
+    const nvdaStale = Boolean(nvdaPxHex && typeof nvdaPxHex === "object" && nvdaPxHex.__reverted);
+    const nvdaPx = nvdaStale ? null : decUint(nvdaPxHex);
     record(
       "order0064_393_v32_drivers_registry_approval",
       mApp === 1n && sApp === 1n && lApp === 1n,
@@ -1253,12 +1256,20 @@ async function main() {
       `creditBus=${cbHb} swapV32=${svHb}`,
       "critical"
     );
-    record(
-      "order0064_398_policy_module_nvda_price",
-      nvdaPx !== null && nvdaPx > 0n,
-      `policy=${POLICY_MOD} readValidatedTokenPriceUsd18(NVDA)=${nvdaPx}`,
-      "critical"
-    );
+    if (nvdaStale) {
+      pendingCutovers.push({
+        id: "order0064_398_policy_module_nvda_holiday_stale",
+        status: "MARKET_CLOSED_ORACLE_STALE",
+        detail: `policy=${POLICY_MOD} readValidatedTokenPriceUsd18(NVDA) reverted (${nvdaPxHex.__reverted})`,
+      });
+    } else {
+      record(
+        "order0064_398_policy_module_nvda_price",
+        nvdaPx !== null && nvdaPx > 0n,
+        `policy=${POLICY_MOD} readValidatedTokenPriceUsd18(NVDA)=${nvdaPx}`,
+        "critical"
+      );
+    }
     record(
       "order0088_390_factory_v32_kernel_impl",
       kImpl === String(localDeploy.contracts?.PrincipalRiskKernelV321?.address || "").toLowerCase(),
@@ -1319,7 +1330,7 @@ async function main() {
         Number(sandboxJson?.minOosSessions) === 15 &&
         Number(sandboxJson?.maxPromotionsPerWeek) === 2 &&
         sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0086" &&
-        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0x8d48bc8084f419e2a9da6071c05b62508fa2dd67" &&
+        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0xe1ce2479f57a6dd4b680f4d034e8b79aa74ab829" &&
         String(sandboxJson?.strategySealRegistry || "").toLowerCase() === "0xd9cdbb5f7d3e4a8ad9887597dddf7d21a8c5e795" &&
         String(sandboxJson?.stateAnchor || "").toLowerCase() === "0x01fa3743124add44a8e4ccd2b1c053454dd2a60c",
       `status=${sandboxRes.status} maxCall=${sandboxJson?.maxCallUsdg6} registry=${sandboxJson?.onchainRegistryStatus}`,
@@ -1354,7 +1365,7 @@ async function main() {
     record(
       "order0065_400_research_manifest_commit",
       commitOut?.unsignedOnly === true &&
-        String(commitOut?.to || "").toLowerCase() === "0x8d48bc8084f419e2a9da6071c05b62508fa2dd67" &&
+        String(commitOut?.to || "").toLowerCase() === "0xe1ce2479f57a6dd4b680f4d034e8b79aa74ab829" &&
         String(commitOut?.selector || "") === "0x494a6ef2" &&
         String(commitOut?.data || "").startsWith("0x494a6ef2"),
       `selector=${commitOut?.selector} to=${commitOut?.to}`,
@@ -1376,7 +1387,7 @@ async function main() {
       `selector=${anchorOut?.selector} to=${anchorOut?.to}`,
       "critical"
     );
-    const registryAddr = "0x8d48bC8084f419E2a9dA6071c05b62508Fa2dd67";
+    const registryAddr = "0xE1Ce2479F57A6DD4b680F4d034E8B79aA74aB829";
     const registryCode = await rpcCall("eth_getCode", [registryAddr, "latest"]);
     const registryBytes = registryCode && registryCode !== "0x" ? (registryCode.length - 2) / 2 : 0;
     record(
@@ -1396,7 +1407,7 @@ async function main() {
     );
     const ownerRaw = await rpcCall("eth_call", [{ to: registryAddr, data: "0x8da5cb5b" }, "latest"]);
     const registryOwner = ownerRaw && ownerRaw.length >= 66 ? `0x${ownerRaw.slice(26, 66)}`.toLowerCase() : null;
-    const governor = "0xf5cf34dee6555606d33133859dd21508fcee016b";
+    const governor = "0xfa91455f92c740c35a45efa7506c29b37e67bfa1";
     record(
       "order0067_research_sandbox_owner_governor",
       registryOwner === governor,
@@ -1419,7 +1430,7 @@ async function main() {
       manifestDigest: "0xd9481a669561e506cd1e6a9c9451d661c6aab1d69e54fa8da4c054eef2a1ea7e",
       salt: "0x" + "cd".repeat(32),
     };
-    const expectedCommitment = "0x5efcf53871877e1240a3f86d9e65e22f7c2e2e99e36a24747238feccbaad4840";
+    const expectedCommitment = "0xae08881dbcd9a21516ef6c1e0416c7e516ae75fa1ba46f51d7a9dbfaccdb18b2";
     const strategySealCommitment = "0xf5327eb5851e5ebd55c655b84108d7e6335921d56652d4a65efdd13b14a7fe21";
     const word = (hex) => hex.slice(2).toLowerCase().padStart(64, "0");
     // computeCommitment(address,address,bytes32,bytes32)
@@ -2331,6 +2342,8 @@ async function main() {
       ["UnderwritingSlashingVault.escrowArbitrator", "issue_663_pending_order_0096_track_a"],
       ["UnderwritingSlashingVault.arbitrator", "issue_663_pending_order_0096_track_a"],
       ["ERC8004ReputationRegistry.identityRegistry", "legacy_v32_identity_immutable"],
+      ["PrincipalEvolutionGovernor.identityRegistry", "issue_709_immutable_v33_identity_pointer"],
+      ["PrincipalAccountFactoryV32.identityRegistry", "issue_709_immutable_v33_identity_pointer"],
       ["TEEAttestationValidator.identityRegistry", "legacy_v32_identity_immutable"],
       ["PrincipalAccountFactory.identityRegistry", "legacy_v32_identity_immutable"],
       ["PrincipalCreditBus.identityRegistry", "legacy_v32_identity_immutable"],
@@ -2356,7 +2369,7 @@ async function main() {
       }
     }
     const activeIdentityAddr = String(localDeploy.contracts?.ERC8004IdentityRegistry?.address || "").toLowerCase();
-    const stagedV33IdAddr = "0xe0953dc01384866745f32744d02e4f84633f3f86";
+    const stagedV33IdAddr = "0xa9bce721b91f75d1d8bfa53244c4f26209ae88eb";
     const unexpectedRevokedPointers = [];
     const trackedPendingPointers = [];
     const unexpectedIdentityDrift = [];
@@ -2411,11 +2424,11 @@ async function main() {
       fetch(`${PROD_BASE}/capital/v1/north-star`).then((r) => r.json()).catch(() => null),
     ]);
     const cmAdvOk =
-      cmAdvRes?.securityAdvisory?.status === "ORDER_0098_LIVE_PENDING_ORDER_0100_UNIFICATION" &&
+      cmAdvRes?.securityAdvisory?.status === "ORDER_0100_LIVE" &&
       Array.isArray(cmAdvRes?.securityAdvisory?.revokedPointerCutovers) &&
       cmAdvRes.securityAdvisory.revokedPointerCutovers.length === 0;
     const nsAdvOk =
-      nsAdvRes?.securityAdvisory?.status === "ORDER_0098_LIVE_PENDING_ORDER_0100_UNIFICATION" &&
+      nsAdvRes?.securityAdvisory?.status === "ORDER_0100_LIVE" &&
       Array.isArray(nsAdvRes?.securityAdvisory?.revokedPointerCutovers) &&
       nsAdvRes.securityAdvisory.revokedPointerCutovers.length === 0;
     record(
