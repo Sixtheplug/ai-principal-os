@@ -32,7 +32,13 @@ const loadJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8
 const loadAbi = (name) => loadJson(`artifacts/${name}.json`).abi;
 
 const v311 = loadJson("deployments/robinhood-mainnet-4663-v3.1.1.json").contracts;
-const active = loadJson("deployments/robinhood-mainnet-4663-active.json").contracts;
+const activeDoc = loadJson("deployments/robinhood-mainnet-4663-active.json");
+const active = {
+  ...activeDoc.retiredCounterPurpose,
+  ...activeDoc.decommissionedLegacyDuplicates,
+  ...activeDoc.stagedOffchainPendingLiveDemand,
+  ...activeDoc.contracts,
+};
 
 const CANONICAL = {
   principal1: "0x5fFD27d236441190a93D7E8435bb21000b56b7be",

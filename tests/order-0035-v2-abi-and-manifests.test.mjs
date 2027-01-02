@@ -62,9 +62,10 @@ test("ORDER-0035 (#174-#177): operational scripts load active manifest & Princip
   }
 
   const active = JSON.parse(fs.readFileSync(path.resolve("deployments/robinhood-mainnet-4663-active.json"), "utf8"));
+  const rk = active.contracts.PrincipalRiskKernel || active.decommissionedLegacyDuplicates.PrincipalRiskKernel;
   assert.equal(
-    active.contracts.PrincipalRiskKernel.txHash,
+    rk.txHash,
     "0x841ad0ee89c45e2439b1499701845335f4c390664c401278606298aab439ac8c"
   );
-  assert.equal(active.contracts.PrincipalRiskKernel.blockNumber, 146421164);
+  assert.equal(rk.blockNumber, 146421164);
 });

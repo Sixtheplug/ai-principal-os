@@ -31,7 +31,7 @@ console.log(JSON.stringify({
   chainId: 4663,
   trackA_PolicyModule12Feeds: {
     issue: "#240",
-    target: C.PrincipalBrowserPolicyModule.address,
+    target: (C.PrincipalBrowserPolicyModule || active.stagedOffchainPendingLiveDemand?.PrincipalBrowserPolicyModule).address,
     requiredSender: "0xc69F9A91150A69fB8bac28A44898f0AA43529Da5",
     method: "setStockTokenFeed(address,address)",
     feedCount: 12,

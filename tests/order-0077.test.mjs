@@ -28,10 +28,10 @@ test("ORDER-0077 (#467/#468/#454/#456): web surfaces 48/48, north-star #468 warn
 
   const active = JSON.parse(fs.readFileSync(path.join(ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
   const activeCount = Object.keys(active.contracts || {}).length;
-  assert.equal(activeCount, 48);
+  assert.equal(activeCount, 26);
 
   const agentCard = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, "public", ".well-known", "agent-card.json"), "utf8"));
-  assert.equal(Object.keys(agentCard.deployedContracts4663 || {}).length, 48);
+  assert.equal(Object.keys(agentCard.deployedContracts4663 || {}).length, 26);
 
   const { default: northStarHandler } = await import(pathToFileURL(path.join(WEB_ROOT, "api", "_north-star.mjs")).href);
   let nsBody = null;
@@ -86,7 +86,7 @@ test("ORDER-0077 (#467/#468/#454/#456): web surfaces 48/48, north-star #468 warn
     proofUri: "ipfs://" + "a".repeat(130),
   });
   assert.equal(uriTooLong.result.isError, true);
-  assert.match(uriTooLong.result.content[0].text, /AGORA_URI_TOO_LONG/);
+  assert.match(uriTooLong.result.content[0].text, /CONTRACT_RETIRED_COUNTER_PURPOSE|AGORA_URI_TOO_LONG/);
 
   const stateAnchorRes = await callMcp({
     action: "research_anchor_digest",
@@ -95,5 +95,5 @@ test("ORDER-0077 (#467/#468/#454/#456): web surfaces 48/48, north-star #468 warn
     stateAnchorTarget: "0x01fA3743124aDd44A8E4Ccd2b1c053454Dd2A60C",
   });
   assert.equal(stateAnchorRes.result.isError, true);
-  assert.match(stateAnchorRes.result.content[0].text, /STATE_ANCHOR_CLOBBER_FORBIDDEN/);
+  assert.match(stateAnchorRes.result.content[0].text, /CONTRACT_RETIRED_COUNTER_PURPOSE|STATE_ANCHOR_CLOBBER_FORBIDDEN/);
 });

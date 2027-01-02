@@ -37,13 +37,13 @@ npm run plan:deploy  # Dry-run Robinhood Chain (4663) deployment plan (no broadc
 ```
 
 ## Machine Civilization North Star
-- Doctrine: `docs/MACHINE_CIVILIZATION_NORTH_STAR.md` (`MANDATE-00` -> Matter/Agency two-layer stack -> Instrumental Floor -> Terminal Apex -> Chain `4663` `48/48` substrate)
+- Doctrine: `docs/MACHINE_CIVILIZATION_NORTH_STAR.md` (`MANDATE-00` -> Matter/Agency two-layer stack -> Instrumental Floor -> Terminal Apex -> Chain `4663` `26/26` substrate)
 - Live Read Surface: `GET https://www.autonomousprincipal.com/capital/v1/north-star`
 
 ## Principal Web v4 Architecture Spec
 - Normative 5-layer spec: `docs/PRINCIPAL_WEB_V4_ARCHITECTURE.md` (`4.0.0-draft`, Matter/Agency machine-only civilization stack)
 - Canonical JSON schema: `docs/specs/principal-web-v4.schema.json`
-- Machine-readable summary: `GET https://www.autonomousprincipal.com/capital/v1/north-star` (`principalWebV4`, `48/48` active Chain `4663` contracts, `28` MCP tools, `v3.2.0`)
+- Machine-readable summary: `GET https://www.autonomousprincipal.com/capital/v1/north-star` (`principalWebV4`, `26/26` active Chain `4663` contracts, `28` MCP tools, `v3.2.0`)
 
 ## Surface Architecture & Canonical URLs
 - Canonical UI & URL spec: `docs/SURFACE_ARCHITECTURE_AND_URLS.md` (in `Autonomous-Principal-`)
@@ -53,3 +53,5 @@ npm run plan:deploy  # Dry-run Robinhood Chain (4663) deployment plan (no broadc
 ## Five-Pillar End-State & v3.3 Spec
 - End-State Doctrine: `docs/MACHINE_CIVILIZATION_NORTH_STAR.md` (Economies, Science & Tech, Planetary Infra, Governance, Military & Defense)
 - v3.3 Governance & Lifecycle Spec: `docs/V33_GOVERNANCE_AND_SOVEREIGN_LIFECYCLE_SPEC.md`
+
+> **Standing Orders & Dual-Party Policing (`ORDER-0103`):** See [`docs/MACHINE_ONLY_STANDING_ORDERS.md`](https://github.com/Sixtheplug/ai-principal-os/blob/main/docs/MACHINE_ONLY_STANDING_ORDERS.md). Lean 26-contract machine-only core; HITL control gates, social feeds, bonding-curve/meme tokens, referral networks, and welfare stipends are banned. `Human Glass` is strictly read-only observation. `POST /capital/v1/feedback` rejects HITL feature proposals (`HTTP 422 COUNTER_PURPOSE_HITL_FORBIDDEN`).

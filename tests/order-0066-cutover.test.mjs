@@ -19,8 +19,8 @@ const RETIRED_TX = "0x59cc32c02eeb8f0ecbc89f2b458a22d484cc889afc6ea19684aea0dbc5
 test("ORDER-0066: active.json promotes ResearchSandboxRegistry as the 39th live contract", () => {
   const active = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
   const rec = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-order-0066.json"), "utf8"));
-  assert.equal(Object.keys(active.contracts).length, 48);
-  assert.equal(active.activeContractCount, 48);
+  assert.equal(Object.keys(active.contracts).length, 26);
+  assert.equal(active.activeContractCount, 26);
   assert.equal(active.contracts.ResearchSandboxRegistry.address, REGISTRY);
   assert.equal(active.contracts.ResearchSandboxRegistry.txHash, TX);
   assert.equal(active.contracts.ResearchSandboxRegistry.deployedBytes, 9625);
@@ -48,13 +48,13 @@ test("ORDER-0066: web, browser, signer allowlist, and research-sandbox status pr
   assert.ok(mcp.includes(REGISTRY));
   assert.ok(mcp.includes("0x494a6ef2"));
   assert.ok(mcp.includes("0x08c42efd"));
-  assert.ok(browserDep.activeContractCount >= 43);
-  assert.ok(Object.keys(browserDep.contracts).length >= 43);
+  assert.ok(browserDep.activeContractCount >= 26);
+  assert.ok(Object.keys(browserDep.contracts).length >= 26);
   assert.equal(browserDep.contracts.ResearchSandboxRegistry.address, REGISTRY);
   assert.equal(cfg.deployments.researchSandboxRegistry, REGISTRY);
   assert.ok(worker.includes(REGISTRY.toLowerCase()));
   for (const sel of ["0xa06f5174", "0xd02a2dee", "0x494a6ef2", "0x08c42efd", "0xb23336c9", "0x2662951d", "0xa2256882"]) {
     assert.ok(worker.includes(sel), `missing selector ${sel}`);
   }
-  assert.ok(gate.includes("!== 48") || gate.includes("!== 43"));
+  assert.ok(gate.includes("!== expectedContractCount") || gate.includes("!== activeContractCount") || gate.includes("!== 48") || gate.includes("!== 43"));
 });

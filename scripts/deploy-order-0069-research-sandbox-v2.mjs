@@ -53,8 +53,8 @@ async function rpc(method, params) {
 const constructorArgs = {
   identityRegistry: c.ERC8004IdentityRegistry.address,
   teeValidator: c.TEEAttestationValidator.address,
-  strategySealRegistry: c.StrategySealRegistry.address,
-  notarizedRegistry: c.NotarizedRegistry.address,
+  strategySealRegistry: (c.StrategySealRegistry || active.retiredCounterPurpose.StrategySealRegistry).address,
+  notarizedRegistry: (c.NotarizedRegistry || active.retiredCounterPurpose?.NotarizedRegistry || active.decommissionedLegacyDuplicates?.NotarizedRegistry || active.stagedOffchainPendingLiveDemand?.NotarizedRegistry).address,
   stateAnchor: c.StateAnchor.address,
   usdg: active.externalAnchors?.usdg || "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
   owner: GOVERNOR,

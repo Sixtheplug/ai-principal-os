@@ -14,11 +14,21 @@ const ACTIVE_MANIFEST = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, "..", "deployments", "robinhood-mainnet-4663-active.json"), "utf8")
 );
 
+function manifestAddr(name) {
+  return (
+    ACTIVE_MANIFEST.contracts?.[name]?.address ||
+    ACTIVE_MANIFEST.decommissionedLegacyDuplicates?.[name]?.address ||
+    ACTIVE_MANIFEST.retiredCounterPurpose?.[name]?.address ||
+    ACTIVE_MANIFEST.stagedOffchainPendingLiveDemand?.[name]?.address ||
+    null
+  );
+}
+
 export const DEFAULT_RPC_URL = "https://rpc.mainnet.chain.robinhood.com";
 export const EXPECTED_CHAIN_ID = 4663;
-export const DEFAULT_ESCROW_V1 = ACTIVE_MANIFEST.contracts.SubAgentEscrowDriver.address;
-export const DEFAULT_ESCROW_V2 = ACTIVE_MANIFEST.contracts.SubAgentEscrowDriverV2.address;
-export const DEFAULT_STIPEND_VAULT = ACTIVE_MANIFEST.contracts.Stage0StipendVault.address;
+export const DEFAULT_ESCROW_V1 = manifestAddr("SubAgentEscrowDriver");
+export const DEFAULT_ESCROW_V2 = manifestAddr("SubAgentEscrowDriverV2");
+export const DEFAULT_STIPEND_VAULT = manifestAddr("Stage0StipendVault");
 export const ARB_GAS_INFO = "0x000000000000000000000000000000000000006C";
 
 export const ESCROW_V2_ABI = [

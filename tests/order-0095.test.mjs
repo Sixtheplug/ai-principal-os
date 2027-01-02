@@ -18,7 +18,7 @@ test("ORDER-0095: MACHINE_CIVILIZATION_NORTH_STAR.md & V33_GOVERNANCE_AND_SOVERE
     "Pillar 3 — Planetary Infrastructure",
     "Pillar 4 — Governance & Leadership",
     "Pillar 5 — Military & Defense",
-    "48/48",
+    "26/26",
     `${JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8")).revokedOrDeprecatedAddressesDoNotUse.length}/${JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8")).revokedOrDeprecatedAddressesDoNotUse.length}`,
     "Milestone 1",
     "Milestone 2",

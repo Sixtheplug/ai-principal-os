@@ -16,7 +16,7 @@ import {
 
 const active = JSON.parse(fs.readFileSync(path.resolve("deployments/robinhood-mainnet-4663-active.json"), "utf8"));
 const ACTIVE_ESCROW_V2 = active.contracts.SubAgentEscrowDriverV2.address;
-const ACTIVE_VAULT = active.contracts.Stage0StipendVault.address;
+const ACTIVE_VAULT = (active.contracts.Stage0StipendVault || active.retiredCounterPurpose.Stage0StipendVault).address;
 const REVOKED_ESCROW_V300 = "0x2050987CF32E811403daCd8266D7005020F3E778";
 const SUPERSEDED_VAULT_V310 = "0x5A59D9cA990532277719160F0451a1e080F8Bc50";
 const WORKER = "0x99517756da7a66b1d443fd421d1379a354f1f0d3";

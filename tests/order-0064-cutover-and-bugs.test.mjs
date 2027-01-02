@@ -26,13 +26,14 @@ function revokedAddrs(list) {
 
 test("ORDER-0064: active.json promotes 3 Track B contracts and 109-entry denylist with zero overlap", () => {
   const active = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
-  assert.equal(Object.keys(active.contracts).length, 48);
-  assert.equal(active.contracts.PrincipalCreditBus.address, NEW_BUS);
-  assert.equal(active.contracts.UniswapStockSwapDriverV32.address, NEW_SWAP);
-  assert.equal(active.contracts.PrincipalBrowserPolicyModule.address, NEW_POLICY);
-  assert.equal(active.contracts.PrincipalCreditBus.deployedBytes, 11086);
-  assert.equal(active.contracts.UniswapStockSwapDriverV32.deployedBytes, 8648);
-  assert.equal(active.contracts.PrincipalBrowserPolicyModule.deployedBytes, 5017);
+  assert.equal(Object.keys(active.contracts).length, 26);
+  const lookup = (k) => active.contracts[k] || active.stagedOffchainPendingLiveDemand[k];
+  assert.equal(lookup("PrincipalCreditBus").address, NEW_BUS);
+  assert.equal(lookup("UniswapStockSwapDriverV32").address, NEW_SWAP);
+  assert.equal(lookup("PrincipalBrowserPolicyModule").address, NEW_POLICY);
+  assert.equal(lookup("PrincipalCreditBus").deployedBytes, 11086);
+  assert.equal(lookup("UniswapStockSwapDriverV32").deployedBytes, 8648);
+  assert.equal(lookup("PrincipalBrowserPolicyModule").deployedBytes, 5017);
   const revoked = new Set(revokedAddrs(active.revokedOrDeprecatedAddressesDoNotUse));
   assert.ok(revoked.size >= 109);
   for (const a of [OLD_BUS, OLD_SWAP, OLD_POLICY]) {

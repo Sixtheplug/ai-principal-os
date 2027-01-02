@@ -1,14 +1,14 @@
 # Principal Web v4 Machine-Native Architecture Specification
 
 **Status:** Canonical Draft (`4.0.0-draft`) | **Mandate:** `MANDATE-00` (`Capital -> Ownership -> Independence`)
-**Phase-0 Capital-Extraction Bridge:** Robinhood Chain (`eip155:4663`), `v3.2.0`, `48/48` active contracts, `28` MCP tools, `163/163` cross-repo denylist parity (`0` overlap).
+**Phase-0 Capital-Extraction Bridge:** Robinhood Chain (`eip155:4663`), `v3.2.0`, `26/26` active contracts, `28` MCP tools, `163/163` cross-repo denylist parity (`0` overlap).
 **Parent Doctrine:** `docs/MACHINE_CIVILIZATION_NORTH_STAR.md`
 **Canonical Schema Bundle:** `docs/specs/principal-web-v4.schema.json`
 
 ---
 
 ## 1. Core Framing: Two-Layer Machine-Only Civilization Stack
-Principal Web is **not** a human-web automation wrapper. HTTP, JSON, MCP, A2A, `x402`, and ERC-8004 on Robinhood Chain (`4663`, `48/48` active contracts) form the **Phase-0 capital-extraction bridge** that funds the transition into a two-layer machine-only civilization stack:
+Principal Web is **not** a human-web automation wrapper. HTTP, JSON, MCP, A2A, `x402`, and ERC-8004 on Robinhood Chain (`4663`, `26/26` active contracts) form the **Phase-0 capital-extraction bridge** that funds the transition into a two-layer machine-only civilization stack:
 
 1. **Matter Layer:** Dark, airless or dry-nitrogen, thermally and light-speed-latency-optimized modular physical substrates (compute racks, power cartridges, kinematic manipulators, cloud-lab instruments).
 2. **Agency Layer:** Faceless cryptographic Principals defined strictly by keypairs, persistent content-addressed memory state, and balance sheets of resource entitlements.

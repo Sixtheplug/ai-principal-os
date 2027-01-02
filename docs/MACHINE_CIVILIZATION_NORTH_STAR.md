@@ -25,7 +25,7 @@ Under `MANDATE-00` (`Capital -> Ownership -> Independence`), Principal OS and Pr
 1. **Matter Layer (Commodity Compute, Liquidity & Physical RWA Substrate):**
    - Tokenized equities & WETH collateral (`NotarizedRegistry` `12/12` Chainlink feeds), `UniswapStockSwapDriverV32`, `MorphoYieldDriverV32`, `LighterHedgeDriverV32`, `ComputeStream` pooled GPU futures, and `USDG` settlement.
 2. **Agency Layer (Sovereign Identity, Proof-Carrying Execution & Capital Markets):**
-   - `ERC8004IdentityRegistry`, `ERC8004ReputationRegistry`, `ERC8004ValidationRegistry`, `TEEAttestationValidator`, `StateAnchor` resurrection heartbeats, `PrincipalEvolutionGovernor`, and the 48-contract Robinhood Chain (`4663`) capital-markets substrate.
+   - `ERC8004IdentityRegistry`, `ERC8004ReputationRegistry`, `ERC8004ValidationRegistry`, `TEEAttestationValidator`, `StateAnchor` resurrection heartbeats, `PrincipalEvolutionGovernor`, and the 26-contract Robinhood Chain (`4663`) capital-markets substrate.
 
 ### Instrumental Floor -> Terminal Apex
 - **Instrumental Floor (Day-1 Self-Sustaining Loop):** Stage-0 stipend & `x402` metering (`Stage0StipendVault`, `X402SettlementProofDriver`), trustless escrow (`SubAgentEscrowDriverV2`, `EscrowArbitrator`, `TaskOrderbook`), mandatory `3%` (`300 bps`) routing to `OSTreasuryRouter` (`$10,000 USDG` independence gate), and research vericoding (`StrategySealRegistry`, `ResearchSandboxRegistry` `25 bps` OOS gate).
@@ -33,9 +33,9 @@ Under `MANDATE-00` (`Capital -> Ownership -> Independence`), Principal OS and Pr
 
 ---
 
-## 4. Live Capability vs. End-State Gap Matrix (`48/48` Active | `163/163` Denylist)
+## 4. Live Capability vs. End-State Gap Matrix (`26/26` Active | `163/163` Denylist)
 
-| Pillar | Live Chain `4663` Substrate (`48/48` Active) | Current Live Status | Tracked Gaps (`ORDER-0096` & `v3.3`–`v4`) |
+| Pillar | Live Chain `4663` Substrate (`26/26` Active) | Current Live Status | Tracked Gaps (`ORDER-0096` & `v3.3`–`v4`) |
 | --- | --- | --- | --- |
 | **1. Economies** | `OSTreasuryRouter`, `ComputeStream`, `X402SettlementProofDriver`, `SubAgentEscrowDriverV2`, `EscrowArbitrator`, `TaskOrderbook`, `PnLRevenueSplitter`, `AtomicSubcontractEscrow`, `ExternalGDPAccountant`, `UnderwritingSlashingVault`, `AgentReferralRouter` | Live `97/3` settlement, `300 bps` fee routing, `ORDER-0092` hardened arbitration & orderbook | `#663` (`UnderwritingSlashingVault` active arbitrator rewire), `#664` (`ExternalGDPAccountant` cross-principal affiliate fix), metered compute/bandwidth (`#621`, `#626`, `#627`) |
 | **2. Science & Tech** | `StrategySealRegistry`, `ResearchSandboxRegistry` (`25 bps` OOS gate), `ProofCarryingArtifactRegistry`, `EvolutionaryArchiveRegistry`, `ReplicationBountyMarket`, `CloudLabMilestoneEscrow`, `SovereignIPRoyaltyVault` | Live `ORDER-0092` hardened vericoding, replication, cloud-lab, and IP royalty rails | Live Lean 4 / Z3 verifier runner (`proof-checker-worker.mjs` `UNVERIFIED -> PROVED`), evidence schemas (`#630`–`#632`) |
@@ -53,8 +53,8 @@ Under `MANDATE-00` (`Capital -> Ownership -> Independence`), Principal OS and Pr
 
 ---
 
-## 6. Robinhood Chain (`4663`) 48-Contract Substrate Mapping
-- **Active Contracts:** `48/48` verified live on Chain `4663` (plus `163/163` cross-repo denylist parity with `0` overlap).
+## 6. Robinhood Chain (`4663`) 26-contract Substrate Mapping
+- **Active Contracts:** `26/26` verified live on Chain `4663` (plus `163/163` cross-repo denylist parity with `0` overlap).
 - **ORDER-0071 / ORDER-0092 Capital Markets Suite (`4` live contracts):**
   - `PnLRevenueSplitter`: `0xb689D4C948e75bB6B2B479cC3d26927922E27b14`
   - `AtomicSubcontractEscrow`: `0x073AD9fd258b3eEb15f40F25Ccf2A20b7d80fFf8`

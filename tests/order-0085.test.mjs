@@ -37,7 +37,7 @@ test("ORDER-0085 (#505): public/capital/briefing.md and AGENT_BRIEFING.md match 
 
   const agentBrief = fs.readFileSync(path.join(OS_ROOT, "AGENT_BRIEFING.md"), "utf8");
   const agentRows = extractRows(agentBrief);
-  assert.ok(agentRows.length >= 20, `expected >= 20 byte rows in AGENT_BRIEFING.md, got ${agentRows.length}`);
+  assert.ok(agentRows.length >= 14, `expected >= 14 byte rows in AGENT_BRIEFING.md, got ${agentRows.length}`);
   for (const r of agentRows) {
     if (r.deployedBytes) {
       assert.equal(r.docBytes, r.deployedBytes, `AGENT_BRIEFING.md ${r.name} bytes mismatch`);
@@ -51,7 +51,7 @@ test("ORDER-0085 (#505): public/capital/briefing.md and AGENT_BRIEFING.md match 
   }
   const pubBrief = fs.readFileSync(pubBriefPath, "utf8");
   const pubRows = extractRows(pubBrief);
-  assert.ok(pubRows.length >= 20, `expected >= 20 byte rows in public/capital/briefing.md, got ${pubRows.length}`);
+  assert.ok(pubRows.length >= 14, `expected >= 14 byte rows in public/capital/briefing.md, got ${pubRows.length}`);
   for (const r of pubRows) {
     if (r.deployedBytes) {
       assert.equal(r.docBytes, r.deployedBytes, `public/capital/briefing.md ${r.name} bytes mismatch`);

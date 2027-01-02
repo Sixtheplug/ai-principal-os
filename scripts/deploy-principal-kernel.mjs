@@ -14,7 +14,7 @@ const ACTIVE_MANIFEST = JSON.parse(
 export const V3_ANCHORS_4663 = {
   chainId: 4663,
   rpcUrl: "https://rpc.mainnet.chain.robinhood.com",
-  factory: ACTIVE_MANIFEST.contracts.PrincipalAccountFactory.address,
+  factory: (ACTIVE_MANIFEST.contracts.PrincipalAccountFactory || ACTIVE_MANIFEST.decommissionedLegacyDuplicates.PrincipalAccountFactory).address,
   osTreasury: ACTIVE_MANIFEST.contracts.OSTreasuryRouter.address,
   arbSys: "0x0000000000000000000000000000000000000064",
   arbGasInfo: "0x000000000000000000000000000000000000006C",

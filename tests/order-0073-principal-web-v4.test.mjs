@@ -59,7 +59,7 @@ test("ORDER-0073: hosted /capital/v1/north-star exposes principalWebV4 5-layer s
     { setHeader() {}, status(c) { statusCode = c; return this; }, json(d) { body = d; return this; }, end() { return this; } }
   );
   assert.equal(statusCode, 200);
-  assert.equal(body.activeContracts, 48);
+  assert.equal(body.activeContracts, 26);
   assert.equal(body.principalWebV4?.specVersion, "4.0.0-draft");
   assert.deepEqual(
     body.principalWebV4?.fiveMachineNativeLayers.map((l) => l.id),

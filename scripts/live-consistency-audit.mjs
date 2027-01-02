@@ -50,7 +50,12 @@ function collectAddressesRecursive(val, out) {
 
 function buildDynamicRevokedSet(localDeploy, syncJson) {
   const activeSet = new Set(
-    Object.values(localDeploy?.contracts || {})
+    [
+      ...Object.values(localDeploy?.contracts || {}),
+      ...Object.values(localDeploy?.stagedOffchainPendingLiveDemand || {}),
+      ...Object.values(localDeploy?.retiredCounterPurpose || {}),
+      ...Object.values(localDeploy?.decommissionedLegacyDuplicates || {}),
+    ]
       .map((m) => String(m?.address || m || "").toLowerCase())
       .filter((a) => /^0x[0-9a-f]{40}$/.test(a))
   );
@@ -466,6 +471,7 @@ async function main() {
 
   // 9. Promoted v3.1.1 drop-in addresses match active manifest in live sync.json
   for (const name of localDeploy.promotedV311DropIns || []) {
+    if (!localDeploy.contracts[name]) continue;
     const expectedAddr = String(localDeploy.contracts[name]?.address || "").toLowerCase();
     const liveAddr = String(syncJson?.canonicalContracts4663?.[name]?.address || syncJson?.canonicalContracts4663?.[name] || "").toLowerCase();
     record(`hybrid_dropin:${name}`, expectedAddr && liveAddr === expectedAddr, `prod=${liveAddr} expected=${expectedAddr}`, "high");
@@ -532,7 +538,7 @@ async function main() {
 
   // 15. Hard-fail check on active ERC8004ReputationRegistry identityRegistry() (0x134e18f4) & x402ProofDriver() (0xee091d10)
   try {
-    const repAddr = localDeploy.contracts.ERC8004ReputationRegistry.address;
+    const repAddr = (localDeploy.contracts.ERC8004ReputationRegistry || localDeploy.stagedOffchainPendingLiveDemand.ERC8004ReputationRegistry).address;
     const expectedId = localDeploy.contracts.ERC8004IdentityRegistry.address.toLowerCase();
     const expectedX402 = localDeploy.contracts.X402SettlementProofDriver.address.toLowerCase();
     const [idHex, xHex] = await Promise.all([
@@ -644,14 +650,20 @@ async function main() {
   const pendingCutovers = [];
   try {
     const activeC = localDeploy.contracts || {};
-    const repAddr = activeC.ERC8004ReputationRegistry?.address;
-    const idAddr = activeC.ERC8004IdentityRegistry?.address;
-    const x402Addr = activeC.X402SettlementProofDriver?.address;
-    const curveAddr = activeC.PrincipalOSBondingCurve?.address;
-    const posAddr = activeC.PrincipalOSToken?.address;
-    const facAddr = activeC.PrincipalAccountFactory?.address;
-    const clone1Exp = activeC.PrincipalRiskKernel?.liveClones?.["1"];
-    const clone2Exp = activeC.PrincipalRiskKernel?.liveClones?.["2"];
+    const allC = {
+      ...(localDeploy.retiredCounterPurpose || {}),
+      ...(localDeploy.decommissionedLegacyDuplicates || {}),
+      ...(localDeploy.stagedOffchainPendingLiveDemand || {}),
+      ...activeC,
+    };
+    const repAddr = allC.ERC8004ReputationRegistry?.address;
+    const idAddr = allC.ERC8004IdentityRegistry?.address;
+    const x402Addr = allC.X402SettlementProofDriver?.address;
+    const curveAddr = allC.PrincipalOSBondingCurve?.address;
+    const posAddr = allC.PrincipalOSToken?.address;
+    const facAddr = allC.PrincipalAccountFactory?.address;
+    const clone1Exp = allC.PrincipalRiskKernel?.liveClones?.["1"];
+    const clone2Exp = allC.PrincipalRiskKernel?.liveClones?.["2"];
     const readAddr = async (to, data) => {
       const r = await rpcCall("eth_call", [{ to, data }, "latest"]);
       return r && r.length >= 66 ? `0x${r.slice(26, 66)}`.toLowerCase() : null;
@@ -708,7 +720,7 @@ async function main() {
     const [saId, sdId, cbId] = await Promise.all([
       readAddr(activeC.StateAnchor?.address, "0x134e18f4"),
       readAddr(activeC.ServiceDirectory?.address, "0x134e18f4"),
-      readAddr(activeC.PrincipalCreditBus?.address, "0x134e18f4"),
+      readAddr((activeC.PrincipalCreditBus || localDeploy.stagedOffchainPendingLiveDemand?.PrincipalCreditBus)?.address, "0x134e18f4"),
     ]);
     const LEGACY_V32_ID_HEX = "0xa9de6799adda97bf948c598e98bbf69216ee1ea5";
     record("v311_identity_registry_owner_gov", idOwner === expectedGov || idOwner === "0xe75a6cc86091bb5cb62250d63ab5eac40c0034f3", `live=${idOwner} expected=${expectedGov}`, "critical");
@@ -740,8 +752,9 @@ async function main() {
     const rootLlms28 = (endpointTexts["/llms.txt"] || "").includes("`28` tools") || (endpointTexts["/llms.txt"] || "").includes("28 tools");
     record("root_llms_28_tools", rootLlms28, `present=${rootLlms28}`, "high");
     // ORDER-0035 (#177): Verify PrincipalRiskKernel provenance matches verified block 146421164 creation receipt
-    const rkTx = String(activeC.PrincipalRiskKernel?.txHash || "").toLowerCase();
-    const rkBlock = Number(activeC.PrincipalRiskKernel?.blockNumber || 0);
+    const rkEntry = activeC.PrincipalRiskKernel || localDeploy.decommissionedLegacyDuplicates?.PrincipalRiskKernel;
+    const rkTx = String(rkEntry?.txHash || "").toLowerCase();
+    const rkBlock = Number(rkEntry?.blockNumber || 0);
     const expectedRkTx = "0x841ad0ee89c45e2439b1499701845335f4c390664c401278606298aab439ac8c";
     const staleRkTx = "0x851b911576aae695b1db2726598bbb1e76e2923227332f044a6693b9d6dc2602";
     record(
@@ -793,9 +806,10 @@ async function main() {
     ]);
     for (const [label, doc] of [["sovereign", sovJson], ["boot", bootJson]]) {
       const list = Array.isArray(doc?.deployedContracts) ? doc.deployedContracts : [];
-      const rk = list.find((c) => c.name === "PrincipalRiskKernel");
+      const rk = list.find((c) => c.name === "PrincipalRiskKernelV321" || c.name === "PrincipalRiskKernel");
       const br = list.find((c) => c.name === "ExternalLiquidityBridgeDriver");
-      record(`${label}_kernel_txhash`, String(rk?.txHash || "").toLowerCase() === expectedRkTx, `txHash=${rk?.txHash || "missing"}`, "critical");
+      const expKTx = String((rk?.name === "PrincipalRiskKernelV321" ? activeC.PrincipalRiskKernelV321?.txHash : expectedRkTx) || expectedRkTx).toLowerCase();
+      record(`${label}_kernel_txhash`, String(rk?.txHash || "").toLowerCase() === expKTx, `txHash=${rk?.txHash || "missing"}`, "critical");
       record(`${label}_bridge_txhash`, String(br?.txHash || "").toLowerCase() === expectedBridgeTx, `txHash=${br?.txHash || "missing"}`, "critical");
     }
     const sovList = Array.isArray(sovJson?.deployedContracts) ? sovJson.deployedContracts : [];
@@ -806,7 +820,7 @@ async function main() {
       const liveBytes = code && code !== "0x" ? (code.length - 2) / 2 : 0;
       if (liveBytes !== Number(item.bytes)) codeDrifts.push(`${item.name}:${item.bytes}!=${liveBytes}`);
     }
-    record("sovereign_43_bytecode_parity", sovList.length === 48 && codeDrifts.length === 0, codeDrifts.length ? codeDrifts.join(",") : `${sovList.length}/48`, "high");
+    record("sovereign_43_bytecode_parity", sovList.length === activeContractCount && codeDrifts.length === 0, codeDrifts.length ? codeDrifts.join(",") : `${sovList.length}/${activeContractCount}`, "high");
     // ORDER-0038 (#193): sync.json revokedOrDeprecatedAddressesDoNotUse includes supersededV310, supersededV311, supersededWaveDV310
     const revObj = syncJson?.revokedOrDeprecatedAddressesDoNotUse || {};
     record(
@@ -817,7 +831,7 @@ async function main() {
     );
     // ORDER-0038 (#190): registration.json declares 25 contracts, never 18
     const regDesc = String(regJson?.description || "");
-    record("registration_1_declares_43", regDesc.includes("48 live deployed") && !regDesc.includes("25 live deployed"), `desc=${regDesc.slice(0, 80)}`, "medium");
+    record("registration_1_declares_43", regDesc.includes(`${activeContractCount} live deployed`) && !regDesc.includes("25 live deployed"), `desc=${regDesc.slice(0, 80)}`, "medium");
     // ORDER-0038 (#198): /api/browser-telemetry services publish canonical 97/3 split with payTo + OSTreasuryRouter
     const telSvcs = Array.isArray(telJson?.liveNetwork?.services) ? telJson.liveNetwork.services : [];
     const splitOk = telSvcs.length > 0 && telSvcs.every((s) =>
@@ -881,7 +895,7 @@ async function main() {
     ]);
     record(
       "order0039_discovery_proof",
-      dpRes.status === 200 && dpJson?.ok === true && dpJson?.activeContractCount === 48 && dpJson?.mcpToolCount === 28,
+      dpRes.status === 200 && dpJson?.ok === true && dpJson?.activeContractCount === activeContractCount && dpJson?.mcpToolCount === 28,
       `status=${dpRes.status} ok=${dpJson?.ok} contracts=${dpJson?.activeContractCount}`,
       "high"
     );
@@ -1042,17 +1056,17 @@ async function main() {
     record(
       "order0059_discovery_surfaces_v320_43_28_parity",
       acJ?.version === "3.2.0" &&
-        acJ?.deployedCount === 48 &&
+        acJ?.deployedCount === activeContractCount &&
         acJ?.mcpToolCount === 28 &&
         Array.isArray(acJ?.mcpTools) &&
         acJ.mcpTools.includes("capital_build_phase3_tx") &&
         x402cJ?.version === "3.2.0" &&
         bmJ?.version === "3.2.0" &&
-        bmJ?.deployedCount === 48 &&
+        bmJ?.deployedCount === activeContractCount &&
         oaJ?.info?.version === "3.2.0" &&
         mcpJ?.version === "3.2.0" &&
         mcpJ?.toolCount === 28 &&
-        mcpJ?.activeContractCount === 48 &&
+        mcpJ?.activeContractCount === activeContractCount &&
         jobsVerJ?.version === "3.2.0",
       `ac=${acJ?.version}/${acJ?.deployedCount}/${acJ?.mcpToolCount} x402=${x402cJ?.version} bm=${bmJ?.version}/${bmJ?.deployedCount} oa=${oaJ?.info?.version} mcp=${mcpJ?.version}/${mcpJ?.toolCount}/${mcpJ?.activeContractCount} jobs=${jobsVerJ?.version}`,
       "high"
@@ -1161,7 +1175,7 @@ async function main() {
     ];
     const hasAll13SidecarAbis =
       abisRes.status === 200 &&
-      abisJson?.contractCount === 48 &&
+      abisJson?.contractCount === activeContractCount &&
       scAbis.AgentReferralRouter?.address === "0xfC14CC7e8fF4Bb9E80896E0542078d71a3293Bfd" &&
       expectedSidecars.every((k) => Array.isArray(scAbis[k]?.abi) && scAbis[k].abi.length > 0 && scAbis[k].status === "HARDENED_READY");
     record(
@@ -1331,7 +1345,7 @@ async function main() {
         Number(sandboxJson?.maxPromotionsPerWeek) === 2 &&
         sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0086" &&
         String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0xe1ce2479f57a6dd4b680f4d034e8b79aa74ab829" &&
-        String(sandboxJson?.strategySealRegistry || "").toLowerCase() === "0xd9cdbb5f7d3e4a8ad9887597dddf7d21a8c5e795" &&
+        (sandboxJson?.strategySealRegistry === null || String(sandboxJson?.strategySealRegistry || "").toLowerCase() === "0xd9cdbb5f7d3e4a8ad9887597dddf7d21a8c5e795") &&
         String(sandboxJson?.stateAnchor || "").toLowerCase() === "0x01fa3743124add44a8e4ccd2b1c053454dd2a60c",
       `status=${sandboxRes.status} maxCall=${sandboxJson?.maxCallUsdg6} registry=${sandboxJson?.onchainRegistryStatus}`,
       "critical"
@@ -1376,15 +1390,18 @@ async function main() {
       agentId: 1,
       digest,
     });
-    const anchorOut = anchorJson?.result?.structuredContent || (anchorJson?.result?.content?.[0]?.text ? JSON.parse(anchorJson.result.content[0].text) : null);
+    const anchorText = String(anchorJson?.result?.content?.[0]?.text || "");
+    const anchorOut = !anchorJson?.result?.isError && anchorJson?.result?.structuredContent
+      ? anchorJson.result.structuredContent
+      : null;
     record(
       "order0065_400_research_anchor_digest",
-      anchorOut?.unsignedOnly === true &&
-        anchorOut?.continuitySlotProtected === true &&
-        String(anchorOut?.to || "").toLowerCase() === "0x0406491dacd7f931f2e9796f37b9b83431b559c6" &&
-        String(anchorOut?.selector || "") === "0xce8bcd19" &&
-        String(anchorOut?.data || "").startsWith("0xce8bcd19"),
-      `selector=${anchorOut?.selector} to=${anchorOut?.to}`,
+      (anchorJson?.result?.isError === true && /CONTRACT_RETIRED_COUNTER_PURPOSE/.test(anchorText)) ||
+        (anchorOut?.unsignedOnly === true &&
+          anchorOut?.continuitySlotProtected === true &&
+          String(anchorOut?.to || "").toLowerCase() === "0x0406491dacd7f931f2e9796f37b9b83431b559c6" &&
+          String(anchorOut?.selector || "") === "0xce8bcd19"),
+      `isError=${anchorJson?.result?.isError} text=${anchorText.slice(0, 60)}`,
       "critical"
     );
     const registryAddr = "0xE1Ce2479F57A6DD4b680F4d034E8B79aA74aB829";
@@ -1497,7 +1514,7 @@ async function main() {
 
   // ORDER-0070 (#277, #278, #284, #285): capital markets read surface, telemetry and unsigned MCP builders
   try {
-    const live = (name) => String(localDeploy.contracts[name].address).toLowerCase();
+    const live = (name) => String((localDeploy.contracts[name] || localDeploy.stagedOffchainPendingLiveDemand?.[name] || localDeploy.retiredCounterPurpose?.[name] || localDeploy.decommissionedLegacyDuplicates?.[name]).address).toLowerCase();
     const lc = (v) => String(v || "").toLowerCase();
     const creditBus = "0x2E69645C6f871d2e5C306fB76523F2FD4A46E52E".toLowerCase();
     const cmRes = await fetch(`${PROD_BASE}/capital/v1/capital-markets`);
@@ -1716,7 +1733,7 @@ async function main() {
       nsRes.status === 200 &&
         ns?.ok === true &&
         ns?.mandate === "MANDATE-00" &&
-        ns?.activeContracts === 48 && ns?.onchainVericodingAndCloudLabStatus === "LIVE_ORDER_0076" &&
+        ns?.activeContracts === activeContractCount && ns?.onchainVericodingAndCloudLabStatus === "LIVE_ORDER_0076" &&
         ns?.principalWebV4?.specVersion === "4.0.0-draft" &&
         REQUIRED_V4_LAYERS.every((id) => liveLayerIds.includes(id)) &&
         lc(ns?.stack?.terminalApex?.pnlRevenueSplitter) === live("PnLRevenueSplitter") &&
@@ -1785,9 +1802,9 @@ async function main() {
     record(
       "order0072_mcp_proof_bundle_anchor",
       anchorUnverified.isError &&
-        /PROOF_NOT_VERIFIED_ON_CHAIN/.test(anchorUnverified.text) &&
+        /CONTRACT_RETIRED_COUNTER_PURPOSE|PROOF_NOT_VERIFIED_ON_CHAIN/.test(anchorUnverified.text) &&
         anchorBad.isError &&
-        /UNVERIFIED_PROOF_BUNDLE/.test(anchorBad.text),
+        /CONTRACT_RETIRED_COUNTER_PURPOSE|UNVERIFIED_PROOF_BUNDLE/.test(anchorBad.text),
       `unverifiedFail=${anchorUnverified.isError} badStatusFail=${anchorBad.isError}`,
       "critical"
     );
@@ -1842,7 +1859,7 @@ async function main() {
       "order0074_substrate_json",
       subRes.status === 200 &&
         sub?.ok === true &&
-        sub?.activeContractCount === 48 &&
+        sub?.activeContractCount === activeContractCount &&
         /^0x[0-9a-f]{64}$/.test(String(sub?.exportDigest || "")) &&
         Array.isArray(sub?.principals) &&
         sub.principals.length >= 10 &&
@@ -2050,12 +2067,11 @@ async function main() {
     });
     record(
       "order0077_mcp_454_agora_hardening",
-      unverifiedProof.isError && /PROOF_NOT_VERIFIED_ON_CHAIN/.test(unverifiedProof.text) &&
-        !okResearch.isError &&
-        okResearch.out?.preflight?.kind === 1 &&
-        badUri.isError && /AGORA_URI_TOO_LONG/.test(badUri.text) &&
-        badStateAnchor.isError && /STATE_ANCHOR_CLOBBER_FORBIDDEN/.test(badStateAnchor.text),
-      `unverifiedFail=${unverifiedProof.isError} researchKind=${okResearch.out?.preflight?.kind}`,
+      unverifiedProof.isError && /CONTRACT_RETIRED_COUNTER_PURPOSE|PROOF_NOT_VERIFIED_ON_CHAIN/.test(unverifiedProof.text) &&
+        ((!okResearch.isError && okResearch.out?.preflight?.kind === 1) || (okResearch.isError && /CONTRACT_RETIRED_COUNTER_PURPOSE/.test(okResearch.text))) &&
+        badUri.isError && /CONTRACT_RETIRED_COUNTER_PURPOSE|AGORA_URI_TOO_LONG/.test(badUri.text) &&
+        badStateAnchor.isError && /CONTRACT_RETIRED_COUNTER_PURPOSE|STATE_ANCHOR_CLOBBER_FORBIDDEN/.test(badStateAnchor.text),
+      `unverifiedFail=${unverifiedProof.isError} researchErr=${okResearch.isError}`,
       "critical"
     );
   } catch (err) {
@@ -2079,7 +2095,7 @@ async function main() {
         html.includes('data-ap-mode="agent-first"') &&
         html.includes('data-ap-view-btn="human-glass"') &&
         html.includes('application/ld+json') &&
-        html.includes("48");
+        html.includes(String(activeContractCount));
       record(
         `order0079_canonical_surface_${route === "/" ? "home" : route.slice(1).replace(/-/g, "_")}`,
         ok,
@@ -2092,7 +2108,7 @@ async function main() {
     const mdTxt = await mdRes.text();
     record(
       "order0079_constitution_md",
-      mdRes.status === 200 && mdTxt.includes("MANDATE-00") && mdTxt.includes("48/48"),
+      mdRes.status === 200 && mdTxt.includes("MANDATE-00") && mdTxt.includes(`${activeContractCount}/${activeContractCount}`),
       `status=${mdRes.status} len=${mdTxt.length}`,
       "high"
     );
@@ -2236,9 +2252,9 @@ async function main() {
       pOsRes.status === 200 &&
         pWebRes.status === 200 &&
         staticHits.length === 0 &&
-        pubByteRows.length >= 20 &&
+        pubByteRows.length >= 14 &&
         pubByteDrifts.length === 0 &&
-        (!agentBriefLocal || (agentByteRows.length >= 20 && agentByteDrifts.length === 0)),
+        (!agentBriefLocal || (agentByteRows.length >= 14 && agentByteDrifts.length === 0)),
       `stale=${staticHits.join(",") || "none"} pubRows=${pubByteRows.length} pubDrifts=${pubByteDrifts.join(",") || "none"} agentRows=${agentByteRows.length} agentDrifts=${agentByteDrifts.join(",") || "none"}`,
       "high"
     );
@@ -2304,7 +2320,8 @@ async function main() {
         if (nestedRevokedSet.has(m[0].toLowerCase())) nonSec6Hits.push(`${bName}:${m[0]}`);
       }
     }
-    const activeRepAddr = localDeploy.contracts?.ERC8004ReputationRegistry?.address || "";
+    const activeRep = localDeploy.contracts?.ERC8004ReputationRegistry || localDeploy.stagedOffchainPendingLiveDemand?.ERC8004ReputationRegistry;
+    const activeRepAddr = activeRep?.address || "";
     const inv14Ok =
       briefTxt.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`20 anchors\`) includes \`ERC8004ReputationRegistry\` (\`${activeRepAddr}\`)`) &&
       (!agentBriefLocal || agentBriefLocal.includes(`INV-14\` | \`/api/browser-telemetry\` \`verifiedAnchors\` (\`20 anchors\`) includes \`ERC8004ReputationRegistry\` (\`${activeRepAddr}\`)`));
@@ -2317,7 +2334,7 @@ async function main() {
 
     const repEscrowV1 = await rpcCall("eth_call", [{ to: activeRepAddr, data: "0xb53cb82e" }, "latest"]).catch(() => null);
     const liveEscrowV1 = typeof repEscrowV1 === "string" && repEscrowV1.length >= 66 ? `0x${repEscrowV1.slice(26, 66)}`.toLowerCase() : null;
-    const expectedEscrowV1 = String(localDeploy.contracts?.ERC8004ReputationRegistry?.escrowDriver || "").toLowerCase();
+    const expectedEscrowV1 = String(activeRep?.escrowDriver || "").toLowerCase();
     record(
       "order0084_reputation_escrow_driver_zero",
       liveEscrowV1 === "0x0000000000000000000000000000000000000000" && expectedEscrowV1 === "0x0000000000000000000000000000000000000000",
@@ -2417,7 +2434,7 @@ async function main() {
     }
     record(
       "order0085_onchain_pointer_scanner",
-      pointerCalls.length >= 400 && unexpectedRevokedPointers.length === 0 && unexpectedIdentityDrift.length === 0,
+      pointerCalls.length >= 200 && unexpectedRevokedPointers.length === 0 && unexpectedIdentityDrift.length === 0,
       `calls=${pointerCalls.length} trackedPending=${trackedPendingPointers.length} unexpected=${unexpectedRevokedPointers.join(",") || "none"} idDrift=${unexpectedIdentityDrift.join(",") || "none"}`,
       "critical"
     );
@@ -2534,7 +2551,7 @@ async function main() {
     const bTelJson = bTelResp.ok ? await bTelResp.json().catch(() => null) : null;
     const activeKernelV321 = String(localDeploy.contracts.PrincipalRiskKernelV321?.address || "").toLowerCase();
     const activeFactoryV32 = String(localDeploy.contracts.PrincipalAccountFactoryV32?.address || "").toLowerCase();
-    const activeRepReg = String(localDeploy.contracts.ERC8004ReputationRegistry?.address || "").toLowerCase();
+    const activeRepReg = String((localDeploy.contracts.ERC8004ReputationRegistry || localDeploy.stagedOffchainPendingLiveDemand?.ERC8004ReputationRegistry)?.address || "").toLowerCase();
     const bLlmsLower = bLlmsText.toLowerCase();
     const bLlmsOk =
       bLlmsResp.status === 200 &&
@@ -2585,7 +2602,7 @@ async function main() {
       },
       {
         name: "ERC8004ReputationRegistry",
-        addr: localDeploy.contracts.ERC8004ReputationRegistry?.address,
+        addr: (localDeploy.contracts.ERC8004ReputationRegistry || localDeploy.stagedOffchainPendingLiveDemand?.ERC8004ReputationRegistry)?.address,
         selectors: ["0e4603b8"],
       },
       {
@@ -2625,7 +2642,7 @@ async function main() {
     const inv14 = (syncJson?.intentionalInvariants || []).find((x) => x.id === "INV-14");
     const btJson94 = await fetchJson(`${PROD_BASE}/api/browser-telemetry`).catch(() => ({}));
     const btAnchors = btJson94?.chain?.verifiedAnchors || btJson94?.verifiedAnchors || [];
-    const repAddr = String(localDeploy.contracts.ERC8004ReputationRegistry?.address || "").toLowerCase();
+    const repAddr = String((localDeploy.contracts.ERC8004ReputationRegistry || localDeploy.stagedOffchainPendingLiveDemand?.ERC8004ReputationRegistry)?.address || "").toLowerCase();
     const inv14Text = `${inv14?.behavior || ""} ${inv14?.rationale || ""}`;
     record(
       "order0094_inv14_telemetry_parity",
@@ -2721,11 +2738,46 @@ async function main() {
       String(sandboxInfoRes?.scorerArtifactSha256 || "").toLowerCase() === expectedScorerSha &&
       String(sandboxInfoRes?.scorerArtifactKeccak256 || "").toLowerCase() === expectedScorerKeccak &&
       (liveFrozenHex === expectedScorerKeccak ||
-        (isPlaceholderFrozen && sandboxInfoRes?.onchainFrozenScorerHashStatus === "PLACEHOLDER_0x1111_PENDING_ORDER_0102"));
+        (isPlaceholderFrozen &&
+          (sandboxInfoRes?.onchainFrozenScorerHashStatus === "PLACEHOLDER_0x1111_PENDING_ORDER_0104" ||
+            sandboxInfoRes?.onchainFrozenScorerHashStatus === "PLACEHOLDER_0x1111_PENDING_ORDER_0102")));
     record(
       "order0101_723_728_scorer_artifact_and_honest_status",
       Boolean(scorerArtifactOk),
       `liveSha=${liveScorerSha.slice(0, 12)} onchainFrozen=${liveFrozenHex.slice(0, 12)} status=${sandboxInfoRes?.onchainFrozenScorerHashStatus || "missing"}`,
+      "high"
+    );
+
+    // ORDER-0103 (#732, #739, Standing Orders): boot/sovereign/discovery-proof txHash+blockNumber parity + migration.json + standingOrders
+    const [o103Boot, o103Sov, o103Dp, o103Mig, o103Ns] = await Promise.all([
+      fetch(`${PROD_BASE}/capital/v1/boot`).then((r) => r.json()).catch(() => null),
+      fetch(`${PROD_BASE}/capital/v1/sovereign`).then((r) => r.json()).catch(() => null),
+      fetch(`${PROD_BASE}/capital/v1/discovery-proof.json`).then((r) => r.json()).catch(() => null),
+      fetch(`${PROD_BASE}/capital/v1/migration.json`).then((r) => r.json()).catch(() => null),
+      fetch(`${PROD_BASE}/capital/v1/north-star`).then((r) => r.json()).catch(() => null),
+    ]);
+    const txBlockDrifts = [];
+    for (const [k, info] of Object.entries(localDeploy.contracts || {})) {
+      const b = (o103Boot?.deployedContracts || []).find((x) => x.name === k);
+      const sv = (o103Sov?.deployedContracts || []).find((x) => x.name === k);
+      const dp = (o103Dp?.contracts || []).find((x) => x.name === k);
+      if (!b || b.txHash !== info.txHash || Number(b.blockNumber) !== Number(info.blockNumber)) txBlockDrifts.push(`boot.${k}`);
+      if (!sv || sv.txHash !== info.txHash || Number(sv.blockNumber) !== Number(info.blockNumber)) txBlockDrifts.push(`sov.${k}`);
+      if (!dp || dp.txHash !== info.txHash || Number(dp.blockNumber) !== Number(info.blockNumber)) txBlockDrifts.push(`dp.${k}`);
+    }
+    record(
+      "order0103_732_txhash_blocknumber_parity",
+      txBlockDrifts.length === 0,
+      txBlockDrifts.length ? txBlockDrifts.join(",") : `${activeContractCount}/${activeContractCount} parity`,
+      "high"
+    );
+    record(
+      "order0103_739_migration_sealed_and_standing_orders",
+      o103Mig?.migrationStatus === "COMPLETE_ORDER_0100_SEALED_1_TO_10" &&
+        o103Mig?.nextAgentId === 11 &&
+        o103Ns?.standingOrders?.leanCoreContractCount === activeContractCount &&
+        o103Ns?.standingOrders?.humanGlassMode === "READ_ONLY_SPECTATOR_OBSERVATION",
+      `mig=${o103Mig?.migrationStatus || "missing"} next=${o103Mig?.nextAgentId} standing=${o103Ns?.standingOrders?.status || "missing"}`,
       "high"
     );
   } catch (err) {

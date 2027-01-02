@@ -11,7 +11,12 @@ function loadActiveDeploy(osRoot) {
 }
 
 const defaultDeploy = loadActiveDeploy(DEFAULT_OS_ROOT);
-const defaultC = defaultDeploy.contracts;
+const defaultC = {
+  ...(defaultDeploy.retiredCounterPurpose || {}),
+  ...(defaultDeploy.decommissionedLegacyDuplicates || {}),
+  ...(defaultDeploy.stagedOffchainPendingLiveDemand || {}),
+  ...(defaultDeploy.contracts || {}),
+};
 
 // Explicit deprecated v2.2.2, revoked v3.0.0, and superseded v3.1.0 address map -> canonical active replacement
 export const REVOKED_TO_V31 = {
@@ -136,7 +141,7 @@ function replaceRevoked(text, C) {
     }
     // Truncated legacy references in INV-15
     out = out.replace(/0x61AD3fd6…/gi, `${C.PrincipalEvolutionGovernor.address.slice(0, 10)}…`);
-    out = out.replace(/0xa3e1dEC7…b93c/gi, C.PrincipalBrowserPolicyModule.address);
+    out = out.replace(/0xa3e1dEC7…b93c/gi, C.PrincipalBrowserPolicyModule?.address || "0x847fc435f289648fd2E708c89A73aFdf533D52e4");
     return out;
   });
   return outLines.join("\n");
@@ -217,6 +222,21 @@ export function collectHistoricalRevokedAddresses(osRoot = DEFAULT_OS_ROOT) {
     }
   }
   for (const a of activeSet) out.delete(a);
+  const explicitRevokedAll = new Set(
+    (active?.revokedOrDeprecatedAddressesDoNotUse || [])
+      .map((x) => String(typeof x === "string" ? x : x?.address || "").toLowerCase())
+      .filter((a) => /^0x[0-9a-f]{40}$/.test(a))
+  );
+  for (const part of [
+    active?.retiredCounterPurpose,
+    active?.decommissionedLegacyDuplicates,
+    active?.stagedOffchainPendingLiveDemand,
+  ]) {
+    for (const m of Object.values(part || {})) {
+      const a = String(m?.address || m || "").toLowerCase();
+      if (/^0x[0-9a-f]{40}$/.test(a) && !explicitRevokedAll.has(a)) out.delete(a);
+    }
+  }
   {
     const sidecars = new Set();
     collectAddressesRecursive(active?.v32SidecarPendingHardening?.order0052Hardened, sidecars);
@@ -841,16 +861,7 @@ export function syncAll({
         if (contractMap[k]) bm.coreContracts[k] = contractMap[k];
       }
     }
-    const order96Path = path.join(osRoot, "deployments", "robinhood-mainnet-4663-order-0096.json");
-    if (fs.existsSync(order96Path)) {
-      const o96 = JSON.parse(fs.readFileSync(order96Path, "utf8"))?.deployed || {};
-      bm.stagedV33Milestone1 = {
-        status: "DEPLOYED_STAGED_PENDING_ORDER_0098_MIGRATION",
-        ERC8004IdentityRegistry: o96.ERC8004IdentityRegistry?.address,
-        PrincipalAccountFactoryV32: o96.PrincipalAccountFactoryV32?.address,
-        PrincipalEvolutionGovernor: o96.PrincipalEvolutionGovernor?.address,
-      };
-    }
+    delete bm.stagedV33Milestone1;
     fs.writeFileSync(bmSyncPath, JSON.stringify(bm, null, 2) + "\n");
   }
 

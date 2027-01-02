@@ -18,7 +18,7 @@ test("ORDER-0083 (#498, #499, #500): active.json has zero nested revoked pointer
   assert.ok(revokedSet.size >= 126);
   const denylistRatio = `${revokedSet.size}/${revokedSet.size}`;
 
-  const rep = active.contracts.ERC8004ReputationRegistry;
+  const rep = active.contracts.ERC8004ReputationRegistry || active.stagedOffchainPendingLiveDemand.ERC8004ReputationRegistry;
   assert.equal(rep.escrowDriverV2.toLowerCase(), active.contracts.SubAgentEscrowDriverV2.address.toLowerCase());
   assert.equal(rep.x402ProofDriver.toLowerCase(), active.contracts.X402SettlementProofDriver.address.toLowerCase());
 
@@ -42,7 +42,7 @@ test("ORDER-0083 (#498, #499, #500): active.json has zero nested revoked pointer
   assert.deepEqual(hits, []);
 
   const nsTxt = fs.readFileSync(path.join(OS_ROOT, "docs", "MACHINE_CIVILIZATION_NORTH_STAR.md"), "utf8");
-  assert.ok(nsTxt.includes("`48/48`"));
+  assert.ok(nsTxt.includes("`26/26`"));
   assert.ok(nsTxt.includes(`\`${denylistRatio}\``));
   assert.ok(!/\b(?:38|39|43)[-\/](?:contract|38|39|43)\b/i.test(nsTxt));
 
@@ -54,7 +54,7 @@ test("ORDER-0083 (#498, #499, #500): active.json has zero nested revoked pointer
     "ReplicationBountyMarket",
     "UnderwritingSlashingVault",
   ]) {
-    assert.ok(briefTxt.includes(`${active.contracts[name].deployedBytes} B`), `${name} bytes missing in AGENT_BRIEFING.md`);
+    assert.ok(briefTxt.includes(`${(active.contracts[name] || active.stagedOffchainPendingLiveDemand[name]).deployedBytes} B`), `${name} bytes missing in AGENT_BRIEFING.md`);
   }
 });
 
@@ -75,7 +75,7 @@ test("ORDER-0083 (web #493, #494): sync.json note is dynamic 48/48 & denylist pa
     { setHeader() {}, status() { return this; }, json(d) { syncOut = d; return this; }, end() { return this; } }
   );
   const note = String(syncOut?.v32SidecarPendingHardening?.note || "");
-  assert.ok(note.includes("48/48 contracts"), note);
+  assert.ok(note.includes("26/26 contracts"), note);
   assert.ok(note.includes(`${revokedCount}/${revokedCount} denylist parity`), note);
   assert.ok(!/\b(?:38|39|43)\/\1\s+contracts/i.test(note));
 

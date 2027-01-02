@@ -46,7 +46,7 @@ test("ORDER-0079 (web): canonical HTML pages, /constitution.md, vercel.json redi
   }
 
   const md = fs.readFileSync(path.join(WEB_ROOT, "public", "constitution.md"), "utf8");
-  assert.ok(md.includes("MANDATE-00") && md.includes("48/48"));
+  assert.ok(md.includes("MANDATE-00") && md.includes("26/26"));
 
   const vercel = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, "vercel.json"), "utf8"));
   const redirMap = new Map((vercel.redirects || []).map((r) => [r.source, r.destination]));

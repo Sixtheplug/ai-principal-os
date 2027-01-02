@@ -56,7 +56,7 @@ async function main() {
   const activeGovLower = activeGov.toLowerCase();
   const supersededV310Gov = "0xdff1b887181f516e4994464b3397daf7f730d989";
   const activeEscrowV2 = C.SubAgentEscrowDriverV2.address;
-  const activeVault = C.Stage0StipendVault.address;
+  const activeVault = (C.Stage0StipendVault || dep.retiredCounterPurpose?.Stage0StipendVault).address;
 
   const coreNames = [
     "NotarizedRegistry",
@@ -69,7 +69,7 @@ async function main() {
 
   const graduationPlan = [];
   for (const name of coreNames) {
-    const addr = C[name].address;
+    const addr = (C[name] || dep.stagedOffchainPendingLiveDemand?.[name] || dep.decommissionedLegacyDuplicates?.[name] || dep.retiredCounterPurpose?.[name]).address;
     const [owner, gov, pGov] = await Promise.all([
       readAddr(addr, SEL.owner),
       readAddr(addr, SEL.governance),
@@ -135,7 +135,7 @@ async function main() {
     issue: "#109",
     finding: "escrowV1 and escrowV2 are immutable in Stage0StipendVault.sol, and claimableUsdgOf() only queries escrowV1. Current owner is superseded v3.1.0 Governor (0xdff1...D989). Fixing #109 requires deploying a new Stage0StipendVault that reads SubAgentEscrowDriverV2 (0xBC6b...e679) and sets owner to active v3.1.1 Governor (0xF5cF...016b).",
     recommendedDeployArgs: {
-      escrowV1: C.SubAgentEscrowDriver.address,
+      escrowV1: (C.SubAgentEscrowDriver || dep.decommissionedLegacyDuplicates.SubAgentEscrowDriver).address,
       escrowV2: activeEscrowV2,
       owner: activeGov,
     },

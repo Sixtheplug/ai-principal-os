@@ -34,7 +34,7 @@ test("ORDER-0074 (web): /capital/v1/substrate.json, /capital/v1/research-sandbox
   const { buildSubstratePayload } = await import(pathToFileURL(path.join(WEB_ROOT, "api", "_substrate.mjs")).href);
   const sub = await buildSubstratePayload({ batchRpc: async () => ["0x01", "0x", "0x01", "0x", "0x01", "0x"] });
   assert.equal(sub.ok, true);
-  assert.equal(sub.activeContractCount, 48);
+  assert.equal(sub.activeContractCount, 26);
   assert.match(sub.exportDigest, /^0x[0-9a-f]{64}$/);
   assert.equal(sub.principals.length, 10);
 
@@ -81,7 +81,7 @@ test("ORDER-0074 (web): /capital/v1/substrate.json, /capital/v1/research-sandbox
     proofUri: "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
   });
   assert.equal(proofTx.result.isError, true);
-  assert.match(proofTx.result.content[0].text, /INVALID_PROOF_ID|PROOF_NOT_VERIFIED_ON_CHAIN/);
+  assert.match(proofTx.result.content[0].text, /CONTRACT_RETIRED_COUNTER_PURPOSE|INVALID_PROOF_ID|PROOF_NOT_VERIFIED_ON_CHAIN/);
 
   const resComp = await callMcp("capital_build_phase3_tx", {
     action: "reserve_compute",
