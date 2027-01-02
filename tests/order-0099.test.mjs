@@ -11,10 +11,10 @@ const BROWSER_ROOT = process.env.PRINCIPAL_BROWSER_ROOT || path.resolve(OS_ROOT,
 
 test("ORDER-0099 (#702, #703, #712): OS active.json & browser robinhood-4663.json match ORDER-0098 and browser discovery-gate has zero bare revoked literals", () => {
   const osActive = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
-  assert.equal(osActive.order, "ORDER-0098");
+  assert.equal(osActive.order, "ORDER-0100");
   if (fs.existsSync(BROWSER_ROOT)) {
     const brActive = JSON.parse(fs.readFileSync(path.join(BROWSER_ROOT, "deployments", "robinhood-4663.json"), "utf8"));
-    assert.equal(brActive.order, "ORDER-0098");
+    assert.equal(brActive.order, "ORDER-0100");
     const dgSrc = fs.readFileSync(path.join(BROWSER_ROOT, "src", "browser", "discovery-gate.mjs"), "utf8");
     assert.ok(!/0xa9de6799adda97bf948c598e98bbf69216ee1ea5/i.test(dgSrc));
   }
@@ -41,7 +41,7 @@ test("ORDER-0099 (#622, #623, #693, #701, #706-#708, #711, #714): web APIs, CSS,
   const { ORDER_0086_SECURITY_ADVISORY } = await import(path.join(WEB_ROOT, "api", "_capital-markets.mjs"));
   assert.equal(ORDER_0086_SECURITY_ADVISORY.oversightBatch, "ORDER-0100");
   assert.ok(!ORDER_0086_SECURITY_ADVISORY.pendingSecurityIssues.includes(666));
-  assert.ok(ORDER_0086_SECURITY_ADVISORY.pendingSecurityIssues.includes(714));
+  assert.ok(ORDER_0086_SECURITY_ADVISORY.pendingSecurityIssues.includes(398));
 
   const capV1 = fs.readFileSync(path.join(WEB_ROOT, "api", "capital-v1.mjs"), "utf8");
   assert.ok(capV1.includes("v3.2-pending-migration") && capV1.includes("v3.2-metadata-fallback"));

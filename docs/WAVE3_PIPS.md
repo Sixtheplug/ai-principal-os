@@ -13,7 +13,7 @@ All Wave-3 proposals run strictly through the active `v3.1.1` **`PrincipalEvolut
 ## PIP-01 · `SubAgentEscrowDriverV2`
 - **Interface:** `contracts/interfaces/wave3/ISubAgentEscrowDriverV2.sol`
 - **Active `v3.1.1` Deployed Address:** `0x58d04ABa703993f3831adC41FAB313E146a1342F`
-- **Target Contract:** Active `DriverPackageStore` (`0x554bEEff125c634018A67107540672b929Ca70C8`) via `submitPackage(...)` (`0x6ede85a1`) + `NotarizedRegistry.setDriverApproved(impl, true)` after canary promotion.
+- **Target Contract:** Active `DriverPackageStore` (`0x70671586B36863A6F88723cBDa9570307efF9D42`) via `submitPackage(...)` (`0x6ede85a1`) + `NotarizedRegistry.setDriverApproved(impl, true)` after canary promotion.
 - **Prerequisites:**
   - Deployed `SubAgentEscrowDriverV2` bytecode verified under `96 KB`.
   - Required `USDG` bond (`>= DriverPackageStore.minBondUsdg()`).
