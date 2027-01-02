@@ -2,7 +2,6 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { id, keccak256 } from "ethers";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -2697,11 +2696,16 @@ async function main() {
 
     const localScorerPath = path.join(ROOT, "specs", "research-scorer-v1.json");
     const localScorerBytes = fs.existsSync(localScorerPath) ? fs.readFileSync(localScorerPath) : null;
-    const expectedScorerKeccak = localScorerBytes ? keccak256(localScorerBytes).toLowerCase() : "";
-    const liveScorerKeccak = scorerArtifactRes ? keccak256(Buffer.from(scorerArtifactRes, "utf8")).toLowerCase() : "";
+    const expectedScorerSha = localScorerBytes
+      ? `0x${crypto.createHash("sha256").update(localScorerBytes).digest("hex")}`
+      : "";
+    const liveScorerSha = scorerArtifactRes
+      ? `0x${crypto.createHash("sha256").update(Buffer.from(scorerArtifactRes, "utf8")).digest("hex")}`
+      : "";
+    const expectedScorerKeccak = "0x094df650cd634447a478176ae62b56fc91f11e29d79c7e983830f867d10623e9";
     const sandboxScorerAddr = localDeploy.contracts?.ResearchSandboxRegistry?.address;
     const liveFrozenHex = sandboxScorerAddr
-      ? String(await rpcCall("eth_call", [{ to: sandboxScorerAddr, data: id("frozenScorerHash()").slice(0, 10) }, "latest"]) || "").toLowerCase()
+      ? String(await rpcCall("eth_call", [{ to: sandboxScorerAddr, data: "0xefc52c26" }, "latest"]) || "").toLowerCase()
       : "";
     const isPlaceholderFrozen = /^0x(0{64}|1{64})$/.test(liveFrozenHex);
     if (isPlaceholderFrozen) {
@@ -2712,15 +2716,16 @@ async function main() {
       });
     }
     const scorerArtifactOk =
-      Boolean(expectedScorerKeccak) &&
-      liveScorerKeccak === expectedScorerKeccak &&
+      Boolean(expectedScorerSha) &&
+      liveScorerSha === expectedScorerSha &&
+      String(sandboxInfoRes?.scorerArtifactSha256 || "").toLowerCase() === expectedScorerSha &&
       String(sandboxInfoRes?.scorerArtifactKeccak256 || "").toLowerCase() === expectedScorerKeccak &&
       (liveFrozenHex === expectedScorerKeccak ||
         (isPlaceholderFrozen && sandboxInfoRes?.onchainFrozenScorerHashStatus === "PLACEHOLDER_0x1111_PENDING_ORDER_0102"));
     record(
       "order0101_723_728_scorer_artifact_and_honest_status",
       Boolean(scorerArtifactOk),
-      `liveKeccak=${liveScorerKeccak.slice(0, 12)} onchainFrozen=${liveFrozenHex.slice(0, 12)} status=${sandboxInfoRes?.onchainFrozenScorerHashStatus || "missing"}`,
+      `liveSha=${liveScorerSha.slice(0, 12)} onchainFrozen=${liveFrozenHex.slice(0, 12)} status=${sandboxInfoRes?.onchainFrozenScorerHashStatus || "missing"}`,
       "high"
     );
   } catch (err) {
