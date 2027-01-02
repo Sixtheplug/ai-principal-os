@@ -1,0 +1,19 @@
+{
+  "schema": "principal-os/research-scorer-v1",
+  "version": "1.0.0",
+  "spec": "Blood App Spec 6",
+  "chainId": 4663,
+  "scoringRules": {
+    "minOosSessions": 15,
+    "minMarginBps": 25,
+    "maxPromotionsPerWeek": 2,
+    "maxCallUsdg6": 500000,
+    "maxDailyUsdg6": 25000000,
+    "maxExperimentsPerDay": 12,
+    "solvencyFloorUsdg6": 5000000,
+    "tieBreaker": "lower_complexity_then_discard",
+    "failClosedOnNonFiniteMetrics": true,
+    "mandate00RiskLooseningForbidden": true
+  },
+  "commitmentFormula": "keccak256(abi.encode(author, asset, manifestDigest, salt, frozenScorerHash))"
+}

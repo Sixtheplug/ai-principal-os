@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { id, keccak256 } from "ethers";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -1010,7 +1011,7 @@ async function main() {
         syncJson?.v32SidecarPendingHardening?.order === "ORDER-0056" &&
         syncJson?.v32SidecarPendingHardening?.activeInV312Count === true &&
         syncJson?.v32SidecarPendingHardening?.order0052Hardened?.AgentReferralRouter === "0x45Ac2123640a959Fa44d4791F105727D0Ec14Abb" &&
-        syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status === "PENDING_ORDER_0100_UNIFICATION" &&
+        syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status === "PENDING_ORDER_0102_UNIFICATION" &&
         String(syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_owner || "").toLowerCase() === "0xf5cf34dee6555606d33133859dd21508fcee016b" &&
         String(syncJson?.stage0AttestationStatus?.dcapVerifier || "").toLowerCase() === "0xaaaafe5479e136098cf4b9971ff9386ed050d930" &&
         revAddrs.has("0x891876aae06d7a377edc1902982fe097df775424") &&
@@ -1863,8 +1864,11 @@ async function main() {
       "order0099_governance_handovers_honest",
       syncJson?.governanceHandoversToGovernor?.DriverPackageStore_status === "ALIGNED" &&
         dpsOwnerAddr === govTarget &&
-        syncJson?.governanceHandoversToGovernor?.ERC8004IdentityRegistry_status === "PENDING_ORDER_0100_UNIFICATION" &&
-        syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status === "PENDING_ORDER_0100_UNIFICATION",
+        syncJson?.governanceHandoversToGovernor?.ERC8004IdentityRegistry_status === "ALIGNED" &&
+        syncJson?.governanceHandoversToGovernor?.IntelTDXDCAPVerifier_status === "PENDING_ORDER_0102_UNIFICATION" &&
+        syncJson?.governanceHandoversToGovernor?.summary?.ownedByTargetGovernorCount === 6 &&
+        syncJson?.governanceHandoversToGovernor?.summary?.ownedByLegacyV32GovernorCount === 10 &&
+        syncJson?.governanceHandoversToGovernor?.summary?.pendingGovernanceAcceptanceCount === 3,
       `dpsOwner=${dpsOwnerAddr} targetGov=${govTarget} idStatus=${syncJson?.governanceHandoversToGovernor?.ERC8004IdentityRegistry_status}`,
       "high"
     );
@@ -2666,6 +2670,57 @@ async function main() {
       "order0093_ui_and_constitution_parity",
       missingPosAddrs.length === 0 && missingAnchors.length === 0 && articleVOk && ok404,
       `missingPos=${missingPosAddrs.length} missingAnchors=${missingAnchors.length} articleVOk=${articleVOk} ok404=${ok404}`,
+      "high"
+    );
+
+    // ORDER-0101 (#717, #723/#728, #726): Think registration schema parity + scorer artifact + honest disclosures
+    const [thinkRes, id2Res, scorerArtifactRes, sandboxInfoRes] = await Promise.all([
+      fetch(`${PROD_BASE}/capital/v1/principals/think/registration.json`).then((r) => r.json()).catch(() => null),
+      fetch(`${PROD_BASE}/capital/v1/principals/2/registration.json`).then((r) => r.json()).catch(() => null),
+      fetch(`${PROD_BASE}/capital/v1/research-scorer-v1.json`).then((r) => r.text()).catch(() => ""),
+      fetch(`${PROD_BASE}/capital/v1/research-sandbox`).then((r) => r.json()).catch(() => null),
+    ]);
+    const thinkSchemaOk =
+      thinkRes?.type === "https://eips.ethereum.org/EIPS/eip-8004#registration-v1" &&
+      thinkRes?.name === "Think" &&
+      id2Res?.name === "Think" &&
+      thinkRes?.registered === true &&
+      thinkRes?.migrationStatus === id2Res?.migrationStatus &&
+      Array.isArray(thinkRes?.services) &&
+      thinkRes.services.some((s) => s?.type === "x402-compute" || s?.name === "x402-compute");
+    record(
+      "order0101_717_think_registration_schema_parity",
+      Boolean(thinkSchemaOk),
+      `thinkType=${thinkRes?.type || "missing"} name=${thinkRes?.name || "missing"} x402Service=${Boolean(thinkRes?.services?.some((s) => s?.type === "x402-compute"))}`,
+      "high"
+    );
+
+    const localScorerPath = path.join(ROOT, "specs", "research-scorer-v1.json");
+    const localScorerBytes = fs.existsSync(localScorerPath) ? fs.readFileSync(localScorerPath) : null;
+    const expectedScorerKeccak = localScorerBytes ? keccak256(localScorerBytes).toLowerCase() : "";
+    const liveScorerKeccak = scorerArtifactRes ? keccak256(Buffer.from(scorerArtifactRes, "utf8")).toLowerCase() : "";
+    const sandboxScorerAddr = localDeploy.contracts?.ResearchSandboxRegistry?.address;
+    const liveFrozenHex = sandboxScorerAddr
+      ? String(await rpcCall("eth_call", [{ to: sandboxScorerAddr, data: id("frozenScorerHash()").slice(0, 10) }, "latest"]) || "").toLowerCase()
+      : "";
+    const isPlaceholderFrozen = /^0x(0{64}|1{64})$/.test(liveFrozenHex);
+    if (isPlaceholderFrozen) {
+      pendingCutovers.push({
+        id: "issue_728_placeholder_frozen_scorer_hash",
+        status: "PENDING_ORDER_0102",
+        detail: `ResearchSandboxRegistry(${sandboxScorerAddr}).frozenScorerHash()=${liveFrozenHex} (placeholder pending ORDER-0102 commitment to ${expectedScorerKeccak})`,
+      });
+    }
+    const scorerArtifactOk =
+      Boolean(expectedScorerKeccak) &&
+      liveScorerKeccak === expectedScorerKeccak &&
+      String(sandboxInfoRes?.scorerArtifactKeccak256 || "").toLowerCase() === expectedScorerKeccak &&
+      (liveFrozenHex === expectedScorerKeccak ||
+        (isPlaceholderFrozen && sandboxInfoRes?.onchainFrozenScorerHashStatus === "PLACEHOLDER_0x1111_PENDING_ORDER_0102"));
+    record(
+      "order0101_723_728_scorer_artifact_and_honest_status",
+      Boolean(scorerArtifactOk),
+      `liveKeccak=${liveScorerKeccak.slice(0, 12)} onchainFrozen=${liveFrozenHex.slice(0, 12)} status=${sandboxInfoRes?.onchainFrozenScorerHashStatus || "missing"}`,
       "high"
     );
   } catch (err) {

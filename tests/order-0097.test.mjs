@@ -23,7 +23,8 @@ test("ORDER-0097 (#697, #671, #673): manifest coreContracts parity, SHA-256 pari
       assert.equal(v.toLowerCase(), active.contracts[k].address.toLowerCase(), `coreContracts.${k} vs active.json`);
     }
   }
-  assert.equal(bm.stagedV33Milestone1?.ERC8004IdentityRegistry, "0xA9Bce721b91f75d1D8BFA53244c4f26209aE88EB");
+  assert.equal(bm.contracts4663?.ERC8004IdentityRegistry, "0xA9Bce721b91f75d1D8BFA53244c4f26209aE88EB");
+  assert.equal(bm.stagedV33Milestone1, undefined);
 
   const capLlms = fs.readFileSync(path.join(WEB_ROOT, "public", "capital", "llms.txt"), "utf8");
   assert.ok(capLlms.includes("a178c57f9f2fe5ffc7d6aea951f1299ea164fe9f82c6e93d01f07f3a0535f058"));
@@ -74,5 +75,7 @@ test("ORDER-0097 (#674-#693): Pass-4 UI, WCAG AA contrast, mobile drawer, citati
   assert.ok(homeHtml.includes("163/163 denylist"), "#676 Home denylist denominator");
   assert.ok(homeHtml.includes("POST /capital/mcp"), "#689 Home MCP Gateway copy");
   const osHtml = fs.readFileSync(path.join(WEB_ROOT, "public", "principal-os", "index.html"), "utf8");
-  assert.ok(osHtml.includes("238/238 Pass"), "#677 unified OS test count");
+  const contractsJs = fs.readFileSync(path.join(WEB_ROOT, "api", "_contracts.mjs"), "utf8");
+  const mCount = contractsJs.match(/OS_TEST_SUITE\s*=\s*"(\d+\/\d+\s+Pass)"/);
+  assert.ok(mCount && osHtml.includes(mCount[1]), "#677 unified OS test count");
 });

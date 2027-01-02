@@ -32,7 +32,7 @@ test("ORDER-0099 (#622, #623, #693, #701, #706-#708, #711, #714): web APIs, CSS,
   assert.ok(css.includes("scroll-margin-top: 164px"), "#701 mobile scroll-margin-top >= 156px");
 
   const bm = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, "public", "browser", "manifest.json"), "utf8"));
-  assert.equal(bm.stagedV33Milestone1?.status, "PROMOTED_IN_ORDER_0098_PENDING_ORDER_0100_UNIFICATION");
+  assert.equal(bm.stagedV33Milestone1, undefined);
 
   const mig = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, "public", "capital", "v1", "migration.json"), "utf8"));
   assert.equal(mig.migrationStatus, "V33_ROSTER_MIGRATION_PENDING_ORDER_0100");
@@ -55,7 +55,7 @@ test("ORDER-0099 (#622, #623, #693, #701, #706-#708, #711, #714): web APIs, CSS,
     { method: "GET", query: {} },
     { setHeader() {}, status() { return this; }, json(d) { syncOut = d; return this; }, end() { return this; } }
   );
-  assert.equal(syncOut.governanceHandoversToGovernor.ERC8004IdentityRegistry_status, "PENDING_ORDER_0100_UNIFICATION");
+  assert.equal(syncOut.governanceHandoversToGovernor.ERC8004IdentityRegistry_status, "ALIGNED");
   assert.equal(syncOut.governanceHandoversToGovernor.DriverPackageStore_status, "ALIGNED");
 
   const constHtml = fs.readFileSync(path.join(WEB_ROOT, "public", "constitution", "index.html"), "utf8");
