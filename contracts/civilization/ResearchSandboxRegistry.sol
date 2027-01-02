@@ -151,6 +151,7 @@ contract ResearchSandboxRegistry {
     error InsufficientSandboxBalance(uint256 requested, uint256 available);
     error DecisionAlreadyRecorded(uint256 experimentId);
     error InvalidEvaluatorAttestation();
+    error PlaceholderFrozenScorerHash();
 
     constructor(
         address identityRegistry_,
@@ -172,6 +173,18 @@ contract ResearchSandboxRegistry {
             owner_ == address(0)
         ) revert ZeroAddress();
         if (frozenScorerHash_ == bytes32(0)) revert ZeroHash();
+        if (uint64(uint256(frozenScorerHash_)) == 0) revert PlaceholderFrozenScorerHash();
+        {
+            bytes1 firstByte = frozenScorerHash_[0];
+            bool allSame = true;
+            for (uint256 i = 1; i < 32; i++) {
+                if (frozenScorerHash_[i] != firstByte) {
+                    allSame = false;
+                    break;
+                }
+            }
+            if (allSame) revert PlaceholderFrozenScorerHash();
+        }
         identityRegistry = identityRegistry_;
         teeValidator = teeValidator_;
         strategySealRegistry = strategySealRegistry_;
