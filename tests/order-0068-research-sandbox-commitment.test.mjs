@@ -121,7 +121,7 @@ test("ORDER-0068 #418: browser runner commits with the ResearchSandboxRegistry e
     frozenScorerHash: FROZEN_SCORER,
     asset: VECTOR.asset,
   });
-  assert.equal(runner.commitRevealDigest({ manifest, salt: VECTOR.salt, manifestDigest: VECTOR.manifestDigest }).commitment, SANDBOX_COMMITMENT);
+  assert.equal(runner.commitRevealDigest({ manifest, salt: VECTOR.salt, manifestDigest: VECTOR.manifestDigest, frozenScorerHash: FROZEN_SCORER }).commitment, SANDBOX_COMMITMENT);
   assert.equal(
     runner.computeStrategySealCommitment({
       author: VECTOR.author,

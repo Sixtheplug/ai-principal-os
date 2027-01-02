@@ -124,6 +124,7 @@ contract EscrowArbitrator {
     error AlreadyVoted();
     error AlreadyResolved();
     error VotingWindowActive();
+    error VotingWindowClosed();
     error QuorumNotMet();
     error QuorumAlreadyMet();
     error TransferFailed();
@@ -198,7 +199,11 @@ contract EscrowArbitrator {
         uint256 weight = jurorStake[msg.sender];
         if (weight < minJurorStake) revert InsufficientStake();
         if (hasVoted[taskId][msg.sender]) revert AlreadyVoted();
-        if (votingOpenedAt[taskId] == 0) votingOpenedAt[taskId] = uint64(block.timestamp);
+        if (votingOpenedAt[taskId] == 0) {
+            votingOpenedAt[taskId] = uint64(block.timestamp);
+        } else if (block.timestamp > uint256(votingOpenedAt[taskId]) + uint256(votingDuration)) {
+            revert VotingWindowClosed();
+        }
         hasVoted[taskId][msg.sender] = true;
         voteChoiceWorker[taskId][msg.sender] = awardWorker;
         voters[taskId].push(msg.sender);
@@ -300,6 +305,8 @@ contract EscrowArbitrator {
             canaryDisputeOpened[pkgId] = true;
             canaryVotingOpenedAt[pkgId] = uint64(block.timestamp);
             emit CanarySlashDisputeOpened(pkgId, msg.sender);
+        } else if (block.timestamp > uint256(canaryVotingOpenedAt[pkgId]) + uint256(votingDuration)) {
+            revert VotingWindowClosed();
         }
 
         canaryHasVoted[pkgId][msg.sender] = true;
@@ -323,7 +330,7 @@ contract EscrowArbitrator {
             revert VotingWindowActive();
         }
 
-        upholdSlash = u >= r;
+        upholdSlash = u > r;
         canaryDisputeResolved[pkgId] = true;
         canaryDisputeUpheld[pkgId] = upholdSlash;
 
@@ -331,7 +338,7 @@ contract EscrowArbitrator {
         for (uint256 i = 0; i < list.length; i++) {
             address juror = list[i];
             if (activeVotes[juror] > 0) activeVotes[juror] -= 1;
-            if (canaryVoteUphold[pkgId][juror] != upholdSlash) {
+            if (slashBps > 0 && u != r && canaryVoteUphold[pkgId][juror] != upholdSlash) {
                 uint256 slashAmt = (jurorStake[juror] * slashBps) / 10_000;
                 if (slashAmt > 0) {
                     jurorStake[juror] -= slashAmt;
