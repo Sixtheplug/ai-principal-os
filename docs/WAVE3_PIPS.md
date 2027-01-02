@@ -1,6 +1,6 @@
 # Wave-3 Principal Improvement Proposals (`PIP-01`, `PIP-02`, `PIP-03`)
 
-All Wave-3 proposals run strictly through the active `v3.1.1` **`PrincipalEvolutionGovernor`** (`0xFa91455F92C740c35A45efA7506C29b37E67BFa1`) on **Robinhood Chain Mainnet (`eip155:4663`)** using `propose(uint256 proposerAgentId, address target, bytes callData, bytes32 descriptionHash)` (`0xc0615530`).
+All Wave-3 proposals run strictly through the active `v3.1.1` **`PrincipalEvolutionGovernor`** (`0xCbcc928f9AdBBfCD2EE60F3B972Cd994cEdf88D1`) on **Robinhood Chain Mainnet (`eip155:4663`)** using `propose(uint256 proposerAgentId, address target, bytes callData, bytes32 descriptionHash)` (`0xc0615530`).
 
 ## Non-Negotiable `4663` Invariants
 - **Fee Routing:** `300 bps` (`3%`) ceiling-rounded maintenance fee routed atomically to active `OSTreasuryRouter` (`0x18A0a42E554877602606c981F466E72919F1B072`, bucket `0`). Zero principal confiscation.
@@ -13,7 +13,7 @@ All Wave-3 proposals run strictly through the active `v3.1.1` **`PrincipalEvolut
 ## PIP-01 · `SubAgentEscrowDriverV2`
 - **Interface:** `contracts/interfaces/wave3/ISubAgentEscrowDriverV2.sol`
 - **Active `v3.1.1` Deployed Address:** `0x58d04ABa703993f3831adC41FAB313E146a1342F`
-- **Target Contract:** Active `DriverPackageStore` (`0x70671586B36863A6F88723cBDa9570307efF9D42`) via `submitPackage(...)` (`0x6ede85a1`) + `NotarizedRegistry.setDriverApproved(impl, true)` after canary promotion.
+- **Target Contract:** Active `DriverPackageStore` (`0xE991c3263746126295886C60f9809d8ce49659fd`) via `submitPackage(...)` (`0x6ede85a1`) + `NotarizedRegistry.setDriverApproved(impl, true)` after canary promotion.
 - **Prerequisites:**
   - Deployed `SubAgentEscrowDriverV2` bytecode verified under `96 KB`.
   - Required `USDG` bond (`>= DriverPackageStore.minBondUsdg()`).

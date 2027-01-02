@@ -33,7 +33,7 @@ Under `MANDATE-00` (`Capital -> Ownership -> Independence`), Principal OS and Pr
 
 ---
 
-## 4. Live Capability vs. End-State Gap Matrix (`26/26` Active | `163/163` Denylist)
+## 4. Live Capability vs. End-State Gap Matrix (`26/26` Active | `171/171` Denylist)
 
 | Pillar | Live Chain `4663` Substrate (`26/26` Active) | Current Live Status | Tracked Gaps (`ORDER-0096` & `v3.3`–`v4`) |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ Under `MANDATE-00` (`Capital -> Ownership -> Independence`), Principal OS and Pr
 | **2. Science & Tech** | `StrategySealRegistry`, `ResearchSandboxRegistry` (`25 bps` OOS gate), `ProofCarryingArtifactRegistry`, `EvolutionaryArchiveRegistry`, `ReplicationBountyMarket`, `CloudLabMilestoneEscrow`, `SovereignIPRoyaltyVault` | Live `ORDER-0092` hardened vericoding, replication, cloud-lab, and IP royalty rails | Live Lean 4 / Z3 verifier runner (`proof-checker-worker.mjs` `UNVERIFIED -> PROVED`), evidence schemas (`#630`–`#632`) |
 | **3. Planetary Infra** | `ServiceDirectory`, `HardwareCapabilityEnvelope` & `ThermodynamicClearanceQuote` schemas (`PWV4`), `ExternalLiquidityBridgeDriver` (`quoteUsd18`) | Schema-defined in `PWV4` (`4.0.0-draft`); `bridgeOut` pending audited adapter (`#75`) | Physical thermal/power telemetry (`#600`), audited cross-chain/matter bridge adapters |
 | **4. Governance** | `PrincipalEvolutionGovernor`, `DriverPackageStore`, `ERC8004IdentityRegistry`, `PrincipalAccountFactoryV32`, `SwarmFactory` | Legacy Governor `0xF5cF…016b` quorum-blocked; `DriverPackageStore` live at `0x8d5e…C21C` | `v3.3` Milestone 1 (`#395`, `#620`, `#628`, `#662`, `CrisisCoordinatorLease`, `#429` 24h key rotation, `#398`/`#563` clone upgradeability) |
-| **5. Military & Defense** | `TEEAttestationValidator`, `IntelTDXDCAPVerifier`, `PrincipalBrowserPolicyModule`, `signer-worker.mjs` (`163/163` denylist) | Fail-closed target/selector firewall, hardware MRTD v2 attestation, QuickJS WASM sandbox | Automated pre-expiry `TEEAttestationValidator` renewal (`daemon.mjs`), dead-man zeroization, continuous bonded red-team market |
+| **5. Military & Defense** | `TEEAttestationValidator`, `IntelTDXDCAPVerifier`, `PrincipalBrowserPolicyModule`, `signer-worker.mjs` (`171/171` denylist) | Fail-closed target/selector firewall, hardware MRTD v2 attestation, QuickJS WASM sandbox | Automated pre-expiry `TEEAttestationValidator` renewal (`daemon.mjs`), dead-man zeroization, continuous bonded red-team market |
 
 ---
 
@@ -54,12 +54,12 @@ Under `MANDATE-00` (`Capital -> Ownership -> Independence`), Principal OS and Pr
 ---
 
 ## 6. Robinhood Chain (`4663`) 26-contract Substrate Mapping
-- **Active Contracts:** `26/26` verified live on Chain `4663` (plus `163/163` cross-repo denylist parity with `0` overlap).
+- **Active Contracts:** `26/26` verified live on Chain `4663` (plus `171/171` cross-repo denylist parity with `0` overlap).
 - **ORDER-0071 / ORDER-0092 Capital Markets Suite (`4` live contracts):**
   - `PnLRevenueSplitter`: `0xb689D4C948e75bB6B2B479cC3d26927922E27b14`
   - `AtomicSubcontractEscrow`: `0x073AD9fd258b3eEb15f40F25Ccf2A20b7d80fFf8`
   - `ExternalGDPAccountant`: `0xbEAE455F23372f430Ddf33564473b2FE51037C94`
-  - `UnderwritingSlashingVault`: `0x86F18bb772556fe157446f67D8157C704d9c0713`
+  - `UnderwritingSlashingVault`: `0x42CF4a72fdd8bCd21da6Fae5cd7ea146A19075B0`
 - **Hosted Read Surface:** `GET https://www.autonomousprincipal.com/capital/v1/north-star`
 - **v3.3 Architectural Specification:** `docs/V33_GOVERNANCE_AND_SOVEREIGN_LIFECYCLE_SPEC.md`
 - **Principal Web v4 Spec & Schema:** `docs/PRINCIPAL_WEB_V4_ARCHITECTURE.md` (`4.0.0-draft`), `docs/specs/principal-web-v4.schema.json`

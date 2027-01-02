@@ -9,7 +9,7 @@ const OS_ROOT = path.resolve(__dirname, "..");
 const WEB_ROOT = process.env.PRINCIPAL_WEB_ROOT || path.resolve(OS_ROOT, "..", "Autonomous-Principal-");
 const hasWeb = fs.existsSync(path.join(WEB_ROOT, "api", "_research-sandbox.mjs"));
 
-test("ORDER-0087 (#557): /capital/v1/research-sandbox reports LIVE_ORDER_0086 and zero denylisted addresses", async (t) => {
+test("ORDER-0087 (#557): /capital/v1/research-sandbox reports LIVE_ORDER_0104 and zero denylisted addresses", async (t) => {
   if (!hasWeb) return t.skip("standalone checkout without ../Autonomous-Principal-");
   const active = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
   const revokedSet = new Set(
@@ -28,7 +28,7 @@ test("ORDER-0087 (#557): /capital/v1/research-sandbox reports LIVE_ORDER_0086 an
     end() { return this; },
   };
   await handler({ method: "GET" }, res);
-  assert.equal(body.onchainRegistryStatus, "LIVE_ORDER_0086");
+  assert.equal(body.onchainRegistryStatus, "LIVE_ORDER_0104");
   assert.equal(body.researchSandboxRegistry, active.contracts.ResearchSandboxRegistry.address);
   for (const m of String(body.depositWarning || "").matchAll(/0x[0-9a-fA-F]{40}/g)) {
     assert.equal(revokedSet.has(m[0].toLowerCase()), false, `denylisted address leaked in depositWarning: ${m[0]}`);

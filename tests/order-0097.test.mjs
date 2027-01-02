@@ -72,7 +72,7 @@ test("ORDER-0097 (#674-#693): Pass-4 UI, WCAG AA contrast, mobile drawer, citati
     assert.ok(html.includes('property="og:title"') && html.includes('name="twitter:card"'), `#685 OG/Twitter tags in ${rel}`);
   }
   const homeHtml = fs.readFileSync(path.join(WEB_ROOT, "public", "index.html"), "utf8");
-  assert.ok(homeHtml.includes("163/163 denylist"), "#676 Home denylist denominator");
+  assert.ok(homeHtml.includes("171/171 denylist"), "#676 Home denylist denominator");
   assert.ok(homeHtml.includes("POST /capital/mcp"), "#689 Home MCP Gateway copy");
   const osHtml = fs.readFileSync(path.join(WEB_ROOT, "public", "principal-os", "index.html"), "utf8");
   const contractsJs = fs.readFileSync(path.join(WEB_ROOT, "api", "_contracts.mjs"), "utf8");

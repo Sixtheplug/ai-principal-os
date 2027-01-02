@@ -723,7 +723,7 @@ async function main() {
       readAddr((activeC.PrincipalCreditBus || localDeploy.stagedOffchainPendingLiveDemand?.PrincipalCreditBus)?.address, "0x134e18f4"),
     ]);
     const LEGACY_V32_ID_HEX = "0xa9de6799adda97bf948c598e98bbf69216ee1ea5";
-    record("v311_identity_registry_owner_gov", idOwner === expectedGov || idOwner === "0xe75a6cc86091bb5cb62250d63ab5eac40c0034f3", `live=${idOwner} expected=${expectedGov}`, "critical");
+    record("v311_identity_registry_owner_gov", idOwner === expectedGov || idOwner === "0xfa91455f92c740c35a45efa7506c29b37e67bfa1", `live=${idOwner} expected=${expectedGov}`, "critical");
     record("v311_state_anchor_identity_match", saId === idAddr.toLowerCase() || saId === LEGACY_V32_ID_HEX, `live=${saId} expected=${idAddr.toLowerCase()}`, "critical");
     record("v311_service_directory_identity_match", sdId === idAddr.toLowerCase() || sdId === LEGACY_V32_ID_HEX, `live=${sdId} expected=${idAddr.toLowerCase()}`, "critical");
     record("v311_credit_bus_identity_match", cbId === idAddr.toLowerCase() || cbId === LEGACY_V32_ID_HEX, `live=${cbId} expected=${idAddr.toLowerCase()}`, "critical");
@@ -1343,8 +1343,8 @@ async function main() {
         Number(sandboxJson?.solvencyFloorUsdg6) === 5000000 &&
         Number(sandboxJson?.minOosSessions) === 15 &&
         Number(sandboxJson?.maxPromotionsPerWeek) === 2 &&
-        sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0086" &&
-        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0xe1ce2479f57a6dd4b680f4d034e8b79aa74ab829" &&
+        sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0104" &&
+        String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === "0xdb2598f1a09d9c6705d0d3dcdf13d3102f5931cb" &&
         (sandboxJson?.strategySealRegistry === null || String(sandboxJson?.strategySealRegistry || "").toLowerCase() === "0xd9cdbb5f7d3e4a8ad9887597dddf7d21a8c5e795") &&
         String(sandboxJson?.stateAnchor || "").toLowerCase() === "0x01fa3743124add44a8e4ccd2b1c053454dd2a60c",
       `status=${sandboxRes.status} maxCall=${sandboxJson?.maxCallUsdg6} registry=${sandboxJson?.onchainRegistryStatus}`,
@@ -1379,7 +1379,7 @@ async function main() {
     record(
       "order0065_400_research_manifest_commit",
       commitOut?.unsignedOnly === true &&
-        String(commitOut?.to || "").toLowerCase() === "0xe1ce2479f57a6dd4b680f4d034e8b79aa74ab829" &&
+        String(commitOut?.to || "").toLowerCase() === "0xdb2598f1a09d9c6705d0d3dcdf13d3102f5931cb" &&
         String(commitOut?.selector || "") === "0x494a6ef2" &&
         String(commitOut?.data || "").startsWith("0x494a6ef2"),
       `selector=${commitOut?.selector} to=${commitOut?.to}`,
@@ -1404,7 +1404,7 @@ async function main() {
       `isError=${anchorJson?.result?.isError} text=${anchorText.slice(0, 60)}`,
       "critical"
     );
-    const registryAddr = "0xE1Ce2479F57A6DD4b680F4d034E8B79aA74aB829";
+    const registryAddr = "0xDB2598f1A09D9C6705d0d3dcdf13D3102F5931Cb";
     const registryCode = await rpcCall("eth_getCode", [registryAddr, "latest"]);
     const registryBytes = registryCode && registryCode !== "0x" ? (registryCode.length - 2) / 2 : 0;
     record(
@@ -1424,7 +1424,7 @@ async function main() {
     );
     const ownerRaw = await rpcCall("eth_call", [{ to: registryAddr, data: "0x8da5cb5b" }, "latest"]);
     const registryOwner = ownerRaw && ownerRaw.length >= 66 ? `0x${ownerRaw.slice(26, 66)}`.toLowerCase() : null;
-    const governor = "0xfa91455f92c740c35a45efa7506c29b37e67bfa1";
+    const governor = "0xcbcc928f9adbbfcd2ee60f3b972cd994cedf88d1";
     record(
       "order0067_research_sandbox_owner_governor",
       registryOwner === governor,
@@ -1433,7 +1433,7 @@ async function main() {
     );
     record(
       "order0067_research_sandbox_live_status",
-      sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0086" &&
+      sandboxJson?.onchainRegistryStatus === "LIVE_ORDER_0104" &&
         sandboxJson?.onchainRegistryStatus !== "PENDING_ORDER_0066_OVERSIGHT" &&
         String(sandboxJson?.researchSandboxRegistry || "").toLowerCase() === registryAddr.toLowerCase(),
       `status=${sandboxJson?.onchainRegistryStatus} registry=${sandboxJson?.researchSandboxRegistry}`,
@@ -1447,7 +1447,7 @@ async function main() {
       manifestDigest: "0xd9481a669561e506cd1e6a9c9451d661c6aab1d69e54fa8da4c054eef2a1ea7e",
       salt: "0x" + "cd".repeat(32),
     };
-    const expectedCommitment = "0xae08881dbcd9a21516ef6c1e0416c7e516ae75fa1ba46f51d7a9dbfaccdb18b2";
+    const expectedCommitment = "0xa2c98526769667e16af64d57a242acb355afa921a733a7de85b74b4b12cd967a";
     const strategySealCommitment = "0xf5327eb5851e5ebd55c655b84108d7e6335921d56652d4a65efdd13b14a7fe21";
     const word = (hex) => hex.slice(2).toLowerCase().padStart(64, "0");
     // computeCommitment(address,address,bytes32,bytes32)

@@ -11,10 +11,10 @@ const BROWSER_ROOT = process.env.PRINCIPAL_BROWSER_ROOT || path.resolve(OS_ROOT,
 
 test("ORDER-0099 (#702, #703, #712): OS active.json & browser robinhood-4663.json match ORDER-0098 and browser discovery-gate has zero bare revoked literals", () => {
   const osActive = JSON.parse(fs.readFileSync(path.join(OS_ROOT, "deployments", "robinhood-mainnet-4663-active.json"), "utf8"));
-  assert.equal(osActive.order, "ORDER-0103");
+  assert.equal(osActive.order, "ORDER-0104");
   if (fs.existsSync(BROWSER_ROOT)) {
     const brActive = JSON.parse(fs.readFileSync(path.join(BROWSER_ROOT, "deployments", "robinhood-4663.json"), "utf8"));
-    assert.equal(brActive.order, "ORDER-0103");
+    assert.equal(brActive.order, "ORDER-0104");
     const dgSrc = fs.readFileSync(path.join(BROWSER_ROOT, "src", "browser", "discovery-gate.mjs"), "utf8");
     assert.ok(!/0xa9de6799adda97bf948c598e98bbf69216ee1ea5/i.test(dgSrc));
   }

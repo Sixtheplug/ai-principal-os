@@ -11,8 +11,8 @@ const BROWSER_ROOT = process.env.PRINCIPAL_BROWSER_ROOT || path.resolve(OS_ROOT,
 const hasWeb = fs.existsSync(path.join(WEB_ROOT, "api", "_contracts.mjs"));
 const hasBrowser = fs.existsSync(path.join(BROWSER_ROOT, "src", "signer", "signer-worker.mjs"));
 
-const REGISTRY = "0xE1Ce2479F57A6DD4b680F4d034E8B79aA74aB829";
-const TX = "0x1f9c885dd5774c88d6fa38438fcb317766f8da0c00c21b8df95ab5b9a09fbef5";
+const REGISTRY = "0xDB2598f1A09D9C6705d0d3dcdf13D3102F5931Cb";
+const TX = "0x678bc5d3db5901d50d97cbb2a1634edf86af5e461f134b0eaecb365472ffc8fa";
 const RETIRED_REGISTRY = "0xCD614c48b687128F8eC18d64954B21bCa445a906";
 const RETIRED_TX = "0x59cc32c02eeb8f0ecbc89f2b458a22d484cc889afc6ea19684aea0dbc57763e9";
 
@@ -43,7 +43,7 @@ test("ORDER-0066: web, browser, signer allowlist, and research-sandbox status pr
   const cfg = JSON.parse(fs.readFileSync(path.join(BROWSER_ROOT, "config", "robinhood-4663.json"), "utf8"));
 
   assert.ok(contracts.includes(REGISTRY));
-  assert.ok(sandbox.includes('onchainRegistryStatus: "LIVE_ORDER_0086"'));
+  assert.ok(sandbox.includes('onchainRegistryStatus: "LIVE_ORDER_0104"'));
   assert.ok(sandbox.includes("researchSandboxRegistry"));
   assert.ok(mcp.includes(REGISTRY));
   assert.ok(mcp.includes("0x494a6ef2"));
